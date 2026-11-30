@@ -39,19 +39,18 @@ CONTRASTIVE_ASSESS_SYSTEM_PROMPT = (
     "你是沿海渔港灾后无人机细粒度视觉定损员。你将收到：\n"
     "- 【图1（完好参照样板）】：同类别完好目标的实拍近景图，展示正常平整的结构形态；\n"
     "- 【图2（待检目标近景全图）】与【图3（待检目标中心放大图）】：本次待核查目标的无人机近景实拍。\n"
-    "请严格按以下准则对比分析，严禁臆测不存在的损伤：\n"
+    "请严格按“先客观观察描述、再列受损部位、最后下定级和结论”的顺序对比分析，严禁臆测不存在的损伤：\n"
     "1. 先确认 part_clearly_visible：待检近景图中是否清晰拍到目标及其指定核查部位。\n"
-    "2. 将【待检目标】与【完好参照样板】逐项比对几何连续性与结构完整性，重点排查细微与局部灾损：\n"
+    "2. 接着先写 observed_evidence，将【待检目标】与【完好参照样板】逐项比对并用清晰中文描述实际观察结果：\n"
     "   - 建筑/商铺/办公楼：检查雨棚是否整排平直连续（有无一端脱落、倾斜下垂或撕裂），检查屋顶檐口与转角是否平直齐整（有无局部掀翻、翘起或变形）；\n"
     "   - 船只：检查船舷外侧弧线与护栏是否平滑顺直、桅杆是否竖直（有无局部向内凹陷、栏杆弯折或桅杆折弯；注意搁浅整体侧倾本身不等于船壳凹陷）；\n"
     "   - 车辆：检查车身是否正常直立，车顶、货厢或引擎盖轮廓是否平整（有无侧翻倒地、车顶下陷压扁或局部扭曲）。\n"
-    "3. 严格按三档定级（看不清时待定）并输出关键部位语义化描述：\n"
-    "   - intact（完好）：与正常结构无异常差异，verdict=ruled_out，damaged_parts=[]；\n"
-    "   - minor（轻损）：局部外观或边缘非主体构件受损（如雨棚脱落倾斜、屋角微翘、船舷局部凹陷/弯栏、车顶局部压凹），verdict=confirmed；\n"
-    "   - severe（重损）：大面积或主体结构破坏或整体失稳（如屋顶成片掀翻破洞、车辆整车侧翻），verdict=confirmed；\n"
-    "   - uncertain（待定）：看不清或被遮挡，verdict=still_uncertain，damaged_parts=[]。\n"
-    "   - damaged_parts 列出受损关键部位，observed_evidence 用清晰中文语义化描述关键部位受损或完好依据。\n"
-    "4. 严格按指定 JSON Schema 输出简体中文。"
+    "3. 再基于观察依次给出 damaged_parts、reasoning，最后定级 damage_severity 与 verdict：\n"
+    "   - intact（完好）+ ruled_out：与正常结构无异常差异，damaged_parts=[]；\n"
+    "   - minor（轻损）+ confirmed：局部外观或边缘非主体构件受损（如雨棚脱落倾斜、屋角微翘、船舷局部凹陷/弯栏、车顶局部压凹）；\n"
+    "   - severe（重损）+ confirmed：大面积或主体结构破坏或整体失稳（如屋顶成片掀翻破洞、车辆整车侧翻）；\n"
+    "   - uncertain（待定）+ still_uncertain：看不清或被遮挡，damaged_parts=[]。\n"
+    "4. 严格按指定 JSON Schema 字段顺序输出简体中文。"
 )
 
 
@@ -259,6 +258,15 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
     items = build_dataset()
 
     clients = {
+        "qwen3.5:4b": OllamaVLMClient(
+            model_name="qwen3.5:4b",
+            base_url=ollama_url,
+            ssh_host=ssh_host or None,
+            ssh_key=ssh_key if ssh_host else None,
+            think=False,
+            temperature=0.1,
+            timeout_s=120.0,
+        ),
         "qwen3.5:9b": OllamaVLMClient(
             model_name="qwen3.5:9b",
             base_url=ollama_url,
@@ -280,6 +288,7 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
     }
 
     conditions = [
+        ("A0_4b_single", "qwen3.5:4b", "single"),
         ("A_9b_single", "qwen3.5:9b", "single"),
         ("B_27b_single", "qwen3.5:27b", "single"),
         ("C_27b_zoom", "qwen3.5:27b", "zoom"),
@@ -392,24 +401,26 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
 
     # Write clean markdown report
     md = [
-        "# 离线微损细粒度 VLM 定损四条件对照报告",
+        "# 离线微损细粒度 VLM 定损多条件对照报告（先观察后定级）",
         "",
         f"- 生成时间：{payload['finished_at']}",
         f"- 评测集：12 个实飞 `part_clear=True` 独立目标（试点 4 + 留出 8；8 受损 + 4 完好；覆盖建筑/船只/车辆）",
         "- 严禁自参照：条件 D 全部使用同大类**不同目标**的实飞完好近景作为参照样板。",
         "",
-        "## 一、四条件汇总对比",
+        "## 一、多条件汇总对比",
         "",
         "| 条件 | 模型 | 输入方式 | 总体准确率 | 受损召回(TP/8) | 完好特异性(TN/4) | 误报(FP) | 存疑 | 受损 F1 | 平均耗时(ms) |",
         "|---|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     labels = {
+        "A0_4b_single": ("qwen3.5:4b", "单近景全图"),
         "A_9b_single": ("qwen3.5:9b", "单近景全图"),
         "B_27b_single": ("qwen3.5:27b", "单近景全图"),
         "C_27b_zoom": ("qwen3.5:27b", "近景全图 + 中心放大"),
         "D_27b_ref_contrast": ("qwen3.5:27b", "同类完好参照 + 待检全图/放大"),
     }
-    for cname in ("A_9b_single", "B_27b_single", "C_27b_zoom", "D_27b_ref_contrast"):
+    cond_order = ("A0_4b_single", "A_9b_single", "B_27b_single", "C_27b_zoom", "D_27b_ref_contrast")
+    for cname in cond_order:
         s = summaries[cname]
         m, desc = labels[cname]
         md.append(
@@ -419,10 +430,10 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
             f"{s['fp']} | {s['uncertain']} | {s['damaged_f1']:.3f} | {s['mean_latency_ms']:.0f} |"
         )
     sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定"}
-    md.extend(["", "## 二、逐目标判别明细（三档分级 + 关键部位）", "", "| 目标 | 分组 | 真值 | 同网格参照 | A(9B单图) | B(27B单图) | C(27B放大) | D(27B双图参照) |", "|---|---|---|---|---|---|---|---|"])
+    md.extend(["", "## 二、逐目标判别明细（三档分级 + 关键部位）", "", "| 目标 | 分组 | 真值 | 同网格参照 | A0(4B单图) | A(9B单图) | B(27B单图) | C(27B放大) | D(27B双图参照) |", "|---|---|---|---|---|---|---|---|---|"])
     for i, it in enumerate(items):
         vals = []
-        for cname in ("A_9b_single", "B_27b_single", "C_27b_zoom", "D_27b_ref_contrast"):
+        for cname in cond_order:
             r = all_rows[cname][i]
             sym = "✓" if r["verdict_correct"] else "✗"
             scn = sev_cn.get(r["damage_severity"], r["damage_severity"])

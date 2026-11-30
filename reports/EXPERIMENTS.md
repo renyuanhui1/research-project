@@ -1397,3 +1397,20 @@ Windows UE 5.2.1、Blender 3.6.23、RTX 4060 Ti。以用户选定的草案多边
   1. **12 目标微损四条件对照**（`qwen3.5:9b` / `qwen3.5:27b`）：准确率/召回/F1/FP 与覆盖前完全一致（`B/C=7/12, TP=3/8, FP=0`），新增精准的三档分档与关键部位输出（`Building_085` 轻损、`Vehicle_092` 重损、`Vehicle_084` 轻损）。[对照报告](../runs/evaluation/20261130-vlm-micro-damage-ablation/report.md)
   2. **海港留出集 9 目标 54 组主批跑**（`qwen3.5:27b`）：明晰三档边界后，**0 误报（`FP=0/54`）保持不变**，整体复评正确率全线提升——`A. far_only`: `11.1% → 33.3%`（6/18）、`B. preset_recheck`: `50.0% → 55.6%`（10/18）、`C. active_viewpoint`: `38.9% → 50.0%`（9/18，有遮挡段 `55.6% → 66.7%`）；`Vehicle_092` 6/6 稳定定级为重损、`Vehicle_084` 5/6 稳定定级为轻损、`Building_112` 3/6 检出屋顶檐口轻损/重损。[主批跑报告](../runs/harbor/20261130-heldout-task1-9targets-qwen27b-cbf/report.md)
   3. **机场五目标语义协同复核**（`qwen3.5:9b`，按原图重建 `survey.db`、`report.json`、`report.md`）：**`4/5` 正确、0 误报**——`OBJ-B`（机库屋顶破洞）与 `OBJ-C`（塔台主柱断裂与屋顶破洞）均确认 `severe`（重损）并准确列出受损关键部位；`OBJ-D`/`OBJ-E` 均确认 `intact`（完好）；`OBJ-A`（F-14 主翼微卷）在 9B 下仍漏报为完好。[机场协同报告](../runs/coordination/20261121-semantic-vlm-check/report.md)
+
+## 2026-11-30 轻量化 VLM（4B / 9B）与“先观察后定级”Schema 顺序对比实验
+
+**目的**：面向轻量化部署需求，在不依赖 27B 的前提下，检验将结构化 JSON Schema 字段重排为“先写画面观察描述、再列受损部位、最后下定级与判定”以及开启/关闭思考链（`think=False/True`）对 `qwen3.5:4b`（3.4 GB）和 `qwen3.5:9b`（6.6 GB）的实际影响。
+
+**结果与核心发现**：
+1. **7 图快速探针（精简提示词，`think=False` vs `think=True`）**：
+   - `qwen3.5:4b (think=False)`：平均 `2.1 s`，检出 `Vehicle_092`（重损侧翻）与 `Vehicle_084`（轻损车顶压凹），**`4/7, FP=0`**；
+   - `think=True` 在 `4B`/`9B` 上耗时翻倍（`4.3–5.6 s`）且更保守，反而把原本检出的 `Vehicle_084` 漏报（`3/7`），因此保持 `think=False`。
+2. **海港 12 目标全量重跑（保留 `FINAL_ASSESS_SCHEMA` 先观察后定级，新增 `A0_4b_single`）**：
+   - `A0_4b_single`（`qwen3.5:4b`，`1875 ms`）：`5/12 (41.7%)`, TP `1/8`（准确判出 `Vehicle_092` 重损侧翻）, **`FP=0`**, F1 `0.222`；
+   - `A_9b_single`（`qwen3.5:9b`，`2433 ms`）：`4/12 (33.3%)`, TP `0/8`, `FP=0`——语义描述较改前明显改善（已如实写出 `Vehicle_092`“整车呈侧翻倒地姿态，车身横卧于路面”，不再错写为直立停放），但受长提示词牵绊，末尾 `verdict` 字段仍偏保守；
+   - `B_27b_single` / `C_27b_zoom`：维持 `7/12 (58.3%)`, TP `3/8`, `FP=0`, F1 `0.545`，平均耗时由 `7.1–7.6 s` 降至 **`4.6 s`**；`D_27b_ref_contrast` 出现 1 例误报（`Building_116`）。[对照报告](../runs/evaluation/20261130-vlm-micro-damage-ablation/report.md) · [结果 JSON](../runs/evaluation/20261130-vlm-micro-damage-ablation/summary.json)
+3. **机场两阶段 `ROUND2_SCHEMA` 先观察后定级退化与回退（失败记录）**：
+   - 将机场 `ROUND2_SCHEMA` 的 `new_evidence` / `damage_description` 提前到 `verdict` 之前后，`qwen3.5:9b` 与 `qwen3.5:4b` 均对两架完好战机（`OBJ-D`、`OBJ-E`）的机身做旧贴图产生了幻觉误报（“蒙皮剥落/整流罩缺失”），机场 `9B` 由 `4/5 (FP=0)` 退化至 `2/5 (FP=2)`；
+   - 已立即回退 `src/coordination/vlm.py` 并重刷机场报告，验证恢复为 **`4/5 (FP=0)`**，单测 `209/209 OK`。
+4. **工程结论**：纯靠改提示词/字段顺序可以让 `4B`/`9B` 在 2 秒级稳定识别并正确描述明显宏观异常（侧翻、屋顶破洞、主柱断裂），但零样本 `4B`/`9B` 对局部几何畸变（雨棚局部塌垂、F-14 机翼上卷）仍普遍漏报；若需轻量化模型稳定检出局部损伤，需走“前端异常区域框选/裁图提示 + 小 VLM 语义描述”或面向本场景的 3B/4B LoRA 微调。

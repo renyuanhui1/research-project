@@ -409,6 +409,14 @@ class CoordinationTests(unittest.TestCase):
             self.assertEqual(composed.shape, (CANVAS_H, CANVAS_W, 3))
             rec.stop()
 
+    def test_harbor_schema_is_observe_first(self) -> None:
+        from harbor.part_recheck import FINAL_ASSESS_SCHEMA
+
+        fh_keys = list(FINAL_ASSESS_SCHEMA["properties"].keys())
+        self.assertLess(fh_keys.index("observed_evidence"), fh_keys.index("damage_severity"))
+        self.assertLess(fh_keys.index("observed_evidence"), fh_keys.index("verdict"))
+        self.assertLess(fh_keys.index("damaged_parts"), fh_keys.index("verdict"))
+
 
 if __name__ == "__main__":
     unittest.main()

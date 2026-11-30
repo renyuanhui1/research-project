@@ -84,29 +84,29 @@ FINAL_ASSESS_SCHEMA: dict[str, Any] = {
     "properties": {
         "target_type": {"type": "string"},
         "part_clearly_visible": {"type": "boolean"},
-        "verdict": {
-            "type": "string",
-            "enum": ["confirmed", "ruled_out", "still_uncertain"],
-        },
-        "damage_severity": {
-            "type": "string",
-            "enum": ["intact", "minor", "severe", "uncertain"],
-        },
+        "observed_evidence": {"type": "string"},
         "damaged_parts": {
             "type": "array",
             "items": {"type": "string"},
         },
-        "observed_evidence": {"type": "string"},
         "reasoning": {"type": "string"},
+        "damage_severity": {
+            "type": "string",
+            "enum": ["intact", "minor", "severe", "uncertain"],
+        },
+        "verdict": {
+            "type": "string",
+            "enum": ["confirmed", "ruled_out", "still_uncertain"],
+        },
     },
     "required": [
         "target_type",
         "part_clearly_visible",
-        "verdict",
-        "damage_severity",
-        "damaged_parts",
         "observed_evidence",
+        "damaged_parts",
         "reasoning",
+        "damage_severity",
+        "verdict",
     ],
 }
 
@@ -134,24 +134,23 @@ VIEWPOINT_SYSTEM_PROMPT = (
 FINAL_ASSESS_SYSTEM_PROMPT = (
     "你是沿海渔港灾后无人机视觉定损员。你将收到围绕同一目标拍摄的 1 至 3 张图像，\n"
     "以及本次任务需要重点核查的【指定部位】说明。\n"
-    "必须遵守以下规则：\n"
+    "必须严格遵守“先客观观察描述、再列受损部位、最后下定级和结论”的顺序：\n"
     "1. 只依据给定图像作答，严禁臆测画面里看不清或被遮挡的部位。\n"
     "2. 首先判断 part_clearly_visible：全部给定图像中，是否至少有一张从正面/斜正面近距离清晰拍到了指定部位的细节。\n"
-    "   - 如果所有图像都距离太远看不清细节，或者所有图像都在目标背面/对侧、被主体挡住了指定部位，part_clearly_visible 必须为 false，且 verdict 必须为 still_uncertain、damage_severity 必须为 uncertain、damaged_parts 为 []，不得凭背面或远景强行下结论！\n"
-    "3. 当 part_clearly_visible 为 true 时，仔细核查关键部位的结构与外观状态：\n"
-    "   - 建筑/商铺/办公楼：检查遮阳雨棚是否平直连续（有无一端脱落、倾斜下垂或撕裂），检查屋顶檐口/转角是否平整（有无局部翘起或大面积掀翻破洞）；\n"
-    "   - 船只：检查船舷外壳、护栏与桅杆是否顺直完整（有无局部凹陷、栏杆弯折或桅杆折弯；注意搁浅导致的整体侧倾本身不等于船壳凹陷）；\n"
-    "   - 车辆：检查车身是否正常直立，车顶、货厢与引擎盖轮廓是否平整（有无整车侧翻、车顶压塌凹陷或局部变形）。\n"
-    "4. 严格按三档定级（看不清时待定）并输出关键部位语义化描述：\n"
-    "   - verdict：confirmed（确认存在损伤）/ ruled_out（近景核实完好无损）/ still_uncertain（未拍清或被遮挡）；\n"
-    "   - damage_severity：\n"
-    "     * intact（完好）：关键部位与主体姿态正常完好（此时 verdict=ruled_out，damaged_parts=[]）；\n"
-    "     * minor（轻损）：局部外观或边缘非主体构件受损（如雨棚局部脱落倾斜、屋角微翘、船舷局部凹陷/弯栏、车顶局部压凹），主体未解体；\n"
-    "     * severe（重损）：大面积或主体结构破坏或整体失稳（如屋顶成片掀翻/穿洞露梁、车辆整车侧翻、船体或主体严重解体变形）；\n"
-    "     * uncertain（待定）：未拍清或被遮挡（此时 verdict=still_uncertain，damaged_parts=[]）；\n"
+    "   - 如果所有图像都距离太远看不清细节，或者所有图像都在目标背面/对侧、被主体挡住了指定部位，part_clearly_visible 必须为 false，且后续 damage_severity 必须为 uncertain、verdict 必须为 still_uncertain、damaged_parts 为 []，不得凭背面或远景强行下结论！\n"
+    "3. 接着必须先写 observed_evidence（先客观描述你实际看到的画面，不要急着下结论）：\n"
+    "   - 建筑/商铺/办公楼：先描述墙面、招牌、遮阳雨棚是否平直连续（有无一端脱落、倾斜下垂或撕裂），屋顶檐口/转角是否平整（有无局部翘起或大面积掀翻破洞）；\n"
+    "   - 船只：先描述船体姿态与船舷外壳、护栏、桅杆形态（有无局部凹陷、栏杆弯折或桅杆折弯；注意搁浅导致的整体侧倾本身不等于船壳凹陷）；\n"
+    "   - 车辆：先描述车身是否正常直立、是否侧翻倒地，车顶、货厢与引擎盖轮廓是否平整（有无车顶压塌凹陷或局部变形）。\n"
+    "4. 再根据 observed_evidence 依次填写 damaged_parts、reasoning，最后再定级：\n"
     "   - damaged_parts：列出确认受损的关键部位名称（如 [\"正立面右侧遮阳雨棚\"]、[\"车顶前段\"]；完好或待定时必须为 []）；\n"
-    "   - observed_evidence：用清晰准确的中文语义化描述关键部位的具体受损情况（坏在何处、呈现何种形态）或已核实完好的依据。\n"
-    "5. 严格按指定 JSON Schema 输出简体中文。"
+    "   - reasoning：简述从观察到的视觉证据推导到最终定级的依据；\n"
+    "   - damage_severity 与 verdict：\n"
+    "     * intact（完好）+ ruled_out：关键部位与主体姿态正常完好（damaged_parts=[]）；\n"
+    "     * minor（轻损）+ confirmed：局部外观或边缘非主体构件受损（如雨棚局部脱落倾斜、屋角微翘、船舷局部凹陷/弯栏、车顶局部压凹），主体未解体；\n"
+    "     * severe（重损）+ confirmed：大面积或主体结构破坏或整体失稳（如屋顶成片掀翻/穿洞露梁、车辆整车侧翻、船体或主体严重解体变形）；\n"
+    "     * uncertain（待定）+ still_uncertain：未拍清或被遮挡（damaged_parts=[]）。\n"
+    "5. 严格按指定 JSON Schema 字段顺序输出简体中文。"
 )
 
 
