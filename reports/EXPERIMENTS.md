@@ -1366,3 +1366,23 @@ Windows UE 5.2.1、Blender 3.6.23、RTX 4060 Ti。以用户选定的草案多边
   3. **低对比小尺度车辆目标（全新大类）**：`Vehicle_092`（侧翻自卸车）与 `Vehicle_084`（压顶厢货）直飞拍清且 VLM 成功检出明显损伤（车辆 `preset_recheck` 定损 `4/6 = 66.7%`, FP=0），但 `Vehicle_075` 白色皮卡在平坦绿草背景上 `direct` 方向因 DINO 背景漂移超时未收敛（`occluded` 正常收敛至 `7.23 m`），且 `Vehicle_092 occluded` 仅触发 `90°` 绕飞未完全绕至顶侧。
   4. **VLM 定损召回边界**：全部 60 次评测 **误报 FP = 0**，明显结构损伤（侧翻、屋顶塌陷、翘角）可准确确认，但低对比局部凹陷仍普遍漏报。
 - [主批跑报告](../runs/harbor/20261130-heldout-task1-9targets-qwen27b-cbf/report.md) · [主批跑汇总 JSON](../runs/harbor/20261130-heldout-task1-9targets-qwen27b-cbf/summary.json) · [近景拼图](../runs/harbor/20261130-heldout-task1-9targets-qwen27b-cbf/final_closeups_grid.jpg) · [船只手性因果复验报告](../runs/harbor/20261130-heldout-task1-vessels-chirality-fix/report.md) · [船只复验汇总 JSON](../runs/harbor/20261130-heldout-task1-vessels-chirality-fix/summary.json)
+
+## 2026-11-30 离线 VLM 微损细粒度定损四条件对照（9B vs 27B、放大裁图与完好参照双图对比）
+
+**目的**：在不依赖 UE 仿真的前提下，固定使用试点与留出集全部 **12 个实飞 `part_clear=True` 独立近景目标**（试点 4 + 留出 8；8 受损 + 4 完好；覆盖建筑/船只/车辆，严禁任何目标自参照），定量定位开源 VLM 在清晰近景下的微损定损瓶颈——分别隔离**模型规模（9B vs 27B）**、**无真值中心放大**与**同类完好参照双图对比**三项因素的影响。
+
+**环境与方法**：脚本 [eval_vlm_micro_damage.py](../src/evaluation/eval_vlm_micro_damage.py) 经 SSH 调用 237 服务器 Ollama（`think=False`, `temperature=0.1`），沿用 `FINAL_ASSESS_SCHEMA` 与严格二元真值对齐评分（`damaged→confirmed`, `intact→ruled_out`），共执行 `4 × 12 = 48` 次离线推理。条件 D 使用同大类不同目标的实飞完好近景作参照（其中 `Vessel_037/040`、`Building_112/116`、`Vessel_026/033` 为同网格完好对照，`Vehicle_075` 8.25 m 完好近景仅作车辆完好参照不参与自检）。
+
+**结果对比**：
+
+| 条件 | 模型 | 输入方式 | 总体准确率 | 受损召回(TP/8) | 完好特异性(TN/4) | 误报(FP) | 受损 F1 | 平均耗时(ms) |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| `A_9b_single` | `qwen3.5:9b` | 单近景全图 | `4/12 (33.3%)` | `0/8 (0.0%)` | `4/4 (100.0%)` | 0 | `0.000` | `2918` |
+| `B_27b_single` | `qwen3.5:27b` | 单近景全图 | **`7/12 (58.3%)`** | **`3/8 (37.5%)`** | `4/4 (100.0%)` | 0 | **`0.545`** | `4659` |
+| `C_27b_zoom` | `qwen3.5:27b` | 近景全图 + 中心放大 | **`7/12 (58.3%)`** | **`3/8 (37.5%)`** | `4/4 (100.0%)` | 0 | **`0.545`** | `4926` |
+| `D_27b_ref_contrast` | `qwen3.5:27b` | 同类完好参照 + 待检全图/放大 | `5/12 (41.7%)` | `1/8 (12.5%)` | `4/4 (100.0%)` | 0 | `0.222` | `5132` |
+
+**结论与研究启示**：
+1. **模型规模是主要正向因素**：`9B` 在全部 8 个受损目标上召回为 `0/8`，升至 `27B` 后准确检出并正确描述了 3 类宏观结构损伤（`Building_085` 右端条纹雨棚脱落、`Vehicle_092` 自卸车侧翻、`Vehicle_084` 车顶前段塌陷），且全部 48 次推理 **误报 FP = 0**。
+2. **近景解像力已非瓶颈**：无人机视觉伺服抵近至 `6–12 m` 后，`B_27b_single` 与 `C_27b_zoom` 指标完全一致（`7/12`, F1 `0.545`）。
+3. **朴素多图完好参照提示在 `--no-think` 下反而掉点**：同时输入 3 张图（完好参照 + 待检全图 + 放大图）引发跨图注意力稀释与“完好先验锚定”，导致原本在单/双图下已检出的 `Building_085` 与 `Vehicle_092` 反而被判回完好（召回由 `3/8` 降至 `1/8`）。这说明解决低对比表面微凹陷（船壳凹陷、屋角微翘）的召回瓶颈，不能单靠零样本多图提示工程，后续宜结合专用微损微调检测器或 3D RGB-D 几何法向差分。[对照报告](../runs/evaluation/20261130-vlm-micro-damage-ablation/report.md) · [原始结果 JSON](../runs/evaluation/20261130-vlm-micro-damage-ablation/summary.json)
