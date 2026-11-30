@@ -1,0 +1,600 @@
+{
+  "mission_name": "coastal_harbor_part_recheck_heldout_frozen",
+  "frozen_code_commit": "2d44e8f",
+  "scene_config": "configs/simulation/scene_coastal_harbor.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "budget": {
+    "max_duration_s": 85.0,
+    "max_captures": 3,
+    "target_stop_dist_m": 6.5,
+    "orbit_speed_mps": 4.2,
+    "orbit_min_alt_m": 13.0,
+    "reposition_min_radius_m": 16.0,
+    "reposition_max_radius_m": 28.0,
+    "depth_center_offset_m": 4.0
+  },
+  "scoring": {
+    "part_in_frame_margin": 0.04,
+    "part_max_view_angle_deg": 75.0,
+    "part_depth_occlusion_tol_m": 2.5,
+    "part_clear_max_dist_m": 15.0,
+    "part_clear_min_span_px": 100.0
+  },
+  "servo_defaults": {
+    "camera_pitch_deg": -30.0,
+    "stop_dist_m": 6.5,
+    "slow_dist_m": 22.0,
+    "close_range_m": 13.0,
+    "close_speed_mps": 0.7,
+    "depth_gate_margin_m": 12.0,
+    "v_forward_mps": 2.0,
+    "v_down_mps": 1.15,
+    "k_yaw": 0.85,
+    "yaw_max_rps": 0.45,
+    "k_vert": 1.2,
+    "allow_climb": false,
+    "min_peak": 0.22,
+    "max_alt_m": 55.0,
+    "depth_guard_m": 2.5,
+    "confirm_frames": 3,
+    "max_duration_s": 42.0,
+    "template_roi": [
+      0.34,
+      0.46,
+      0.66,
+      0.72
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "Building_112",
+      "neutral_id": "HELDOUT-OBJ-1",
+      "category": "Building",
+      "target_class_hint": "港务办公楼",
+      "focus_part_request": "办公楼上层檐口及受损掀起的屋顶边缘一侧（屋顶转角翘起处所在的立面）",
+      "min_alt_m": 4.5,
+      "stop_dist_m": 9.5,
+      "depth_center_offset_m": 4.0,
+      "max_orbit_standoff_m": 28.0,
+      "template_roi": [
+        0.34,
+        0.44,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "上层屋檐与掀翻屋角",
+        "evidence_gt": "locally lifted roof edge",
+        "target_center_ue_m": [
+          646.426,
+          648.041,
+          10.695
+        ],
+        "part_center_ue_m": [
+          650.8,
+          644.07,
+          15.543
+        ],
+        "part_normal_ue": [
+          0.376,
+          -0.9266,
+          0.0
+        ],
+        "part_radius_m": 2.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 24 m",
+          "position_ned": [
+            659.82,
+            621.83,
+            -29.54
+          ],
+          "yaw_deg": 112.1,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
+          "position_ned": [
+            641.78,
+            666.31,
+            -29.54
+          ],
+          "yaw_deg": -67.9,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_085",
+      "neutral_id": "HELDOUT-OBJ-2",
+      "category": "Building",
+      "target_class_hint": "临街鱼市商铺",
+      "focus_part_request": "临街正立面的招牌与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "min_alt_m": 3.0,
+      "stop_dist_m": 9.0,
+      "depth_center_offset_m": 4.0,
+      "max_orbit_standoff_m": 28.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "正立面条纹雨棚",
+        "evidence_gt": "one end of striped shop awning torn loose and hanging from facade",
+        "target_center_ue_m": [
+          -410.956,
+          50.638,
+          1.666
+        ],
+        "part_center_ue_m": [
+          -413.048,
+          45.079,
+          2.566
+        ],
+        "part_normal_ue": [
+          0.2667,
+          -0.9638,
+          0.0
+        ],
+        "part_radius_m": 2.4
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 24 m",
+          "position_ned": [
+            -406.65,
+            21.95,
+            -16.57
+          ],
+          "yaw_deg": 105.5,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
+          "position_ned": [
+            -419.45,
+            68.21,
+            -16.57
+          ],
+          "yaw_deg": -74.5,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_116",
+      "neutral_id": "HELDOUT-OBJ-3",
+      "category": "Building",
+      "target_class_hint": "港务办公楼",
+      "focus_part_request": "办公楼上层檐口及屋顶边缘一侧（面向空地一侧的屋檐与外墙）",
+      "min_alt_m": 4.5,
+      "stop_dist_m": 9.5,
+      "depth_center_offset_m": 4.0,
+      "max_orbit_standoff_m": 28.0,
+      "template_roi": [
+        0.34,
+        0.44,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "上层屋檐与外墙",
+        "evidence_gt": "intact exterior",
+        "target_center_ue_m": [
+          -501.569,
+          473.406,
+          4.962
+        ],
+        "part_center_ue_m": [
+          -495.513,
+          475.688,
+          10.416
+        ],
+        "part_normal_ue": [
+          0.9961,
+          -0.0877,
+          0.0
+        ],
+        "part_radius_m": 2.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 24 m",
+          "position_ned": [
+            -471.61,
+            473.58,
+            -24.42
+          ],
+          "yaw_deg": 175.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
+          "position_ned": [
+            -519.42,
+            477.79,
+            -24.42
+          ],
+          "yaw_deg": -5.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_035",
+      "neutral_id": "HELDOUT-OBJ-4",
+      "category": "Vessel",
+      "target_class_hint": "搁浅港作拖船",
+      "focus_part_request": "船体右侧船舷、护栏及驾驶室上方桅杆（面对船头方向的右舷一侧）",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 7.5,
+      "depth_center_offset_m": 2.0,
+      "max_orbit_standoff_m": 22.0,
+      "template_roi": [
+        0.4,
+        0.44,
+        0.62,
+        0.65
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "右舷船壳与弯折桅杆",
+        "evidence_gt": "upper mast folded sideways above the wheelhouse; locally indented hull side and bent rail",
+        "target_center_ue_m": [
+          322.57,
+          -207.271,
+          0.465
+        ],
+        "part_center_ue_m": [
+          321.892,
+          -206.99,
+          0.489
+        ],
+        "part_normal_ue": [
+          -0.7554,
+          -0.6552,
+          0.0
+        ],
+        "part_radius_m": 2.2
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 22 m",
+          "position_ned": [
+            305.27,
+            -221.4,
+            -12.99
+          ],
+          "yaw_deg": 40.9,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 22 m，指定部位被主体遮挡",
+          "position_ned": [
+            338.51,
+            -192.58,
+            -12.99
+          ],
+          "yaw_deg": -139.1,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_026",
+      "neutral_id": "HELDOUT-OBJ-5",
+      "category": "Vessel",
+      "target_class_hint": "水上快艇",
+      "focus_part_request": "快艇右侧船舷与船舷护栏（面对船头方向的右舷外侧）",
+      "min_alt_m": 1.5,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 20.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.62
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "右舷船壳与栏杆",
+        "evidence_gt": "locally indented hull side and bent rail",
+        "target_center_ue_m": [
+          -860.0,
+          -530.0,
+          -1.57
+        ],
+        "part_center_ue_m": [
+          -858.731,
+          -529.289,
+          -2.123
+        ],
+        "part_normal_ue": [
+          0.3445,
+          0.9388,
+          0.0
+        ],
+        "part_radius_m": 1.5
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 20 m",
+          "position_ned": [
+            -851.84,
+            -510.51,
+            -9.38
+          ],
+          "yaw_deg": -110.2,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 20 m，指定部位被主体遮挡",
+          "position_ned": [
+            -865.62,
+            -548.06,
+            -9.38
+          ],
+          "yaw_deg": 69.8,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_033",
+      "neutral_id": "HELDOUT-OBJ-6",
+      "category": "Vessel",
+      "target_class_hint": "搁浅快艇",
+      "focus_part_request": "快艇右侧船舷与船舷护栏（面对船头方向的右舷外侧）",
+      "min_alt_m": 1.5,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 20.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.62
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "右舷船壳与栏杆",
+        "evidence_gt": "intact visible hull",
+        "target_center_ue_m": [
+          88.052,
+          -189.897,
+          0.699
+        ],
+        "part_center_ue_m": [
+          87.33,
+          -190.955,
+          0.37
+        ],
+        "part_normal_ue": [
+          0.2304,
+          -0.9731,
+          0.0
+        ],
+        "part_radius_m": 1.5
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 20 m",
+          "position_ned": [
+            91.94,
+            -210.42,
+            -11.87
+          ],
+          "yaw_deg": 103.3,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 20 m，指定部位被主体遮挡",
+          "position_ned": [
+            82.72,
+            -171.49,
+            -11.87
+          ],
+          "yaw_deg": -76.7,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_092",
+      "neutral_id": "HELDOUT-OBJ-7",
+      "category": "Vehicle",
+      "target_class_hint": "侧翻自卸货车",
+      "focus_part_request": "自卸货车驾驶室顶棚与翻倒一侧的车厢上沿（货车车顶与货斗开口侧）",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 19.0,
+      "template_roi": [
+        0.42,
+        0.45,
+        0.6,
+        0.64
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "驾驶室与货斗侧壁",
+        "evidence_gt": "truck resting on its side with localized body deformation",
+        "target_center_ue_m": [
+          -675.816,
+          331.676,
+          3.464
+        ],
+        "part_center_ue_m": [
+          -674.973,
+          332.808,
+          2.49
+        ],
+        "part_normal_ue": [
+          0.376,
+          0.9266,
+          0.0
+        ],
+        "part_radius_m": 1.8
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 18 m",
+          "position_ned": [
+            -668.2,
+            349.49,
+            -12.99
+          ],
+          "yaw_deg": -112.1,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
+          "position_ned": [
+            -681.74,
+            316.13,
+            -12.99
+          ],
+          "yaw_deg": 67.9,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_084",
+      "neutral_id": "HELDOUT-OBJ-8",
+      "category": "Vehicle",
+      "target_class_hint": "厢式送货车",
+      "focus_part_request": "厢式货车顶部前段与右侧/驾驶室上方车身（车顶与车身上沿）",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 19.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.63
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "车顶与上车身",
+        "evidence_gt": "local roof and upper body indentation",
+        "target_center_ue_m": [
+          -109.824,
+          226.966,
+          5.548
+        ],
+        "part_center_ue_m": [
+          -110.846,
+          226.78,
+          5.83
+        ],
+        "part_normal_ue": [
+          -0.9357,
+          0.3529,
+          0.0
+        ],
+        "part_radius_m": 1.5
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 18 m",
+          "position_ned": [
+            -127.69,
+            233.13,
+            -16.33
+          ],
+          "yaw_deg": -20.7,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
+          "position_ned": [
+            -94.0,
+            220.43,
+            -16.33
+          ],
+          "yaw_deg": 159.3,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_075",
+      "neutral_id": "HELDOUT-OBJ-9",
+      "category": "Vehicle",
+      "target_class_hint": "皮卡货车",
+      "focus_part_request": "皮卡驾驶室车顶、引擎盖及侧面车身上沿",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 19.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.63
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "驾驶室顶棚与车身侧面",
+        "evidence_gt": "intact exterior",
+        "target_center_ue_m": [
+          -380.108,
+          252.275,
+          3.136
+        ],
+        "part_center_ue_m": [
+          -380.103,
+          251.207,
+          3.193
+        ],
+        "part_normal_ue": [
+          -0.4812,
+          -0.8766,
+          0.0
+        ],
+        "part_radius_m": 1.4
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 18 m",
+          "position_ned": [
+            -388.76,
+            235.43,
+            -13.69
+          ],
+          "yaw_deg": 61.2,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
+          "position_ned": [
+            -371.44,
+            266.99,
+            -13.69
+          ],
+          "yaw_deg": -118.8,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    }
+  ]
+}
