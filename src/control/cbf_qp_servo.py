@@ -411,6 +411,16 @@ class VelocityDisturbanceObserver:
         self._v_pred_ned[:] = 0.0
         self._d_hat_ned[:] = 0.0
 
+    def seed(self, d_hat_ned: tuple[float, float, float] | np.ndarray) -> None:
+        """Seed disturbance estimate (world NED m/s) for seamless phase handoff (e.g., hover/exit)."""
+        vec = np.asarray(d_hat_ned, dtype=float).reshape(3).copy()
+        nrm = float(np.linalg.norm(vec))
+        if nrm > self.max_disturbance_mps and nrm > 1e-6:
+            vec *= self.max_disturbance_mps / nrm
+        self._d_hat_ned = vec
+        self._prev_pos_ned = None
+        self._v_pred_ned[:] = 0.0
+
     def update(
         self,
         *,
@@ -440,6 +450,48 @@ class VelocityDisturbanceObserver:
     @property
     def disturbance_ned(self) -> np.ndarray:
         return self._d_hat_ned.copy()
+
+
+def evaluate_wind_profile_ned(
+    t_s: float,
+    *,
+    base_ned_mps: tuple[float, float, float],
+    profile: str = "constant",
+    gust_amp_mps: float = 0.0,
+    gust_period_s: float = 10.0,
+) -> tuple[float, float, float]:
+    """Evaluate native aerodynamic wind velocity (world NED m/s) at elapsed time t_s.
+
+    Supports:
+    - ``constant``: steady ``base_ned_mps``
+    - ``sine``: ``base_ned_mps + dir_hat * gust_amp_mps * sin(2*pi*t/T)``
+    - ``step``: square-wave step gust alternating between ``base`` and ``base + dir_hat * gust_amp``
+    """
+    base = np.asarray(base_ned_mps, dtype=float).reshape(3)
+    prof = str(profile or "constant").strip().lower()
+    amp = float(gust_amp_mps)
+    if prof == "constant" or abs(amp) <= 1e-6:
+        return (float(base[0]), float(base[1]), float(base[2]))
+
+    horiz_norm = float(math.hypot(float(base[0]), float(base[1])))
+    if horiz_norm > 1e-6:
+        direction = np.array([float(base[0]) / horiz_norm, float(base[1]) / horiz_norm, 0.0], dtype=float)
+    else:
+        direction = np.array([0.0, 1.0, 0.0], dtype=float)
+
+    period = max(float(gust_period_s), 1.0)
+    t = max(0.0, float(t_s))
+    if prof == "sine":
+        delta = amp * math.sin(2.0 * math.pi * t / period)
+    elif prof == "step":
+        half = 0.5 * period
+        phase_in_period = t % period
+        delta = amp if phase_in_period >= half else 0.0
+    else:
+        raise ValueError(f"Unsupported wind profile: {profile!r}")
+
+    out = base + direction * delta
+    return (float(out[0]), float(out[1]), float(out[2]))
 
 
 @dataclass

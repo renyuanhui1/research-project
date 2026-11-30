@@ -21,7 +21,12 @@ if str(ROOT / "src") not in sys.path:
 
 from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
-from coordination.visual_servo import run_opening_visual_servo
+from coordination.visual_servo import (
+    NativeWindDriver,
+    hold_dob_hover,
+    run_dob_assisted_vertical_exit,
+    run_opening_visual_servo,
+)
 from coordination.vlm import OllamaVLMClient, VLMImage
 from harbor.part_recheck import (
     DEFAULT_SSH_HOST,
@@ -157,6 +162,9 @@ async def run_indoor_task(
     controller: str = "baseline_p",
     cbf_overrides: dict[str, Any] | None = None,
     wind_ned_mps: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    wind_profile: str = "constant",
+    wind_gust_amp_mps: float = 0.0,
+    wind_gust_period_s: float = 10.0,
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -174,6 +182,7 @@ async def run_indoor_task(
     client = ProjectAirSimClient(address)
     collision_flags: dict[str, int] = {cfg["drone_id"]: 0}
     results: list[dict[str, Any]] = []
+    wind_driver: NativeWindDriver | None = None
 
     try:
         client.connect()
@@ -183,9 +192,14 @@ async def run_indoor_task(
         world.client = client
         world.sim_instance_idx = -1
         world.load_scene(runtime_scene, delay_after_load_sec=2)
-        if any(abs(v) > 1e-6 for v in wind_ned_mps):
-            world.set_wind_velocity(float(wind_ned_mps[0]), float(wind_ned_mps[1]), float(wind_ned_mps[2]))
-            print(f"[Native Wind] world.set_wind_velocity={world.get_wind_velocity()} m/s", flush=True)
+        wind_driver = NativeWindDriver(
+            world,
+            base_ned_mps=wind_ned_mps,
+            profile=wind_profile,
+            gust_amp_mps=wind_gust_amp_mps,
+            gust_period_s=wind_gust_period_s,
+        )
+        wind_driver.start()
         drone_id = cfg["drone_id"]
         drone = Drone(client, world, drone_id)
         if "collision_info" in drone.robot_info:
@@ -290,16 +304,35 @@ async def run_indoor_task(
                         interior_caps: list[dict[str, Any]] = []
                         vlm_interior = None
                         exited = False
+                        exit_summary: dict[str, Any] | None = None
                         actually_inside = bool(
                             sres["entered_interior"]
                             and float(sres["final_alt_m"]) <= float(edef["target_interior_alt_ue_m"]) + 2.5
                         )
                         if actually_inside:
+                            cbf_sum = sres.get("cbf_summary") or {}
+                            use_dob_handoff = bool(
+                                controller == "cbf_qp"
+                                and cbf_sum.get("enable_dob", True)
+                                and cbf_sum.get("final_dob_ned_mps") is not None
+                            )
+                            shaft_anchor_xy = (
+                                float(sres["final_pose_ned"][0]),
+                                float(sres["final_pose_ned"][1]),
+                            )
+                            dob_seed = cbf_sum.get("final_dob_ned_mps", [0.0, 0.0, 0.0])
+
                             if rec is not None:
                                 rec.set_status(tgt["neutral_id"], "室内悬停取证")
                             # Capture interior forward view inside the warehouse
                             drone.set_camera_pose(cfg["camera_id"], _camera_pose(-10.0))
-                            await asyncio.sleep(0.8)
+                            if use_dob_handoff:
+                                hover_res = await hold_dob_hover(
+                                    drone, dob_seed, duration_s=0.7, leave_active_s=1.4
+                                )
+                                dob_seed = hover_res["final_dob_ned_mps"]
+                            else:
+                                await asyncio.sleep(0.8)
                             fwd_cap = _capture_rgbd(drone, cfg["camera_id"], tdir / "interior_forward")
                             interior_caps.append({"view": "interior_forward", **_strip_runtime_arrays(fwd_cap)})
 
@@ -320,17 +353,36 @@ async def run_indoor_task(
                             # Safe vertical exit straight up through the same entry shaft
                             if rec is not None:
                                 rec.set_status(tgt["neutral_id"], "垂直原路退出")
-                            cur_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
-                            exit_z = -float(edef["exit_alt_ue_m"])
                             drone.set_camera_pose(cfg["camera_id"], _camera_pose(-90.0))
-                            await _await_task(
-                                lambda cb, x=float(cur_pos["x"]), y=float(cur_pos["y"]), z=exit_z: drone.move_to_position_async(
-                                    x, y, z, 1.4, timeout_sec=35.0, callback=cb
-                                ),
-                                timeout_s=45.0,
-                            )
-                            after_exit = drone.get_ground_truth_kinematics()["pose"]["position"]
-                            exited = (-float(after_exit["z"])) >= float(edef["exit_alt_ue_m"]) - 1.5
+                            if use_dob_handoff:
+                                exit_res = await run_dob_assisted_vertical_exit(
+                                    drone,
+                                    target_alt_m=float(edef["exit_alt_ue_m"]),
+                                    init_dob_ned_mps=dob_seed,
+                                    anchor_xy_ned=shaft_anchor_xy,
+                                    ascend_mps=1.4,
+                                    max_duration_s=35.0,
+                                    collision_flags=collision_flags,
+                                    drone_id=drone_id,
+                                    recorder=rec,
+                                    target_id=tgt["neutral_id"],
+                                )
+                                (tdir / "exit_servo_trace.json").write_text(
+                                    json.dumps(exit_res, indent=2, ensure_ascii=False), encoding="utf-8"
+                                )
+                                exited = bool(exit_res["exited"])
+                                exit_summary = {k: v for k, v in exit_res.items() if k != "trace"}
+                            else:
+                                cur_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
+                                exit_z = -float(edef["exit_alt_ue_m"])
+                                await _await_task(
+                                    lambda cb, x=float(cur_pos["x"]), y=float(cur_pos["y"]), z=exit_z: drone.move_to_position_async(
+                                        x, y, z, 1.4, timeout_sec=35.0, callback=cb
+                                    ),
+                                    timeout_s=45.0,
+                                )
+                                after_exit = drone.get_ground_truth_kinematics()["pose"]["position"]
+                                exited = (-float(after_exit["z"])) >= float(edef["exit_alt_ue_m"]) - 1.5
                     finally:
                         if rec is not None:
                             video_info = rec.stop()
@@ -341,6 +393,7 @@ async def run_indoor_task(
                         "stop_reason": sres["stop_reason"],
                         "entered": actually_inside,
                         "exited": bool(exited),
+                        "exit_summary": exit_summary,
                         "final_interior_alt_m": sres["final_alt_m"],
                         "duration_s": round(time.monotonic() - t_enter, 2),
                         "collisions": int(col_delta),
@@ -364,13 +417,14 @@ async def run_indoor_task(
                 }
             )
     finally:
-        try:
-            if any(abs(v) > 1e-6 for v in wind_ned_mps):
-                world.set_wind_velocity(0.0, 0.0, 0.0)
-        except Exception:
-            pass
+        if wind_driver is not None:
+            await wind_driver.stop()
         client.disconnect()
 
+    if wind_driver is not None and len(wind_driver.samples) > 1:
+        (out_dir / "wind_history.json").write_text(
+            json.dumps(wind_driver.samples, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
     report = {
         "finished_at": datetime.now().isoformat(),
         "address": address,
@@ -378,6 +432,7 @@ async def run_indoor_task(
         "controller": controller,
         "cbf_overrides": dict(cbf_overrides or {}),
         "wind_ned_mps": list(wind_ned_mps),
+        "wind_config": wind_driver.metadata() if wind_driver is not None else None,
         "min_passable_clearance_radius_m": min_clr,
         "targets": results,
     }
@@ -405,6 +460,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--wind-north-mps", type=float, default=0.0)
     p.add_argument("--wind-east-mps", type=float, default=0.0)
+    p.add_argument("--wind-profile", choices=("constant", "sine", "step"), default="constant")
+    p.add_argument("--wind-gust-amp-mps", type=float, default=0.0)
+    p.add_argument("--wind-gust-period-s", type=float, default=10.0)
     return p.parse_args(argv)
 
 
@@ -439,6 +497,9 @@ def main(argv: list[str] | None = None) -> None:
             controller=args.controller,
             cbf_overrides=cbf_overrides,
             wind_ned_mps=(float(args.wind_north_mps), float(args.wind_east_mps), 0.0),
+            wind_profile=str(args.wind_profile),
+            wind_gust_amp_mps=float(args.wind_gust_amp_mps),
+            wind_gust_period_s=float(args.wind_gust_period_s),
         )
     )
 

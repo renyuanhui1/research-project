@@ -392,5 +392,6 @@ SIFT分支使用RootSIFT描述子、双向比值匹配和二维仿射RANSAC；�
 
 - **相机交互矩阵视野屏障（FOV-CBF）**：根据实时目标归一化坐标 `(cx, cy)`、RGB-D 深度与相机俯仰角计算针孔图像雅可比 `normalized_fov_jacobian`，把目标不越出画幅安全框写成线性不等式约束，避免传统 IBVS 雅可比求逆奇异。
 - **RGB-D 障碍屏障与短时盲区记忆（Depth-CBF + `LocalObstacleMemory`）**：斜视模式对深度图分块取第 5 百分位提取前景最近点（抑制边缘单像素飞点）；穿顶入室模式通过 `extract_opening_rim_obstacles_body` 提取屋顶破口内缘与钢檩条点云，并结合世界系 NED 短时体素记忆（默认 6 s TTL）在洞缘移出下视视野后继续维持水平圆柱安全漏斗约束。
-- **速度扰动观测器（`VelocityDisturbanceObserver`）**：仅用相邻帧机载位姿差分速度与一阶惯性预测指令速度的残差在线辨识外部未知风扰动（不读风速真值），同步用于名义速度前馈抵消与鲁棒 CBF 约束右端项补偿。
+- **速度扰动观测器（`VelocityDisturbanceObserver`）**：仅用相邻帧机载位姿差分速度与一阶惯性预测指令速度的残差在线辨识外部未知风扰动（不读风速真值），同步用于名义速度前馈抵消与鲁棒 CBF 约束右端项补偿；支持 `seed()` 无缝跨阶段交接。
+- **抗风悬停交接、原路退出与时变风场驱动**：`coordination/visual_servo.py` 在 `cbf_qp` 模式下，于停机确认帧保持零对地速度的 DOB 前馈抗风与轻偏航居中，并通过 `hold_dob_hover` 与 `run_dob_assisted_vertical_exit` 完成大风下近景稳停拍照及沿破口通道垂直抗风退出（`baseline_p` 保持原有逻辑不变）；`evaluate_wind_profile_ned` 与 `NativeWindDriver` 支持 `constant` / `sine` / `step` 三类原生气动风场注入并记录 `wind_history.json`。
 - **毫秒级求解与消融开关**：将对角正定 QP 转为非负象限对偶 FISTA 求解（用精确最大特征值保证步长无发散，病态时回退 SciPy SLSQP），内置 `enable_fov_cbf`、`enable_depth_cbf`、`enable_obstacle_memory`、`enable_dob` 独立开关。

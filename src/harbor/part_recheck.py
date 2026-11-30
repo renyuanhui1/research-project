@@ -39,7 +39,7 @@ if str(ROOT / "src") not in sys.path:
 from common.paths import CONFIGS, RUNS, SIMULATION_DIR, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode_image
-from coordination.visual_servo import SharedDinoMatcher, run_dino_visual_servo
+from coordination.visual_servo import NativeWindDriver, SharedDinoMatcher, hold_dob_hover, run_dino_visual_servo
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
 from harbor.recorder import HarborVideoRecorder
 
@@ -1103,6 +1103,9 @@ async def run_benchmark(
     controller: str = "baseline_p",
     cbf_overrides: dict[str, Any] | None = None,
     wind_ned_mps: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    wind_profile: str = "constant",
+    wind_gust_amp_mps: float = 0.0,
+    wind_gust_period_s: float = 10.0,
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -1129,6 +1132,7 @@ async def run_benchmark(
     collision_flags: dict[str, int] = {cfg["drone_id"]: 0}
     trials: list[dict[str, Any]] = []
     collage_items: list[tuple[str, Path]] = []
+    wind_driver: NativeWindDriver | None = None
 
     try:
         client.connect()
@@ -1138,9 +1142,14 @@ async def run_benchmark(
         world.client = client
         world.sim_instance_idx = -1
         world.load_scene(runtime_scene, delay_after_load_sec=2)
-        if any(abs(v) > 1e-6 for v in wind_ned_mps):
-            world.set_wind_velocity(float(wind_ned_mps[0]), float(wind_ned_mps[1]), float(wind_ned_mps[2]))
-            print(f"[Native Wind] world.set_wind_velocity={world.get_wind_velocity()} m/s", flush=True)
+        wind_driver = NativeWindDriver(
+            world,
+            base_ned_mps=wind_ned_mps,
+            profile=wind_profile,
+            gust_amp_mps=wind_gust_amp_mps,
+            gust_period_s=wind_gust_period_s,
+        )
+        wind_driver.start()
 
         drone_id = cfg["drone_id"]
         drone = Drone(client, world, drone_id)
@@ -1249,7 +1258,17 @@ async def run_benchmark(
                             )
                             if rec is not None:
                                 rec.set_status(tgt["neutral_id"], "悬停近景取证")
-                            await asyncio.sleep(0.5)
+                            cbf_sum = servo_res.get("cbf_summary") or {}
+                            if (
+                                controller == "cbf_qp"
+                                and cbf_sum.get("enable_dob", True)
+                                and cbf_sum.get("final_dob_ned_mps") is not None
+                            ):
+                                await hold_dob_hover(
+                                    drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
+                                )
+                            else:
+                                await asyncio.sleep(0.5)
                             close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_preset_close")
                         finally:
                             if rec is not None:
@@ -1469,7 +1488,17 @@ async def run_benchmark(
                                 )
                                 if rec is not None:
                                     rec.set_status(tgt["neutral_id"], "悬停近景取证")
-                                await asyncio.sleep(0.5)
+                                cbf_sum = servo_res.get("cbf_summary") or {}
+                                if (
+                                    controller == "cbf_qp"
+                                    and cbf_sum.get("enable_dob", True)
+                                    and cbf_sum.get("final_dob_ned_mps") is not None
+                                ):
+                                    await hold_dob_hover(
+                                        drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
+                                    )
+                                else:
+                                    await asyncio.sleep(0.5)
                                 close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_active_close")
                                 close_geom = evaluate_capture_geometry(
                                     cam_pos_ned=close_cap["cam_pos_ned"],
@@ -1564,13 +1593,14 @@ async def run_benchmark(
                         json.dumps(trials, indent=2, ensure_ascii=False), encoding="utf-8"
                     )
     finally:
-        try:
-            if any(abs(v) > 1e-6 for v in wind_ned_mps):
-                world.set_wind_velocity(0.0, 0.0, 0.0)
-        except Exception:
-            pass
+        if wind_driver is not None:
+            await wind_driver.stop()
         client.disconnect()
 
+    if wind_driver is not None and len(wind_driver.samples) > 1:
+        (out_dir / "wind_history.json").write_text(
+            json.dumps(wind_driver.samples, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
     summary = summarize_trials(trials, target_stop_dist_m=stop_dist_m)
     meta = {
         "finished_at": datetime.now().isoformat(),
@@ -1578,6 +1608,7 @@ async def run_benchmark(
         "controller": controller,
         "cbf_overrides": dict(cbf_overrides or {}),
         "wind_ned_mps": list(wind_ned_mps),
+        "wind_config": wind_driver.metadata() if wind_driver is not None else None,
         "planner_mode": planner_mode,
         "vlm_backend": vlm.backend,
         "vlm_model": vlm.model_name,
@@ -1629,6 +1660,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--wind-north-mps", type=float, default=0.0)
     p.add_argument("--wind-east-mps", type=float, default=0.0)
+    p.add_argument("--wind-profile", choices=("constant", "sine", "step"), default="constant")
+    p.add_argument("--wind-gust-amp-mps", type=float, default=0.0)
+    p.add_argument("--wind-gust-period-s", type=float, default=10.0)
     return p.parse_args(argv)
 
 
@@ -1679,6 +1713,9 @@ def main(argv: list[str] | None = None) -> None:
                 controller=args.controller,
                 cbf_overrides=cbf_overrides,
                 wind_ned_mps=(float(args.wind_north_mps), float(args.wind_east_mps), 0.0),
+                wind_profile=str(args.wind_profile),
+                wind_gust_amp_mps=float(args.wind_gust_amp_mps),
+                wind_gust_period_s=float(args.wind_gust_period_s),
             )
         )
 

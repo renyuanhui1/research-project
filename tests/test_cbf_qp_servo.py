@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 import sys
 import unittest
@@ -17,12 +18,15 @@ from control import servo_closed_loop as sc
 from control.cbf_qp_servo import (
     CBFQPConfig,
     CBFQPVisualServoFilter,
+    VelocityDisturbanceObserver,
     body_from_cv_rotation,
+    evaluate_wind_profile_ned,
     extract_depth_obstacles_body,
     extract_opening_rim_obstacles_body,
     normalized_fov_jacobian,
     yaw_rotation_z,
 )
+from coordination.visual_servo import hold_dob_hover, run_dob_assisted_vertical_exit
 from harbor import indoor_entry, part_recheck
 
 
@@ -437,11 +441,139 @@ class TestCBFQPServo(unittest.TestCase):
         self.assertEqual(args2_def.controller, "baseline_p")
 
         args2_cbf = indoor_entry.parse_args(
-            ["--mode", "enter", "--out", "/tmp/t2", "--controller", "cbf_qp", "--no-cbf-memory", "--wind-north-mps", "-0.4"]
+            [
+                "--mode",
+                "enter",
+                "--out",
+                "/tmp/t2",
+                "--controller",
+                "cbf_qp",
+                "--no-cbf-memory",
+                "--wind-north-mps",
+                "-0.4",
+                "--wind-profile",
+                "sine",
+                "--wind-gust-amp-mps",
+                "6.0",
+                "--wind-gust-period-s",
+                "8.0",
+            ]
         )
         self.assertEqual(args2_cbf.controller, "cbf_qp")
         self.assertFalse(args2_cbf.cbf_memory)
         self.assertAlmostEqual(args2_cbf.wind_north_mps, -0.4)
+        self.assertEqual(args2_cbf.wind_profile, "sine")
+        self.assertAlmostEqual(args2_cbf.wind_gust_amp_mps, 6.0)
+        self.assertAlmostEqual(args2_cbf.wind_gust_period_s, 8.0)
+
+        args1_gust = part_recheck.parse_args(
+            [
+                "--mode",
+                "run",
+                "--out",
+                "/tmp/t1",
+                "--wind-east-mps",
+                "12.0",
+                "--wind-profile",
+                "step",
+                "--wind-gust-amp-mps",
+                "6.0",
+                "--wind-gust-period-s",
+                "12.0",
+            ]
+        )
+        self.assertEqual(args1_gust.wind_profile, "step")
+        self.assertAlmostEqual(args1_gust.wind_gust_amp_mps, 6.0)
+        self.assertAlmostEqual(args1_gust.wind_gust_period_s, 12.0)
+
+    def test_wind_profile_evaluation(self) -> None:
+        """Verify constant, sine, and step wind profiles along base wind direction."""
+        w_const = evaluate_wind_profile_ned(
+            3.5, base_ned_mps=(0.0, 14.0, 0.0), profile="constant", gust_amp_mps=6.0, gust_period_s=8.0
+        )
+        self.assertEqual(w_const, (0.0, 14.0, 0.0))
+
+        w_sin_peak = evaluate_wind_profile_ned(
+            2.0, base_ned_mps=(0.0, 12.0, 0.0), profile="sine", gust_amp_mps=6.0, gust_period_s=8.0
+        )
+        self.assertAlmostEqual(w_sin_peak[1], 18.0, places=5)
+        w_sin_trough = evaluate_wind_profile_ned(
+            6.0, base_ned_mps=(0.0, 12.0, 0.0), profile="sine", gust_amp_mps=6.0, gust_period_s=8.0
+        )
+        self.assertAlmostEqual(w_sin_trough[1], 6.0, places=5)
+
+        w_step_low = evaluate_wind_profile_ned(
+            1.0, base_ned_mps=(10.0, 0.0, 0.0), profile="step", gust_amp_mps=8.0, gust_period_s=10.0
+        )
+        w_step_high = evaluate_wind_profile_ned(
+            6.0, base_ned_mps=(10.0, 0.0, 0.0), profile="step", gust_amp_mps=8.0, gust_period_s=10.0
+        )
+        self.assertAlmostEqual(w_step_low[0], 10.0, places=5)
+        self.assertAlmostEqual(w_step_high[0], 18.0, places=5)
+
+    def test_dob_seed_and_time_varying_gust_tracking(self) -> None:
+        """Seeded DOB should immediately reject steady wind and track a sinusoidal gust."""
+        dob = VelocityDisturbanceObserver()
+        dob.seed((0.0, 0.7, 0.0))
+        self.assertAlmostEqual(float(dob.disturbance_ned[1]), 0.7, places=5)
+
+        pos = np.array([0.0, 0.0, -20.0], dtype=float)
+        prev_u = np.array([0.0, -0.7, 0.0, 0.0], dtype=float)
+        dt = 0.1
+        errs: list[float] = []
+        for step in range(120):
+            t = step * dt
+            true_drift = np.array([0.0, 0.55 + 0.30 * math.sin(2.0 * math.pi * t / 8.0), 0.0], dtype=float)
+            d_hat = dob.update(
+                drone_pos_ned=pos, prev_cmd_body=prev_u, prev_yaw_rad=0.0, dt=dt, cur_yaw_rad=0.0
+            )
+            u_cmd = np.array([-0.5 * pos[0], -0.5 * pos[1], 0.0, 0.0], dtype=float)
+            u_cmd[0:3] -= d_hat
+            prev_u = u_cmd.copy()
+            pos = pos + (u_cmd[0:3] + true_drift) * dt
+            if step >= 20:
+                errs.append(abs(float(pos[1])))
+        self.assertLess(max(errs), 0.45)
+
+    def test_dob_assisted_hover_and_vertical_exit_under_crosswind(self) -> None:
+        """Async DOB hover and vertical exit must hold shaft center under strong crosswind."""
+
+        class _FakeWindDrone:
+            def __init__(self, pos_ned: np.ndarray, wind_drift_ned: np.ndarray) -> None:
+                self.pos = pos_ned.astype(float).copy()
+                self.wind = wind_drift_ned.astype(float).copy()
+
+            def get_ground_truth_kinematics(self) -> dict[str, object]:
+                return {
+                    "pose": {
+                        "position": {"x": float(self.pos[0]), "y": float(self.pos[1]), "z": float(self.pos[2])},
+                        "orientation": {"w": 1.0, "x": 0.0, "y": 0.0, "z": 0.0},
+                    }
+                }
+
+            async def move_by_velocity_body_frame_async(
+                self, vx: float, vy: float, vz: float, duration: float = 0.4, yaw: float = 0.0, yaw_is_rate: bool = True
+            ) -> None:
+                # Advance simulated kinematics by one ~0.08 s control step
+                self.pos += (np.array([vx, vy, vz], dtype=float) + self.wind) * 0.08
+
+        async def _run() -> tuple[dict[str, object], dict[str, object]]:
+            drone = _FakeWindDrone(np.array([10.0, -5.0, -6.0]), np.array([0.0, 0.90, 0.0]))
+            hres = await hold_dob_hover(drone, (0.0, 0.85, 0.0), duration_s=0.18, leave_active_s=0.4)
+            eres = await run_dob_assisted_vertical_exit(
+                drone,
+                target_alt_m=10.5,
+                init_dob_ned_mps=hres["final_dob_ned_mps"],
+                anchor_xy_ned=(10.0, -5.0),
+                ascend_mps=2.5,
+                max_duration_s=12.0,
+            )
+            return hres, eres
+
+        hres, eres = asyncio.run(_run())
+        self.assertLess(float(hres["max_drift_m"]), 0.25)
+        self.assertTrue(bool(eres["exited"]))
+        self.assertLess(float(eres["max_horiz_err_m"]), 0.35)
 
 
 if __name__ == "__main__":

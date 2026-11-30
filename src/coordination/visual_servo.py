@@ -33,8 +33,11 @@ from control import servo_closed_loop as sc
 from control.cbf_qp_servo import (
     CBFQPConfig,
     CBFQPVisualServoFilter,
+    VelocityDisturbanceObserver,
+    evaluate_wind_profile_ned,
     extract_depth_obstacles_body,
     extract_opening_rim_obstacles_body,
+    yaw_rotation_z,
 )
 from perception.extract_dino_features import IMAGENET_MEAN, IMAGENET_STD, load_model, to_input_tensor
 from perception.opening_geometry import opening_candidates
@@ -421,6 +424,310 @@ async def _hover_zero(drone: Any) -> None:
         pass
 
 
+def _read_pose_yaw_ned(drone: Any) -> tuple[np.ndarray, float]:
+    kin = drone.get_ground_truth_kinematics()
+    pos = kin["pose"]["position"]
+    ori = kin["pose"]["orientation"]
+    p_ned = np.array([float(pos["x"]), float(pos["y"]), float(pos["z"])], dtype=float)
+    yaw = math.atan2(
+        2.0 * (float(ori["w"]) * float(ori["z"]) + float(ori["x"]) * float(ori["y"])),
+        1.0 - 2.0 * (float(ori["y"]) ** 2 + float(ori["z"]) ** 2),
+    )
+    return p_ned, yaw
+
+
+class NativeWindDriver:
+    """Apply constant or time-varying native aerodynamic wind via ``world.set_wind_velocity``."""
+
+    def __init__(
+        self,
+        world: Any,
+        *,
+        base_ned_mps: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        profile: str = "constant",
+        gust_amp_mps: float = 0.0,
+        gust_period_s: float = 10.0,
+        update_hz: float = 5.0,
+    ) -> None:
+        self._world = world
+        self.base_ned_mps = tuple(float(v) for v in base_ned_mps)
+        self.profile = str(profile or "constant").strip().lower()
+        self.gust_amp_mps = float(gust_amp_mps)
+        self.gust_period_s = max(float(gust_period_s), 1.0)
+        self._period_dt = 1.0 / max(float(update_hz), 1.0)
+        self._task: asyncio.Task[Any] | None = None
+        self._active = False
+        self._t0_mono = 0.0
+        self.samples: list[dict[str, Any]] = []
+
+    @property
+    def is_enabled(self) -> bool:
+        return any(abs(v) > 1e-6 for v in self.base_ned_mps) or (
+            self.profile != "constant" and abs(self.gust_amp_mps) > 1e-6
+        )
+
+    def metadata(self) -> dict[str, Any]:
+        return {
+            "base_ned_mps": [round(float(v), 3) for v in self.base_ned_mps],
+            "profile": self.profile,
+            "gust_amp_mps": round(float(self.gust_amp_mps), 3),
+            "gust_period_s": round(float(self.gust_period_s), 3),
+        }
+
+    def start(self) -> None:
+        if not self.is_enabled:
+            return
+        self._t0_mono = time.monotonic()
+        w0 = evaluate_wind_profile_ned(
+            0.0,
+            base_ned_mps=self.base_ned_mps,
+            profile=self.profile,
+            gust_amp_mps=self.gust_amp_mps,
+            gust_period_s=self.gust_period_s,
+        )
+        self._world.set_wind_velocity(w0[0], w0[1], w0[2])
+        self.samples.append({"t_s": 0.0, "wall_s": round(time.time(), 3), "wind_ned_mps": [round(x, 3) for x in w0]})
+        print(
+            f"[Native Wind] profile={self.profile} base={list(self.base_ned_mps)} "
+            f"gust_amp={self.gust_amp_mps}m/s period={self.gust_period_s}s init={self._world.get_wind_velocity()}",
+            flush=True,
+        )
+        self._active = True
+        if self.profile != "constant" and abs(self.gust_amp_mps) > 1e-6:
+            self._task = asyncio.create_task(self._loop())
+
+    async def _loop(self) -> None:
+        try:
+            while self._active:
+                await asyncio.sleep(self._period_dt)
+                if not self._active:
+                    break
+                elapsed = time.monotonic() - self._t0_mono
+                wt = evaluate_wind_profile_ned(
+                    elapsed,
+                    base_ned_mps=self.base_ned_mps,
+                    profile=self.profile,
+                    gust_amp_mps=self.gust_amp_mps,
+                    gust_period_s=self.gust_period_s,
+                )
+                try:
+                    self._world.set_wind_velocity(wt[0], wt[1], wt[2])
+                    self.samples.append(
+                        {"t_s": round(elapsed, 3), "wall_s": round(time.time(), 3), "wind_ned_mps": [round(x, 3) for x in wt]}
+                    )
+                except Exception:
+                    break
+        except asyncio.CancelledError:
+            pass
+
+    async def stop(self) -> None:
+        self._active = False
+        if self._task is not None:
+            self._task.cancel()
+            try:
+                await self._task
+            except (asyncio.CancelledError, Exception):
+                pass
+            self._task = None
+        if self.is_enabled:
+            try:
+                self._world.set_wind_velocity(0.0, 0.0, 0.0)
+            except Exception:
+                pass
+
+
+async def hold_dob_hover(
+    drone: Any,
+    dob_ned_mps: tuple[float, float, float] | np.ndarray,
+    *,
+    duration_s: float = 0.45,
+    anchor_ned: np.ndarray | None = None,
+    kp_pos: float = 0.55,
+    max_corr_mps: float = 0.85,
+    leave_active_s: float = 1.4,
+) -> dict[str, Any]:
+    """Station-keep against steady/gust wind using DOB feedforward + gentle position hold.
+
+    Leaves a non-blocking counter-wind velocity pulse active for ``leave_active_s`` upon return
+    so synchronous camera captures immediately afterward do not drift in strong wind.
+    """
+    pos0, yaw0 = _read_pose_yaw_ned(drone)
+    anchor = pos0.copy() if anchor_ned is None else np.asarray(anchor_ned, dtype=float).reshape(3).copy()
+    dob = VelocityDisturbanceObserver()
+    dob.seed(dob_ned_mps)
+
+    t0 = time.monotonic()
+    prev_t = t0
+    prev_yaw = yaw0
+    prev_cmd_body = yaw_rotation_z(yaw0).T @ (-dob.disturbance_ned)
+    max_drift_m = 0.0
+
+    while True:
+        now = time.monotonic()
+        dt = max(0.04, min(now - prev_t, 0.4))
+        pos, yaw = _read_pose_yaw_ned(drone)
+        d_body = dob.update(
+            drone_pos_ned=pos,
+            prev_cmd_body=np.array([prev_cmd_body[0], prev_cmd_body[1], prev_cmd_body[2], 0.0], dtype=float),
+            prev_yaw_rad=prev_yaw,
+            dt=dt,
+            cur_yaw_rad=yaw,
+        )
+        err_ned = anchor - pos
+        max_drift_m = max(max_drift_m, float(np.linalg.norm(err_ned)))
+        v_nom_ned = np.clip(float(kp_pos) * err_ned, -float(max_corr_mps), float(max_corr_mps))
+        v_cmd_body = yaw_rotation_z(yaw).T @ v_nom_ned - d_body
+        v_cmd_body[0:2] = np.clip(v_cmd_body[0:2], -2.2, 2.2)
+        v_cmd_body[2] = float(np.clip(v_cmd_body[2], -1.0, 1.0))
+
+        prev_cmd_body = v_cmd_body.copy()
+        prev_yaw = yaw
+        prev_t = now
+
+        if now - t0 >= float(duration_s):
+            await drone.move_by_velocity_body_frame_async(
+                float(v_cmd_body[0]),
+                float(v_cmd_body[1]),
+                float(v_cmd_body[2]),
+                duration=max(0.4, float(leave_active_s)),
+                yaw=0.0,
+                yaw_is_rate=True,
+            )
+            break
+
+        await drone.move_by_velocity_body_frame_async(
+            float(v_cmd_body[0]),
+            float(v_cmd_body[1]),
+            float(v_cmd_body[2]),
+            duration=0.4,
+            yaw=0.0,
+            yaw_is_rate=True,
+        )
+        await asyncio.sleep(0.08)
+
+    final_pos, _ = _read_pose_yaw_ned(drone)
+    return {
+        "anchor_ned": [round(float(x), 3) for x in anchor],
+        "final_pos_ned": [round(float(x), 3) for x in final_pos],
+        "max_drift_m": round(max_drift_m, 3),
+        "final_dob_ned_mps": [round(float(x), 3) for x in dob.disturbance_ned],
+    }
+
+
+async def run_dob_assisted_vertical_exit(
+    drone: Any,
+    *,
+    target_alt_m: float,
+    init_dob_ned_mps: tuple[float, float, float] | np.ndarray,
+    anchor_xy_ned: tuple[float, float] | None = None,
+    ascend_mps: float = 1.4,
+    kp_xy: float = 0.7,
+    max_xy_corr_mps: float = 1.1,
+    max_duration_s: float = 35.0,
+    collision_flags: dict[str, int] | None = None,
+    drone_id: str | None = None,
+    recorder: Any | None = None,
+    target_id: str | None = None,
+) -> dict[str, Any]:
+    """Ascend straight out of an interior roof shaft under wind using seeded online DOB."""
+    pos0, yaw0 = _read_pose_yaw_ned(drone)
+    ax, ay = (float(pos0[0]), float(pos0[1])) if anchor_xy_ned is None else (float(anchor_xy_ned[0]), float(anchor_xy_ned[1]))
+    dob = VelocityDisturbanceObserver()
+    dob.seed(init_dob_ned_mps)
+
+    col_base = collision_flags.get(drone_id, 0) if (collision_flags is not None and drone_id is not None) else 0
+    t0 = time.monotonic()
+    prev_t = t0
+    prev_yaw = yaw0
+    prev_cmd_body = yaw_rotation_z(yaw0).T @ (-dob.disturbance_ned)
+    max_horiz_err_m = 0.0
+    trace: list[dict[str, Any]] = []
+    stop_reason = "duration_limit"
+
+    while True:
+        now = time.monotonic()
+        if now - t0 >= float(max_duration_s):
+            stop_reason = "duration_limit"
+            break
+        if collision_flags is not None and drone_id is not None and collision_flags.get(drone_id, 0) > col_base:
+            stop_reason = "collision_guard"
+            break
+
+        dt = max(0.04, min(now - prev_t, 0.4))
+        pos, yaw = _read_pose_yaw_ned(drone)
+        alt_m = -float(pos[2])
+        d_body = dob.update(
+            drone_pos_ned=pos,
+            prev_cmd_body=np.array([prev_cmd_body[0], prev_cmd_body[1], prev_cmd_body[2], 0.0], dtype=float),
+            prev_yaw_rad=prev_yaw,
+            dt=dt,
+            cur_yaw_rad=yaw,
+        )
+
+        err_n = ax - float(pos[0])
+        err_e = ay - float(pos[1])
+        horiz_err = math.hypot(err_n, err_e)
+        max_horiz_err_m = max(max_horiz_err_m, horiz_err)
+
+        rem_alt = float(target_alt_m) - alt_m
+        if rem_alt <= 0.5:
+            stop_reason = "exit_alt_reached"
+            break
+
+        v_n = float(np.clip(float(kp_xy) * err_n, -float(max_xy_corr_mps), float(max_xy_corr_mps)))
+        v_e = float(np.clip(float(kp_xy) * err_e, -float(max_xy_corr_mps), float(max_xy_corr_mps)))
+        # Wait briefly on horizontal recentering if blown >0.6m off shaft center before climbing through roof
+        climb_scale = 0.35 if horiz_err > 0.65 else 1.0
+        v_d = -float(np.clip(rem_alt * 0.7, 0.45, float(ascend_mps))) * climb_scale
+        v_cmd_body = yaw_rotation_z(yaw).T @ np.array([v_n, v_e, v_d], dtype=float) - d_body
+        v_cmd_body[0:2] = np.clip(v_cmd_body[0:2], -2.2, 2.2)
+        v_cmd_body[2] = float(np.clip(v_cmd_body[2], -max(float(ascend_mps) + 0.5, 1.8), 1.0))
+
+        prev_cmd_body = v_cmd_body.copy()
+        prev_yaw = yaw
+        prev_t = now
+
+        if recorder is not None and target_id is not None:
+            recorder.set_status(target_id, f"DOB抗风退出({alt_m:.1f}m)")
+
+        trace.append(
+            {
+                "step": len(trace),
+                "t_s": round(now - t0, 3),
+                "wall_s": round(time.time(), 3),
+                "pose_ned": [round(float(pos[0]), 3), round(float(pos[1]), 3), round(float(pos[2]), 3), round(yaw, 4)],
+                "alt_m": round(alt_m, 2),
+                "horiz_err_m": round(horiz_err, 3),
+                "cmd_body": [round(float(v_cmd_body[0]), 2), round(float(v_cmd_body[1]), 2), round(float(v_cmd_body[2]), 2)],
+                "dob_est_ned": [round(float(x), 3) for x in dob.disturbance_ned],
+            }
+        )
+
+        await drone.move_by_velocity_body_frame_async(
+            float(v_cmd_body[0]),
+            float(v_cmd_body[1]),
+            float(v_cmd_body[2]),
+            duration=0.4,
+            yaw=0.0,
+            yaw_is_rate=True,
+        )
+        await asyncio.sleep(0.08)
+
+    await hold_dob_hover(drone, dob.disturbance_ned, duration_s=0.35, leave_active_s=0.8)
+    final_pos, _ = _read_pose_yaw_ned(drone)
+    final_alt = -float(final_pos[2])
+    return {
+        "stop_reason": stop_reason,
+        "exited": bool(final_alt >= float(target_alt_m) - 1.5),
+        "final_alt_m": round(final_alt, 2),
+        "max_horiz_err_m": round(max_horiz_err_m, 3),
+        "duration_s": round(time.monotonic() - t0, 2),
+        "steps": len(trace),
+        "final_dob_ned_mps": [round(float(x), 3) for x in dob.disturbance_ned],
+        "trace": trace,
+    }
+
+
 async def run_dino_visual_servo(
     *,
     client: Any,
@@ -575,6 +882,9 @@ async def run_dino_visual_servo(
                 d_cmd = float(np.clip(k_vert * yf, -1.0, 1.4))
             else:
                 d_cmd = float(np.clip(d_cmd, 0.0, 1.6))
+                if cbf_filter is not None and yf < 0.0:
+                    # Stop descending once target rises above image center so wind-slowed approaches never dive into ground/water
+                    d_cmd *= max(0.0, 1.0 + float(yf) / 0.15)
 
             if not locked or cur_dist is None:
                 f = r = d_cmd = yaw_rate = 0.0
@@ -596,6 +906,17 @@ async def run_dino_visual_servo(
                     if alt_m <= min_alt_m + 0.8 and d_cmd > 0.0:
                         d_cmd = 0.0
 
+            if dt != last_depth_ts:
+                range_hit = bool(
+                    locked
+                    and (
+                        (cur_dist is not None and cur_dist <= stop_dist)
+                        or (guard_d is not None and guard_d <= stop_dist)
+                    )
+                )
+                confirm_count = (confirm_count + 1) if range_hit else 0
+                last_depth_ts = dt
+
             tick_dt = max(0.04, min(time.monotonic() - prev_tick, 0.4))
             cbf_res = None
             if cbf_filter is not None and locked and cur_dist is not None:
@@ -607,8 +928,10 @@ async def run_dino_visual_servo(
                     cam_rot_world=cam_rot,
                     drone_yaw_rad=drone_yaw,
                 )
+                # During range confirmation, command zero ground velocity (keeping DOB wind counter-thrust & yaw centering)
+                u_nom_step = (0.0, 0.0, 0.0, yaw_rate) if confirm_count > 0 else (f, r, d_cmd, yaw_rate)
                 cbf_res = cbf_filter.filter_command(
-                    u_nom=(f, r, d_cmd, yaw_rate),
+                    u_nom=u_nom_step,
                     prev_u=prev_u4,
                     dt=tick_dt,
                     target_cx=xf,
@@ -634,28 +957,18 @@ async def run_dino_visual_servo(
                 if cbf_res.filter_intervention_norm > 0.02:
                     cbf_interventions += 1
             else:
-                # Smooth slew-rate limit on body velocity (legacy baseline_p)
-                max_delta = 1.8 * tick_dt
-                cmd_vec = np.clip(np.array([f, r, d_cmd], dtype=float), prev_cmd - max_delta, prev_cmd + max_delta)
-                f, r, d_cmd = float(cmd_vec[0]), float(cmd_vec[1]), float(cmd_vec[2])
-                prev_cmd = cmd_vec
-                prev_u4 = np.array([f, r, d_cmd, yaw_rate], dtype=float)
+                if confirm_count > 0:
+                    f = r = d_cmd = yaw_rate = 0.0
+                    prev_cmd[:] = 0.0
+                    prev_u4[:] = 0.0
+                else:
+                    # Smooth slew-rate limit on body velocity (legacy baseline_p)
+                    max_delta = 1.8 * tick_dt
+                    cmd_vec = np.clip(np.array([f, r, d_cmd], dtype=float), prev_cmd - max_delta, prev_cmd + max_delta)
+                    f, r, d_cmd = float(cmd_vec[0]), float(cmd_vec[1]), float(cmd_vec[2])
+                    prev_cmd = cmd_vec
+                    prev_u4 = np.array([f, r, d_cmd, yaw_rate], dtype=float)
             prev_tick = time.monotonic()
-
-            if dt != last_depth_ts:
-                range_hit = bool(
-                    locked
-                    and (
-                        (cur_dist is not None and cur_dist <= stop_dist)
-                        or (guard_d is not None and guard_d <= stop_dist)
-                    )
-                )
-                confirm_count = (confirm_count + 1) if range_hit else 0
-                last_depth_ts = dt
-            if confirm_count > 0:
-                f = r = d_cmd = yaw_rate = 0.0
-                prev_cmd[:] = 0.0
-                prev_u4[:] = 0.0
 
             phase_cn = "停机确认" if confirm_count > 0 else ("视觉抵近" if locked else "失锁悬停")
             if recorder is not None:
@@ -745,7 +1058,10 @@ async def run_dino_visual_servo(
                 f, r, d_cmd, duration=0.45, yaw=yaw_rate, yaw_is_rate=True
             )
 
-        await _hover_zero(drone)
+        if cbf_filter is not None and cbf_filter.cfg.enable_dob:
+            await hold_dob_hover(drone, cbf_filter.dob.disturbance_ned, duration_s=0.35, leave_active_s=1.4)
+        else:
+            await _hover_zero(drone)
     finally:
         buf.stop()
         if recorder is not None:
@@ -1021,7 +1337,10 @@ async def run_opening_visual_servo(
 
             await drone.move_by_velocity_body_frame_async(f, r, d_cmd, duration=0.45, yaw=0.0, yaw_is_rate=True)
 
-        await _hover_zero(drone)
+        if cbf_filter is not None and cbf_filter.cfg.enable_dob:
+            await hold_dob_hover(drone, cbf_filter.dob.disturbance_ned, duration_s=0.35, leave_active_s=1.5)
+        else:
+            await _hover_zero(drone)
     finally:
         buf.stop()
         if recorder is not None:
