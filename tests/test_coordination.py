@@ -290,6 +290,17 @@ class CoordinationTests(unittest.TestCase):
                 self.assertIn(key, s1_res["secondary_task"])
             for key in ("target_type", "damage_severity", "confirmed_damaged_parts", "damage_description", "recommended_followup"):
                 self.assertIn(key, s2_res)
+            self.assertIn(s2_res["damage_severity"], {"intact", "minor", "severe", "uncertain"})
+            from coordination.vlm import ROUND1_SCHEMA, ROUND2_SCHEMA, _validate_round2_result
+            from harbor.part_recheck import FINAL_ASSESS_SCHEMA
+
+            self.assertEqual(ROUND1_SCHEMA["properties"]["initial_damage_level"]["enum"], ["none", "suspected", "minor", "severe"])
+            self.assertEqual(ROUND2_SCHEMA["properties"]["damage_severity"]["enum"], ["intact", "minor", "severe", "uncertain"])
+            self.assertEqual(FINAL_ASSESS_SCHEMA["properties"]["damage_severity"]["enum"], ["intact", "minor", "severe", "uncertain"])
+            self.assertIn("damaged_parts", FINAL_ASSESS_SCHEMA["required"])
+            # Legacy 'moderate' maps cleanly to 'minor' for backward compatibility
+            compat = _validate_round2_result({"verdict": "confirmed", "damage_severity": "moderate"}, "q", ["i1"])
+            self.assertEqual(compat["damage_severity"], "minor")
             md_text = (Path(tmp) / "replay" / "report.md").read_text(encoding="utf-8")
             self.assertIn("语义评估总览", md_text)
             self.assertIn("二次复查任务单与交接记录", md_text)

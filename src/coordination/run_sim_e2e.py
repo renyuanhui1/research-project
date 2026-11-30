@@ -50,11 +50,11 @@ _ACTION_CN = {
 
 _SEVERITY_CN = {
     "intact": "完好",
-    "none": "无明显异常",
+    "none": "完好无异常",
     "suspected": "疑似受损",
-    "minor": "轻度损伤",
-    "moderate": "中度损伤",
-    "severe": "重度损伤",
+    "minor": "轻损",
+    "moderate": "轻损(旧中损)",
+    "severe": "重损",
     "uncertain": "待定",
 }
 

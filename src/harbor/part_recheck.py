@@ -90,7 +90,11 @@ FINAL_ASSESS_SCHEMA: dict[str, Any] = {
         },
         "damage_severity": {
             "type": "string",
-            "enum": ["intact", "minor", "moderate", "severe", "uncertain"],
+            "enum": ["intact", "minor", "severe", "uncertain"],
+        },
+        "damaged_parts": {
+            "type": "array",
+            "items": {"type": "string"},
         },
         "observed_evidence": {"type": "string"},
         "reasoning": {"type": "string"},
@@ -100,6 +104,7 @@ FINAL_ASSESS_SCHEMA: dict[str, Any] = {
         "part_clearly_visible",
         "verdict",
         "damage_severity",
+        "damaged_parts",
         "observed_evidence",
         "reasoning",
     ],
@@ -132,11 +137,20 @@ FINAL_ASSESS_SYSTEM_PROMPT = (
     "必须遵守以下规则：\n"
     "1. 只依据给定图像作答，严禁臆测画面里看不清或被遮挡的部位。\n"
     "2. 首先判断 part_clearly_visible：全部给定图像中，是否至少有一张从正面/斜正面近距离清晰拍到了指定部位的细节。\n"
-    "   - 如果所有图像都距离太远看不清细节，或者所有图像都在目标背面/对侧、被主体挡住了指定部位，part_clearly_visible 必须为 false，且 verdict 必须为 still_uncertain，不得凭背面或远景强行下结论！\n"
-    "3. 当 part_clearly_visible 为 true 时，仔细核查指定部位本身是否存在结构/外观损伤：\n"
-    "   - 商铺正立面雨棚：检查整排雨棚是否平直连续、支架完整；若一端脱落、倾斜下垂或撕裂，判 confirmed；若整排雨棚与门窗结构平直完好无变形脱落，判 ruled_out。\n"
-    "   - 渔船船舷与栏杆：检查指定船舷外壳与栏杆是否平滑顺直；若船舷壳体出现明显局部凹陷、变形或栏杆弯折，判 confirmed；若船舷壳体与栏杆平滑连续无凹陷弯折，判 ruled_out（注意：船体因搁浅在泥滩上的整体倾斜属于搁浅姿态，不等同于船壳凹陷变形）。\n"
-    "4. verdict 只能取 confirmed（确认指定部位存在外观/结构损伤）、ruled_out（近景清晰核实指定部位完好无损）、still_uncertain（未拍清或被遮挡，无法判断）。\n"
+    "   - 如果所有图像都距离太远看不清细节，或者所有图像都在目标背面/对侧、被主体挡住了指定部位，part_clearly_visible 必须为 false，且 verdict 必须为 still_uncertain、damage_severity 必须为 uncertain、damaged_parts 为 []，不得凭背面或远景强行下结论！\n"
+    "3. 当 part_clearly_visible 为 true 时，仔细核查关键部位的结构与外观状态：\n"
+    "   - 建筑/商铺/办公楼：检查遮阳雨棚是否平直连续（有无一端脱落、倾斜下垂或撕裂），检查屋顶檐口/转角是否平整（有无局部翘起或大面积掀翻破洞）；\n"
+    "   - 船只：检查船舷外壳、护栏与桅杆是否顺直完整（有无局部凹陷、栏杆弯折或桅杆折弯；注意搁浅导致的整体侧倾本身不等于船壳凹陷）；\n"
+    "   - 车辆：检查车身是否正常直立，车顶、货厢与引擎盖轮廓是否平整（有无整车侧翻、车顶压塌凹陷或局部变形）。\n"
+    "4. 严格按三档定级（看不清时待定）并输出关键部位语义化描述：\n"
+    "   - verdict：confirmed（确认存在损伤）/ ruled_out（近景核实完好无损）/ still_uncertain（未拍清或被遮挡）；\n"
+    "   - damage_severity：\n"
+    "     * intact（完好）：关键部位与主体姿态正常完好（此时 verdict=ruled_out，damaged_parts=[]）；\n"
+    "     * minor（轻损）：局部外观或边缘非主体构件受损（如雨棚局部脱落倾斜、屋角微翘、船舷局部凹陷/弯栏、车顶局部压凹），主体未解体；\n"
+    "     * severe（重损）：大面积或主体结构破坏或整体失稳（如屋顶成片掀翻/穿洞露梁、车辆整车侧翻、船体或主体严重解体变形）；\n"
+    "     * uncertain（待定）：未拍清或被遮挡（此时 verdict=still_uncertain，damaged_parts=[]）；\n"
+    "   - damaged_parts：列出确认受损的关键部位名称（如 [\"正立面右侧遮阳雨棚\"]、[\"车顶前段\"]；完好或待定时必须为 []）；\n"
+    "   - observed_evidence：用清晰准确的中文语义化描述关键部位的具体受损情况（坏在何处、呈现何种形态）或已核实完好的依据。\n"
     "5. 严格按指定 JSON Schema 输出简体中文。"
 )
 
@@ -381,6 +395,7 @@ class HarborPartVLM:
                 "part_clearly_visible": len(images) > 1,
                 "verdict": "skipped_standalone",
                 "damage_severity": "uncertain",
+                "damaged_parts": [],
                 "observed_evidence": "Standalone onboard execution mode (no remote VLM assessment).",
                 "reasoning": "Skipped remote VLM assessment (--vlm none).",
             }
@@ -391,7 +406,8 @@ class HarborPartVLM:
                 "target_type": target_class_hint,
                 "part_clearly_visible": len(images) > 1,
                 "verdict": "still_uncertain" if len(images) == 1 else "confirmed",
-                "damage_severity": "uncertain" if len(images) == 1 else "moderate",
+                "damage_severity": "uncertain" if len(images) == 1 else "minor",
+                "damaged_parts": [] if len(images) == 1 else [focus_part_request[:24]],
                 "observed_evidence": f"Mock assessment for {condition_label}",
                 "reasoning": "Mock VLM deterministic assessment.",
             }
@@ -415,17 +431,26 @@ class HarborPartVLM:
         if not clearly_visible:
             verdict = "still_uncertain"
         sev = str(parsed.get("damage_severity", "uncertain")).strip()
-        if sev not in {"intact", "minor", "moderate", "severe", "uncertain"}:
+        if sev == "moderate":
+            sev = "minor"
+        if sev not in {"intact", "minor", "severe", "uncertain"}:
             sev = "uncertain"
         if verdict == "ruled_out":
             sev = "intact"
         elif verdict == "still_uncertain":
             sev = "uncertain"
+        elif verdict == "confirmed" and sev not in {"minor", "severe"}:
+            sev = "minor"
+        raw_parts = parsed.get("damaged_parts") or []
+        parts = [str(x).strip() for x in raw_parts if str(x).strip()] if isinstance(raw_parts, list) else []
+        if verdict != "confirmed":
+            parts = []
         cleaned = {
             "target_type": str(parsed.get("target_type", target_class_hint)).strip() or target_class_hint,
             "part_clearly_visible": clearly_visible,
             "verdict": verdict,
             "damage_severity": sev,
+            "damaged_parts": parts,
             "observed_evidence": str(parsed.get("observed_evidence", "")).strip(),
             "reasoning": str(parsed.get("reasoning", "")).strip(),
         }
@@ -988,18 +1013,22 @@ def render_report_md(
             "",
             "## 二、逐次试验明细",
             "",
-            "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 正确 | 耗时(s) | 张数 | 碰撞 |",
-            "|---|---|---|---|---|---|---|---:|---:|---|---|---:|---:|---:|",
+            "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |",
+            "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|",
         ]
     )
+    sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定", "moderate": "轻损(旧)"}
     for t in trials:
         fd = f"{t['final_depth_m']:.2f}" if t.get("final_depth_m") is not None else "—"
         bd = f"{t['best_dist_to_part_m']:.2f}" if t.get("best_dist_to_part_m") is not None else "—"
+        sev = sev_cn.get(str(t.get("damage_severity", "uncertain")), str(t.get("damage_severity", "—")))
+        parts_list = t.get("damaged_parts") or (t.get("vlm_assessment", {}).get("result", {}).get("damaged_parts") or [])
+        parts_str = "、".join(parts_list) if parts_list else "—"
         lines.append(
             f"| {t['target_id']} | {t['damage_gt']} | {t['view_regime']} | {t['condition']} "
             f"| {t.get('maneuver_taken', '—')} | {t.get('servo_stop_reason', '—')} "
             f"| {'是' if t['best_part_clear'] else '否'} | {bd} | {fd} "
-            f"| `{t['verdict']}` | {'✓' if t['verdict_correct'] else '✗'} "
+            f"| `{t['verdict']}` | {sev} | {parts_str} | {'✓' if t['verdict_correct'] else '✗'} "
             f"| {t['flight_time_s']:.1f} | {t['num_captures']} | {t['collisions']} |"
         )
     lines.append("")
@@ -1566,6 +1595,7 @@ async def run_benchmark(
                         "best_dist_to_part_m": round(float(best_dist), 3),
                         "verdict": verdict,
                         "damage_severity": assess.result["damage_severity"],
+                        "damaged_parts": assess.result.get("damaged_parts", []),
                         "vlm_part_clearly_visible": assess.result["part_clearly_visible"],
                         "verdict_correct": verdict_correct,
                         "flight_time_s": flight_time_s,

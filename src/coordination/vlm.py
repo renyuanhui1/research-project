@@ -24,7 +24,7 @@ ROUND1_SCHEMA: dict[str, Any] = {
         "visible_damage_description": {"type": "string"},
         "initial_damage_level": {
             "type": "string",
-            "enum": ["none", "suspected", "minor", "moderate", "severe"],
+            "enum": ["none", "suspected", "minor", "severe"],
         },
         "observations": {
             "type": "array",
@@ -92,7 +92,7 @@ ROUND2_SCHEMA: dict[str, Any] = {
         },
         "damage_severity": {
             "type": "string",
-            "enum": ["intact", "minor", "moderate", "severe", "uncertain"],
+            "enum": ["intact", "minor", "severe", "uncertain"],
         },
         "confirmed_damaged_parts": {
             "type": "array",
@@ -134,7 +134,7 @@ ROUND1_SYSTEM_PROMPT = (
     "   - target_type：准确概括目标种类（例如“双尾翼固定翼飞机”、“单发固定翼飞机”、“大型机库建筑”、“机场控制塔台”等）；\n"
     "   - suspected_damaged_parts：列出疑似受损的具体部位名称（无明显受损则输出空列表 []）；\n"
     "   - visible_damage_description：用清晰专业的中文描述可见损伤的具体形态、位置与范围（如翼面上卷变形、表面放射裂纹、屋顶多边形穿孔、立柱混凝土剥落、钢筋外露等；若当前视角未见明显异常，明确写明“当前视角未见明显外观与结构损伤”）；\n"
-    "   - initial_damage_level：取值为 none / suspected / minor / moderate / severe。\n"
+    "   - initial_damage_level：只能从 none（完好无异常）/ suspected（疑似或看不清）/ minor（轻损：局部外观或边缘构件受损）/ severe（重损：大面积或主体结构破坏、破洞露梁或失稳）中选择。\n"
     "3. 重点核查结构与外观异常：几何不对称、翼面/构件弯曲卷曲、撕裂或破口、屋顶破洞、边缘缺损、阴影与破损难以区分处，以及因高空正俯视视角遮挡而无法确认的侧面/内部结构。\n"
     "4. 明确区分“已看到的现象(observations)”与“单凭本图仍看不清的具体疑点(uncertainties)”。\n"
     "5. 无论初评是否看到损伤，都必须生成结构化的二次任务单(secondary_task)：\n"
@@ -155,7 +155,11 @@ ROUND2_SYSTEM_PROMPT = (
     "   - target_type：结合两轮视角确认的目标种类；\n"
     "   - confirmed_damaged_parts：最终确认存在损伤的具体部位列表（若确认完好无损，必须为空列表 []）；\n"
     "   - damage_description：综合两轮视角的完整语义化损伤描述，清晰区分“已证实的受损部位与具体破坏形态”及“已核实完好的结构区域”；\n"
-    "   - damage_severity：综合严重度分级，只能从 intact（完好）/ minor（轻度）/ moderate（中度）/ severe（重度）/ uncertain（待定）中选择；\n"
+    "   - damage_severity：三档分级（看不清时待定），只能从以下取值中选择：\n"
+    "     * intact（完好）：主体姿态正常、关键部位平直完整，未见外观或结构异常；\n"
+    "     * minor（轻损）：局部外观或边缘/非主体构件受损（如局部凹陷、雨棚/檐口局部翘起或脱落、表层局部变形），主体结构未解体；\n"
+    "     * severe（重损）：大面积或主体结构破坏或整体失稳（如屋顶大面积掀翻/穿洞露梁、机翼/主体严重弯折撕裂、立柱承重结构破坏、车辆侧翻等）；\n"
+    "     * uncertain（待定）：视角受限或距离过远未拍清，无法定级；\n"
     "   - recommended_followup：面向现场指挥员的一句话后续处置建议。\n"
     "3. new_evidence 中必须明确指出第二轮图像(引用具体图像编号)提供了哪些第一轮看不到的新视觉证据。\n"
     "4. verdict 只能从以下三项中选择：\n"
@@ -244,7 +248,9 @@ def _validate_round1_result(data: dict[str, Any], image_ids: list[str]) -> dict[
     ]
     cleaned["visible_damage_description"] = str(cleaned.get("visible_damage_description", "")).strip()
     dmg_lvl = str(cleaned.get("initial_damage_level", "")).strip()
-    if dmg_lvl not in {"none", "suspected", "minor", "moderate", "severe"}:
+    if dmg_lvl == "moderate":
+        dmg_lvl = "minor"
+    if dmg_lvl not in {"none", "suspected", "minor", "severe"}:
         dmg_lvl = "suspected" if cleaned.get("needs_recheck") else "none"
     cleaned["initial_damage_level"] = dmg_lvl
 
@@ -283,7 +289,7 @@ def _validate_round1_result(data: dict[str, Any], image_ids: list[str]) -> dict[
     task_instr = str(task.get("task_instruction", "")).strip() or cleaned["recheck_question"] or f"抵近复核{focus_part}状态。"
     priority = str(task.get("priority", "")).strip()
     if priority not in {"high", "medium", "low"}:
-        priority = "high" if dmg_lvl in {"minor", "moderate", "severe"} else ("medium" if cleaned["needs_recheck"] else "low")
+        priority = "high" if dmg_lvl in {"minor", "severe"} else ("medium" if cleaned["needs_recheck"] else "low")
     cleaned["secondary_task"] = {
         "task_type": task_type,
         "focus_part": focus_part,
@@ -303,10 +309,16 @@ def _validate_round2_result(data: dict[str, Any], question: str, all_image_ids: 
         verdict = "still_uncertain"
     cleaned["verdict"] = verdict
     severity = str(cleaned.get("damage_severity", "")).strip()
-    if severity not in {"intact", "minor", "moderate", "severe", "uncertain"}:
+    if severity == "moderate":
+        severity = "minor"
+    if severity not in {"intact", "minor", "severe", "uncertain"}:
         severity = "intact" if verdict == "ruled_out" else ("minor" if verdict == "confirmed" else "uncertain")
     if verdict == "ruled_out":
         severity = "intact"
+    elif verdict == "still_uncertain":
+        severity = "uncertain"
+    elif verdict == "confirmed" and severity not in {"minor", "severe"}:
+        severity = "minor"
     cleaned["damage_severity"] = severity
     parts = [str(x).strip() for x in cleaned.get("confirmed_damaged_parts", []) if str(x).strip()]
     cleaned["confirmed_damaged_parts"] = [] if verdict == "ruled_out" else parts

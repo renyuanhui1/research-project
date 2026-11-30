@@ -458,11 +458,11 @@ class SurveyCenter:
         }
         severity_cn = {
             "intact": "完好 (intact)",
-            "none": "无明显异常 (none)",
+            "none": "完好无异常 (none)",
             "suspected": "疑似受损 (suspected)",
-            "minor": "轻度损伤 (minor)",
-            "moderate": "中度损伤 (moderate)",
-            "severe": "重度损伤 (severe)",
+            "minor": "轻损 (minor)",
+            "moderate": "轻损/旧中损 (moderate)",
+            "severe": "重损 (severe)",
             "uncertain": "待定 (uncertain)",
         }
         task_type_cn = {

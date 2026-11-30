@@ -45,7 +45,12 @@ CONTRASTIVE_ASSESS_SYSTEM_PROMPT = (
     "   - 建筑/商铺/办公楼：检查雨棚是否整排平直连续（有无一端脱落、倾斜下垂或撕裂），检查屋顶檐口与转角是否平直齐整（有无局部掀翻、翘起或变形）；\n"
     "   - 船只：检查船舷外侧弧线与护栏是否平滑顺直、桅杆是否竖直（有无局部向内凹陷、栏杆弯折或桅杆折弯；注意搁浅整体侧倾本身不等于船壳凹陷）；\n"
     "   - 车辆：检查车身是否正常直立，车顶、货厢或引擎盖轮廓是否平整（有无侧翻倒地、车顶下陷压扁或局部扭曲）。\n"
-    "3. 若对比完好参照后确认存在明确局部或结构异常，判 confirmed 并准确描述异常部位；若几何轮廓平直完好、与正常结构无异常差异，判 ruled_out；若看不清，判 still_uncertain。\n"
+    "3. 严格按三档定级（看不清时待定）并输出关键部位语义化描述：\n"
+    "   - intact（完好）：与正常结构无异常差异，verdict=ruled_out，damaged_parts=[]；\n"
+    "   - minor（轻损）：局部外观或边缘非主体构件受损（如雨棚脱落倾斜、屋角微翘、船舷局部凹陷/弯栏、车顶局部压凹），verdict=confirmed；\n"
+    "   - severe（重损）：大面积或主体结构破坏或整体失稳（如屋顶成片掀翻破洞、车辆整车侧翻），verdict=confirmed；\n"
+    "   - uncertain（待定）：看不清或被遮挡，verdict=still_uncertain，damaged_parts=[]。\n"
+    "   - damaged_parts 列出受损关键部位，observed_evidence 用清晰中文语义化描述关键部位受损或完好依据。\n"
     "4. 严格按指定 JSON Schema 输出简体中文。"
 )
 
@@ -329,6 +334,21 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
             verdict = str(parsed.get("verdict", "still_uncertain")).strip()
             if verdict not in {"confirmed", "ruled_out", "still_uncertain"}:
                 verdict = "still_uncertain"
+            sev = str(parsed.get("damage_severity", "uncertain")).strip()
+            if sev == "moderate":
+                sev = "minor"
+            if sev not in {"intact", "minor", "severe", "uncertain"}:
+                sev = "uncertain"
+            if verdict == "ruled_out":
+                sev = "intact"
+            elif verdict == "still_uncertain":
+                sev = "uncertain"
+            elif verdict == "confirmed" and sev not in {"minor", "severe"}:
+                sev = "minor"
+            raw_parts = parsed.get("damaged_parts") or []
+            parts = [str(x).strip() for x in raw_parts if str(x).strip()] if isinstance(raw_parts, list) else []
+            if verdict != "confirmed":
+                parts = []
             ok = score_verdict_correct(verdict, it["damage_gt"])
             row = {
                 "target_id": it["target_id"],
@@ -340,15 +360,16 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
                 "verdict": verdict,
                 "verdict_correct": ok,
                 "part_clearly_visible": bool(parsed.get("part_clearly_visible", False)),
-                "damage_severity": str(parsed.get("damage_severity", "uncertain")),
-                "observed_evidence": str(parsed.get("observed_evidence", "")),
+                "damage_severity": sev,
+                "damaged_parts": parts,
+                "observed_evidence": str(parsed.get("observed_evidence", "")).strip(),
                 "latency_ms": round(float(lat_ms), 1),
             }
             rows.append(row)
             mark = "OK" if ok else "MISS"
             print(
-                f"  [{mark:4s}] {it['target_id']:12s} ({it['damage_gt']:7s}) -> {verdict:15s} "
-                f"({lat_ms:.0f}ms) | {row['observed_evidence'][:60]}",
+                f"  [{mark:4s}] {it['target_id']:12s} ({it['damage_gt']:7s}) -> {verdict:10s} [{sev:9s}] "
+                f"parts={parts} ({lat_ms:.0f}ms) | {row['observed_evidence'][:52]}",
                 flush=True,
             )
         all_rows[cname] = rows
@@ -397,13 +418,16 @@ def run_eval(out_dir: Path, ssh_host: str, ssh_key: str, ollama_url: str) -> dic
             f"{s['tn']}/{s['tn']+s['fp']} ({s['intact_specificity']*100:.1f}%) | "
             f"{s['fp']} | {s['uncertain']} | {s['damaged_f1']:.3f} | {s['mean_latency_ms']:.0f} |"
         )
-    md.extend(["", "## 二、逐目标判别明细", "", "| 目标 | 分组 | 真值 | 同网格参照 | A(9B单图) | B(27B单图) | C(27B放大) | D(27B双图参照) |", "|---|---|---|---|---|---|---|---|"])
+    sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定"}
+    md.extend(["", "## 二、逐目标判别明细（三档分级 + 关键部位）", "", "| 目标 | 分组 | 真值 | 同网格参照 | A(9B单图) | B(27B单图) | C(27B放大) | D(27B双图参照) |", "|---|---|---|---|---|---|---|---|"])
     for i, it in enumerate(items):
         vals = []
         for cname in ("A_9b_single", "B_27b_single", "C_27b_zoom", "D_27b_ref_contrast"):
             r = all_rows[cname][i]
             sym = "✓" if r["verdict_correct"] else "✗"
-            vals.append(f"`{r['verdict']}` {sym}")
+            scn = sev_cn.get(r["damage_severity"], r["damage_severity"])
+            pstr = ("：" + "、".join(r["damaged_parts"][:2])) if r.get("damaged_parts") else ""
+            vals.append(f"`{scn}`{pstr} {sym}")
         md.append(
             f"| {it['target_id']} | {it['split']} | {it['damage_gt']} | {'是' if it['same_mesh_ref'] else '否'} | "
             + " | ".join(vals)
