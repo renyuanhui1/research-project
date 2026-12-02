@@ -418,5 +418,166 @@ class CoordinationTests(unittest.TestCase):
         self.assertLess(fh_keys.index("damaged_parts"), fh_keys.index("verdict"))
 
 
+class EvidenceGateTests(unittest.TestCase):
+    def test_evidence_probability_is_requested_only_in_opt_in_vlm_mode(self) -> None:
+        from unittest.mock import Mock
+        from coordination.vlm import OllamaVLMClient, ROUND1_SCHEMA
+
+        for opted_in in (False, True):
+            client = OllamaVLMClient(request_round1_probability=opted_in)
+            client._call_chat = Mock(return_value=({"p_dmg": 0.02}, "{}", 1.0))
+            answer = client.assess_round1("target", [])
+            schema = client._call_chat.call_args.args[-1]
+            self.assertEqual("p_dmg" in schema["required"], opted_in)
+            if not opted_in:
+                self.assertIs(schema, ROUND1_SCHEMA)
+            self.assertEqual(answer.result["p_dmg"], 0.02)
+
+    def test_round1_evidence_three_states(self) -> None:
+        from coordination.center import classify_round1_evidence
+
+        intact = {"initial_damage_level": "intact", "p_dmg": 0.01}
+        geometry = {"distance_m": 12.0, "target_span_px": 140.0, "view_angle_deg": 32.0}
+        self.assertEqual(classify_round1_evidence(intact, geometry)["state"], "ruled_out")
+        self.assertEqual(classify_round1_evidence(intact)["state"], "insufficient_evidence")
+        self.assertEqual(classify_round1_evidence(intact, {"r1_evidence_sufficient": True})["state"], "ruled_out")
+        for metadata, reason in [
+            ({"distance_m": 16.0}, "target_too_far"), ({"target_span_px": 70.0}, "target_span_too_small"),
+            ({"view_angle_deg": 80.0}, "view_angle_too_large"), ({"occluded": True}, "target_occluded"),
+            ({"r1_quality_decision": "reject"}, "round1_quality_failed"),
+        ]:
+            with self.subTest(reason=reason):
+                item = classify_round1_evidence(intact, {**geometry, **metadata})
+                self.assertTrue(item["should_dispatch"])
+                self.assertIn(reason, item["reasons"])
+        gray = classify_round1_evidence({**intact, "p_dmg": 0.21}, geometry)
+        self.assertIn("damage_probability_gray_zone", gray["reasons"])
+        self.assertEqual(classify_round1_evidence({**intact, "p_dmg": 0.55}, geometry)["state"], "confirmed_damaged")
+        damaged = {"needs_recheck": True, "initial_damage_level": "severe"}
+        self.assertEqual(classify_round1_evidence(damaged)["state"], "confirmed_damaged")
+        self.assertEqual(classify_round1_evidence({**intact, "uncertainties": ["遮挡"]}, geometry)["state"], "insufficient_evidence")
+
+    def test_center_policy_compatibility_and_cached_evidence(self) -> None:
+        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
+
+        first = {"initial_damage_level": "intact", "p_dmg": 0.0, "needs_recheck": False, "uncertainties": []}
+        with tempfile.TemporaryDirectory(dir=DEFAULT_RUN_DIR) as tmp:
+            directory = Path(tmp)
+            image = _make_dummy_png(directory / "first.png", b"evidence")
+            for policy, expected in [("only_flagged", False), ("always_confirm", True), ("evidence_gated", True)]:
+                with self.subTest(policy=policy):
+                    client = MockVLMClient(round1_overrides={"OBJ-C": first, "OBJ-D": first})
+                    center = SurveyCenter(policy, directory / policy, client, dispatch_policy=policy)
+                    try:
+                        center.register_target("OBJ-C", "Scout")
+                        center.submit_upload("OBJ-C", 1, "Scout", image, "R1")
+                        result = center.run_initial_assessment("OBJ-C")
+                        self.assertEqual(result["recheck_created"], expected)
+                        if policy == "evidence_gated":
+                            self.assertEqual(result["evidence_state"], "insufficient_evidence")
+                            self.assertEqual(center.run_initial_assessment("OBJ-C")["evidence_state"], "insufficient_evidence")
+                            center.register_target("OBJ-D", "Scout", metadata={"distance_m": 11.0, "view_angle_deg": 20.0})
+                            center.submit_upload("OBJ-D", 1, "Scout", image, "R1", metadata={"target_span_px": 130.0})
+                            result = center.run_initial_assessment("OBJ-D")
+                            self.assertEqual(result["evidence_state"], "ruled_out")
+                            self.assertIsNone(result["recheck_task"])
+                    finally:
+                        center.close()
+
+    def test_fusion_rejects_clipping_and_preserves_round1_damage(self) -> None:
+        from control import evaluate_capture_quality
+        from coordination.center import fuse_round1_round2
+
+        intact = {"initial_damage_level": "intact", "p_dmg": 0.02}
+        damaged = {"initial_damage_level": "severe", "suspected_damaged_parts": ["roof"]}
+        r2_bad = {"damage_severity": "severe", "verdict": "confirmed", "confirmed_damaged_parts": ["fuselage"]}
+        rejected = fuse_round1_round2(
+            intact, r2_bad, dispatch_state="insufficient_evidence", r2_quality=evaluate_capture_quality(min_depth_m=1.0),
+        )
+        self.assertEqual(rejected["verdict"], "ruled_out")
+        self.assertEqual(rejected["fusion_action"], "fallback_to_r1_reject_r2_clip")
+        self.assertTrue(rejected["recapture_recommended"])
+        clipped = evaluate_capture_quality(clipped_hint=True).to_dict()
+        missed = {"damage_severity": "intact", "verdict": "ruled_out"}
+        preserved = fuse_round1_round2(damaged, missed, dispatch_state="confirmed_damaged", r2_quality=clipped)
+        self.assertEqual(preserved["confirmed_damaged_parts"], ["roof"])
+        self.assertEqual(preserved["fusion_action"], "recapture_preserve_r1_damage")
+        self.assertEqual(preserved["quality_reasons"], ["target_border_clipped"])
+        redo = fuse_round1_round2(intact, missed, dispatch_state="insufficient_evidence", r2_quality=clipped)
+        self.assertEqual(redo["fusion_action"], "recapture_required")
+        self.assertEqual(redo["verdict"], "still_uncertain")
+        accepted = fuse_round1_round2(damaged, missed, dispatch_state="confirmed_damaged", r2_quality={"decision": "accept"})
+        self.assertEqual(accepted["verdict"], "ruled_out")
+
+    def test_center_accepts_fresh_recapture_and_keeps_fusion_in_report(self) -> None:
+        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
+
+        first = {"initial_damage_level": "intact", "p_dmg": 0.0, "needs_recheck": False, "uncertainties": []}
+        second = {"verdict": "confirmed", "damage_severity": "severe", "confirmed_damaged_parts": ["fuselage"]}
+        with tempfile.TemporaryDirectory(dir=DEFAULT_RUN_DIR) as tmp:
+            root = Path(tmp)
+            image = _make_dummy_png(root / "capture.png", b"data")
+            center = SurveyCenter("recapture", root / "mission", MockVLMClient(
+                round1_overrides={"OBJ-C": first}, round2_overrides={"OBJ-C": second},
+            ))
+            try:
+                center.register_target("OBJ-C", "Scout")
+                center.submit_upload("OBJ-C", 1, "Scout", image, "R1")
+                center.run_initial_assessment("OBJ-C")
+                center.dispatch_recheck("OBJ-C", "Inspector")
+                center.submit_upload("OBJ-C", 2, "Inspector", image, "R2-bad", metadata={"min_depth_m": 1.0})
+                gated = center.run_final_assessment("OBJ-C")
+                self.assertEqual(gated["assessment"]["result"]["verdict"], "confirmed")
+                self.assertEqual(gated["fused_decision"]["verdict"], "ruled_out")
+                self.assertEqual(center.get_target_dossier("OBJ-C")["quality_gate"]["decision"], "reject")
+                self.assertTrue(center.run_final_assessment("OBJ-C")["cached"])
+                center.submit_upload("OBJ-C", 2, "Inspector", image, "R2-good", metadata={"min_depth_m": 5.0})
+                updated = center.run_final_assessment("OBJ-C")
+                self.assertFalse(updated["cached"])
+                self.assertEqual(updated["evaluated_image_ids"], ["R2-good"])
+                self.assertEqual(updated["fused_decision"]["verdict"], "confirmed")
+            finally:
+                center.close()
+
+    def test_compute_dispatch_metrics_and_stage_barrier(self) -> None:
+        from coordination.center import compute_dispatch_metrics
+
+        rows = [
+            dict(ground_truth_damaged=True, predicted_damaged=True, part_hit=True, r2_dispatched=True, r1_time_s=2, r2_time_s=3),
+            dict(ground_truth_damaged=True, predicted_damaged=False, part_hit=False, r2_dispatched=True, r1_time_s=2, r2_time_s=5),
+            dict(ground_truth_damaged=False, predicted_damaged=True, r1_time_s=2),
+            dict(ground_truth_damaged=False, predicted_damaged=False, r1_time_s=2),
+        ]
+        m = compute_dispatch_metrics(rows, n_parallel_uavs=2)
+        self.assertEqual([m[key] for key in ("tp", "fp", "tn", "fn")], [1, 1, 1, 1])
+        self.assertEqual(m["balanced_accuracy"], 0.5)
+        self.assertEqual(m["part_hit_rate"], 0.5)
+        self.assertEqual(m["part_hit_denominator"], 2)
+        self.assertEqual(m["avg_dispatches_per_target"], 1.5)
+        self.assertEqual(m["serial_time_s"], 16.0)
+        self.assertEqual(m["parallel_time_s"], 9.0)
+        self.assertAlmostEqual(m["parallel_speedup"], 16.0 / 9.0)
+
+    def test_frozen_17_target_replay_runs_all_policies(self) -> None:
+        from coordination.offline_dispatch_replay import replay
+
+        output = replay()
+        self.assertEqual(output["total_targets"], 17)
+        raw = output["policy_comparison_raw"]
+        gated = output["policy_comparison_with_quality_gate"]
+        self.assertEqual(set(raw), {"only_flagged", "always_confirm", "evidence_gated"})
+        for policy in raw:
+            self.assertEqual(set(raw[policy]["metrics_by_n_uavs"]), {1, 4, 6})
+            self.assertEqual(len(raw[policy]["records"]), 17)
+            self.assertTrue(all(r["quality_gate"] is None for r in raw[policy]["records"]))
+        self.assertEqual(raw["only_flagged"]["metrics_by_n_uavs"][1]["r2_dispatch_rate"], 7 / 17)
+        self.assertEqual(raw["evidence_gated"]["metrics_by_n_uavs"][6]["r2_dispatch_rate"], 1.0)
+        rows = {row["target_id"]: row for row in gated["evidence_gated"]["records"]}
+        self.assertEqual(rows["OBJ-E"]["before_quality_gate"], "confirmed")
+        self.assertEqual(rows["OBJ-E"]["final_verdict"], "ruled_out")
+        self.assertEqual(rows["Building_112"]["fusion_action"], "recapture_required")
+        self.assertEqual(rows["Vessel_035"]["fusion_action"], "recapture_preserve_r1_damage")
+        self.assertIsNone(gated["evidence_gated"]["metrics_by_n_uavs"][6]["part_hit_rate"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -30,7 +30,9 @@ import torch.nn.functional as F
 from common.paths import PROJECT_ROOT, project_path
 from common.sensors import decode as decode_depth_msg, decode_image
 from control import servo_closed_loop as sc
+from control.capture_quality import CaptureQualityConfig, evaluate_capture_quality
 from control.cbf_qp_servo import (
+    ApproachCorridor,
     CBFQPConfig,
     CBFQPVisualServoFilter,
     VelocityDisturbanceObserver,
@@ -62,17 +64,29 @@ def _camera_pose(pitch_deg: float, x: float = 0.0, y: float = 0.0, z: float = 0.
     }
 
 
-def _central_guard_depth(depth_arr: np.ndarray) -> float | None:
-    """Return 2nd-percentile valid depth in central 40% crop for obstacle clearance guard."""
+def _central_guard_depth(
+    depth_arr: np.ndarray, *, with_valid_ratio: bool = False,
+) -> float | None | tuple[float | None, float]:
+    """Return robust foreground clearance and optionally the density of usable depth."""
     d = np.asarray(depth_arr, dtype=np.float32)
     if d.ndim == 3:
         d = d[..., 0]
     h, w = d.shape[:2]
     crop = d[int(h * 0.3) : int(h * 0.7), int(w * 0.3) : int(w * 0.7)]
-    valid = crop[np.isfinite(crop) & (crop > 0.2) & (crop < 500.0)]
-    if valid.size < 20:
-        return None
-    return float(np.percentile(valid, 2))
+    min_valid = 0.0 if with_valid_ratio else 0.2
+    valid = crop[np.isfinite(crop) & (crop > min_valid) & (crop < 500.0)]
+    clearance = float(np.percentile(valid, 2)) if valid.size >= 20 else None
+    ratio = valid.size / max(1, crop.size)
+    return (clearance, ratio) if with_valid_ratio else clearance
+
+
+_CBF_OPTIONAL_CONFIG = (
+    "enable_dob", "dob_max_disturbance_mps", "dob_warmup_steps", "dob_warmup_gain_beta",
+    "enable_corridor_cbf", "alpha_corridor", "alpha_no_cross", "enable_tangential_escape",
+    "tangential_escape_gain", "max_qp_obs_constraints", "enable_inter_agent_cbf",
+    "inter_agent_safe_radius_m", "alpha_inter_agent", "inter_agent_reciprocity",
+    "inter_agent_symmetry_break_mps",
+)
 
 
 def _quat_to_rot(msg: dict[str, Any] | None) -> np.ndarray | None:
@@ -746,6 +760,11 @@ async def run_dino_visual_servo(
 
     pitch_deg = float(servo_cfg.get("camera_pitch_deg", -30.0))
     stop_dist = float(servo_cfg.get("stop_dist_m", 5.8))
+    if "min_safe_stop_dist_m" in servo_cfg or "stop_dist_m" not in servo_cfg:
+        stop_dist = max(stop_dist, float(servo_cfg.get("min_safe_stop_dist_m", 3.5)))
+    quality_cfg = CaptureQualityConfig(**(servo_cfg.get("capture_quality_config") or {}))
+    capture_quality = None
+    depth_arr = None
     slow_dist = float(servo_cfg.get("slow_dist_m", 24.0))
     close_range_m = float(servo_cfg.get("close_range_m", 12.0))
     close_speed_mps = float(servo_cfg.get("close_speed_mps", 0.75))
@@ -766,6 +785,9 @@ async def run_dino_visual_servo(
     ema_alpha_d = float(servo_cfg.get("ema_alpha_depth", 0.5))
     controller_mode = str(servo_cfg.get("controller", "baseline_p"))
     cbf_filter: CBFQPVisualServoFilter | None = None
+    corridor_spec = servo_cfg.get("approach_corridor")
+    corridor = ApproachCorridor(**corridor_spec) if isinstance(corridor_spec, dict) else corridor_spec
+    neighbor_source = servo_cfg.get("neighbor_states")
     if controller_mode == "cbf_qp":
         cbf_cfg_raw = dict(servo_cfg.get("cbf_config") or {})
         cbf_cfg = CBFQPConfig(
@@ -786,6 +808,7 @@ async def run_dino_visual_servo(
             v_max=(v_forward, 1.5, 1.6, yaw_max),
             max_accel_mps2=float(cbf_cfg_raw.get("max_accel_mps2", 2.0)),
             max_yaw_accel_rps2=float(cbf_cfg_raw.get("max_yaw_accel_rps2", 1.8)),
+            **{key: cbf_cfg_raw[key] for key in _CBF_OPTIONAL_CONFIG if key in cbf_cfg_raw},
         )
         cbf_filter = CBFQPVisualServoFilter(cbf_cfg)
 
@@ -862,7 +885,7 @@ async def run_dino_visual_servo(
             if raw_dist is not None:
                 df = sc.ema_update(df, raw_dist, ema_alpha_d)
             cur_dist = df if (locked and raw_dist is not None) else None
-            guard_d = _central_guard_depth(depth_arr)
+            guard_d, guard_valid_ratio = _central_guard_depth(depth_arr, with_valid_ratio=True)
 
             kin = drone.get_ground_truth_kinematics()
             pos = kin["pose"]["position"]
@@ -886,7 +909,7 @@ async def run_dino_visual_servo(
                     # Stop descending once target rises above image center so wind-slowed approaches never dive into ground/water
                     d_cmd *= max(0.0, 1.0 + float(yf) / 0.15)
 
-            if not locked or cur_dist is None:
+            if not locked or cur_dist is None or guard_valid_ratio < quality_cfg.hard_invalid_depth_ratio:
                 f = r = d_cmd = yaw_rate = 0.0
             else:
                 eff_dist = min(cur_dist, guard_d) if guard_d is not None else cur_dist
@@ -909,6 +932,7 @@ async def run_dino_visual_servo(
             if dt != last_depth_ts:
                 range_hit = bool(
                     locked
+                    and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
                     and (
                         (cur_dist is not None and cur_dist <= stop_dist)
                         or (guard_d is not None and guard_d <= stop_dist)
@@ -944,6 +968,8 @@ async def run_dino_visual_servo(
                     now_s=time.monotonic(),
                     alt_m=alt_m,
                     speed_cap_mps=close_speed_mps if close_latched else None,
+                    approach_corridor=corridor,
+                    neighbor_states=neighbor_source() if callable(neighbor_source) else neighbor_source,
                 )
                 f, r, d_cmd, yaw_rate = (
                     float(cbf_res.u_safe[0]),
@@ -1062,6 +1088,14 @@ async def run_dino_visual_servo(
             await hold_dob_hover(drone, cbf_filter.dob.disturbance_ned, duration_s=0.35, leave_active_s=1.4)
         else:
             await _hover_zero(drone)
+        if servo_cfg.get("evaluate_capture_quality", True):
+            final_pair = await buf.next_pair(last_rgb_ts, timeout_s=0.35)
+            if final_pair is not None:
+                depth_arr = decode_depth_msg(final_pair[3])
+                if depth_arr.ndim == 3:
+                    depth_arr = depth_arr[..., 0]
+            if depth_arr is not None:
+                capture_quality = evaluate_capture_quality(depth_arr, config=quality_cfg).to_dict()
     finally:
         buf.stop()
         if recorder is not None:
@@ -1097,6 +1131,7 @@ async def run_dino_visual_servo(
         "final_peak": steps[-1]["peak"] if steps else None,
         "final_pose_ned": [round(float(final_pos["x"]), 2), round(float(final_pos["y"]), 2), round(float(final_pos["z"]), 2)],
         "cbf_summary": cbf_summary,
+        "capture_quality": capture_quality,
         "trace": steps,
     }
 
@@ -1141,6 +1176,7 @@ async def run_opening_visual_servo(
             v_min=(-max_xy_mps, -max_xy_mps, -0.8, -0.2),
             v_max=(max_xy_mps, max_xy_mps, descend_mps, 0.2),
             max_accel_mps2=float(cbf_cfg_raw.get("max_accel_mps2", 2.0)),
+            **{key: cbf_cfg_raw[key] for key in _CBF_OPTIONAL_CONFIG if key in cbf_cfg_raw},
         )
         cbf_filter = CBFQPVisualServoFilter(cbf_cfg)
 

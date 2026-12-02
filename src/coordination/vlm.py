@@ -126,6 +126,12 @@ ROUND2_SCHEMA: dict[str, Any] = {
     ],
 }
 
+ROUND1_EVIDENCE_SCHEMA: dict[str, Any] = {
+    **ROUND1_SCHEMA,
+    "properties": {**ROUND1_SCHEMA["properties"], "p_dmg": {"type": "number", "minimum": 0.0, "maximum": 1.0}},
+    "required": [*ROUND1_SCHEMA["required"], "p_dmg"],
+}
+
 ROUND1_SYSTEM_PROMPT = (
     "你是灾后现场无人机视觉巡检评估员，正在执行第一轮高空俯视/斜俯视初评并生成结构化二次任务单。\n"
     "必须遵守以下规则：\n"
@@ -481,6 +487,7 @@ class OllamaVLMClient(BaseVLMClient):
         think: bool = False,
         temperature: float = 0.1,
         timeout_s: float = 90.0,
+        request_round1_probability: bool = False,
     ) -> None:
         self.model_name = model_name
         self.base_url = base_url.rstrip("/")
@@ -489,6 +496,7 @@ class OllamaVLMClient(BaseVLMClient):
         self.think = bool(think)
         self.temperature = float(temperature)
         self.timeout_s = float(timeout_s)
+        self.request_round1_probability = request_round1_probability
 
     def _encode_images(self, images: list[VLMImage]) -> list[str]:
         encoded: list[str] = []
@@ -574,11 +582,15 @@ class OllamaVLMClient(BaseVLMClient):
 
     def assess_round1(self, target_id: str, images: list[VLMImage]) -> VLMResponse:
         user_prompt = build_round1_user_prompt(target_id, images)
+        schema = ROUND1_SCHEMA
+        if self.request_round1_probability:
+            schema = ROUND1_EVIDENCE_SCHEMA
+            user_prompt += "\n请给出 p_dmg，从 0 到 1 表示基于图像证据估计的目标受损概率。"
         parsed, raw_http, latency_ms = self._call_chat(
             ROUND1_SYSTEM_PROMPT,
             user_prompt,
             images,
-            ROUND1_SCHEMA,
+            schema,
         )
         result = _validate_round1_result(parsed, [img.image_id for img in images])
         return VLMResponse(

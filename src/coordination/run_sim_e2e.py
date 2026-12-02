@@ -25,6 +25,7 @@ if str(ROOT / "src") not in sys.path:
 from common.paths import CONFIGS, RUNS, SIMULATION_DIR, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode_image
+from control.capture_quality import CAPTURE_QUALITY_FIELDS, CaptureQualityConfig, evaluate_capture_quality
 from coordination.center import SurveyCenter
 from coordination.store import utc_now_iso
 from coordination.video_recorder import MultiUAVVideoRecorder, format_drone_cn, format_target_cn
@@ -140,7 +141,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--dispatch-policy",
-        choices=["always_confirm", "only_flagged"],
+        choices=["always_confirm", "only_flagged", "evidence_gated"],
         default="always_confirm",
         help="Stage-2 dispatch policy (default: always_confirm).",
     )
@@ -201,6 +202,7 @@ def _build_vlm(args: argparse.Namespace) -> BaseVLMClient:
         ssh_key=ssh_key,
         think=args.think,
         temperature=0.1,
+        request_round1_probability=args.dispatch_policy == "evidence_gated",
     )
 
 
@@ -270,16 +272,18 @@ async def _capture_camera_png(
     camera_id: str,
     save_path: Path,
     settle_s: float = 0.8,
+    quality_config: CaptureQualityConfig | None = None,
+    quality_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     await asyncio.sleep(settle_s)
-    images = drone.get_images(camera_id, [0])
+    images = drone.get_images(camera_id, [0, 2] if quality_config is not None else [0])
     msg = images[0]
     rgb, _ = decode_image(msg)
     save_path.parent.mkdir(parents=True, exist_ok=True)
     ok = cv2.imwrite(str(save_path), rgb[:, :, ::-1])
     if not ok:
         raise RuntimeError(f"Failed to write image: {save_path}")
-    return {
+    metadata = {
         "path": str(save_path),
         "width": int(rgb.shape[1]),
         "height": int(rgb.shape[0]),
@@ -288,6 +292,15 @@ async def _capture_camera_png(
         "white_fraction": round(float((rgb.min(axis=2) >= 250).mean()), 4),
         "time_stamp": int(msg.get("time_stamp", 0)),
     }
+    if quality_config is not None:
+        from capture.collect_part_views import decode_rpc_depth
+
+        inputs = quality_metadata or {}
+        metadata["capture_quality"] = evaluate_capture_quality(
+            decode_rpc_depth(images[2]), config=quality_config,
+            **{key: inputs[key] for key in CAPTURE_QUALITY_FIELDS if key in inputs},
+        ).to_dict()
+    return metadata
 
 
 def _probe_stream_fps(
@@ -429,6 +442,7 @@ async def _fly_round1_for_target(
             captured_at=utc_now_iso(),
             view_type=shot["view_type"],
             metadata={
+                **(shot.get("metadata") or {}),
                 "front_capture": front_meta,
                 "chase_visualization_path": str(chase_raw),
                 "chase_capture": chase_meta,
@@ -638,7 +652,15 @@ async def _fly_round2_for_target(
         image_id = f"{tid}-R2-{shot['suffix']}"
         front_raw = capture_dir / f"{image_id}-front.png"
         chase_raw = capture_dir / f"{image_id}-chase.png"
-        front_meta = await _capture_camera_png(drone, "FrontCamera", front_raw, settle_s=1.0)
+        quality_config = None
+        if servo_cfg and servo_cfg["mode"] == "dino_oblique" and servo_cfg.get(
+            "evaluate_capture_quality", center.dispatch_policy == "evidence_gated",
+        ):
+            quality_config = CaptureQualityConfig(**(servo_cfg.get("capture_quality_config") or {}))
+        front_meta = await _capture_camera_png(
+            drone, "FrontCamera", front_raw, settle_s=1.0,
+            quality_config=quality_config, quality_metadata=shot.get("metadata"),
+        )
         chase_meta = await _capture_camera_png(drone, "Chase", chase_raw, settle_s=0.3)
 
         center.submit_upload(
@@ -651,7 +673,9 @@ async def _fly_round2_for_target(
             task_id=handover["task_id"],
             view_type=shot["view_type"],
             metadata={
+                **(shot.get("metadata") or {}),
                 "front_capture": front_meta,
+                **({"capture_quality": front_meta["capture_quality"]} if "capture_quality" in front_meta else {}),
                 "chase_visualization_path": str(chase_raw),
                 "chase_capture": chase_meta,
                 "used_fallback": used_fallback,
@@ -776,6 +800,7 @@ async def run_simulation(args: argparse.Namespace) -> dict[str, Any]:
                 "scene_config": str(scene_path),
                 "mission_config": str(mission_cfg_path),
                 "dispatch_policy": args.dispatch_policy,
+                "evidence_config": mission_cfg.get("evidence_config", {}),
                 "vlm_backend": args.vlm,
                 "vlm_model": vlm.model_name,
             },
@@ -890,6 +915,7 @@ async def run_simulation(args: argparse.Namespace) -> dict[str, Any]:
                     target_id=t["target_id"],
                     round1_drone_id=t["round1_drone_id"],
                     ground_truth_label=t.get("ground_truth_label"),
+                    metadata=t.get("metadata"),
                 )
 
             # Stage 1: Batch-1 3 drones fly concurrently
@@ -1026,7 +1052,7 @@ async def run_simulation(args: argparse.Namespace) -> dict[str, Any]:
             for tid in handovers:
                 print(f"[VLM-R2] Reassessing {tid} with {vlm.model_name}...", flush=True)
                 res2 = center.run_final_assessment(tid)
-                r2_res = res2["assessment"]["result"] if res2["assessment"] else None
+                r2_res = res2.get("fused_decision") or (res2["assessment"]["result"] if res2["assessment"] else None)
                 verdict = r2_res["verdict"] if r2_res else "failed"
                 verdict_cn = _VERDICT_CN.get(verdict, verdict)
                 t_type2 = (r2_res.get("target_type") or "-") if r2_res else "-"

@@ -1,0 +1,58 @@
+{
+  "mission_name": "coastal_harbor_line_residential_row_draft",
+  "scene_config": "configs/simulation/scene_coastal_harbor.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "CoastalHarbor",
+  "target_id": "Building_008",
+  "neutral_id": "HARBOR-LINE-008",
+  "draft_status": "pending_ue_row_verification",
+  "draft_notes": "暂按单栋原型设置。住宅是否连排、实际轴线及屋顶观察轨迹待 UE 核验。",
+  "line_spec": {
+    "surface_mode": "residential_row",
+    "description": "Building_008 village_house · D0",
+    "building_origin_ue_m": [
+      -532.92036,
+      702.49128,
+      25.72342
+    ],
+    "axis_x_ue": [
+      1,
+      0,
+      0
+    ],
+    "axis_y_ue": [
+      0,
+      1,
+      0
+    ],
+    "eave_y_offset_m": 9.262,
+    "eave_z_ue_m": 31.25,
+    "s_min_m": 0.0,
+    "s_max_m": 21.321,
+    "local_x_at_s0_m": -10.6605,
+    "flight_standoff_y_m": 21.262,
+    "flight_z_ue_m": 41.25,
+    "camera_pitch_deg": -39.81,
+    "cruise_speed_mps": 2.2,
+    "sample_spacing_m": 2.3,
+    "coverage_bin_m": 0.5,
+    "max_gsd_cm_per_px": 3.0,
+    "gap_drop_thresh_m": 2.5
+  },
+  "evaluation_gt": {
+    "severity": "D0",
+    "damage_intervals_m": [],
+    "interval_status": "single_house_draft",
+    "damage_evidence": "intact exterior"
+  }
+}

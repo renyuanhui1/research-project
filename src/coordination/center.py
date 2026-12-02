@@ -8,6 +8,8 @@ from pathlib import Path
 import shutil
 from typing import Any
 
+from control.capture_quality import CAPTURE_QUALITY_FIELDS, evaluate_capture_quality
+from coordination.evidence import classify_round1_evidence, compute_dispatch_metrics, fuse_round1_round2
 from coordination.store import SurveyStore, utc_now_iso
 from coordination.vlm import BaseVLMClient, VLMImage
 
@@ -18,6 +20,17 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _upload_quality(metadata: dict[str, Any]) -> dict[str, Any] | None:
+    nested = metadata.get("capture_quality") or metadata.get("quality_gate") or {}
+    if not isinstance(nested, dict):
+        nested = {}
+    evidence = {**metadata, **(nested.get("metrics") or {}), **nested}
+    fields = {key: evidence[key] for key in CAPTURE_QUALITY_FIELDS if key in evidence}
+    if nested.get("decision") in {"accept", "recapture_backstep", "reject"}:
+        return dict(nested)
+    return evaluate_capture_quality(**fields).to_dict() if fields else None
 
 
 class SurveyCenter:
@@ -32,7 +45,7 @@ class SurveyCenter:
         allow_existing: bool = False,
         dispatch_policy: str = "always_confirm",
     ) -> None:
-        if dispatch_policy not in {"always_confirm", "only_flagged"}:
+        if dispatch_policy not in {"always_confirm", "only_flagged", "evidence_gated"}:
             raise ValueError(f"Unsupported dispatch_policy: {dispatch_policy}")
         self.mission_id = mission_id
         self.dispatch_policy = dispatch_policy
@@ -46,6 +59,7 @@ class SurveyCenter:
         self.store = SurveyStore(self.output_dir / "survey.db")
         merged_config = dict(config or {})
         merged_config.setdefault("dispatch_policy", dispatch_policy)
+        self.evidence_config = merged_config.get("evidence_config") or merged_config
         try:
             self.store.get_mission(mission_id)
         except KeyError:
@@ -167,11 +181,35 @@ class SurveyCenter:
             for item in uploads
         ]
 
+    def _round1_evidence(self, target_id: str, result: dict[str, Any]) -> dict[str, Any]:
+        target = self.store.get_target(self.mission_id, target_id)
+        base = target["metadata"]
+        base = {**base, **(base.get("r1_metadata") or {})}
+        uploads = self.store.list_uploads(self.mission_id, target_id, stage=1)
+        candidates = []
+        for upload in uploads:
+            metadata = {**base, **upload["metadata"]}
+            quality = _upload_quality(upload["metadata"])
+            if quality:
+                metadata["r1_quality_decision"] = quality["decision"]
+            candidates.append(classify_round1_evidence(result, metadata, self.evidence_config))
+        evidence = next((item for item in candidates if not item["should_dispatch"]), None)
+        if evidence is None:
+            evidence = candidates[-1] if candidates else classify_round1_evidence(result, base, self.evidence_config)
+        return {"evidence_state": evidence["state"], "evidence_reasons": evidence["reasons"]}
+
+    def _latest_event_payload(self, events: list[dict[str, Any]], event_type: str) -> dict[str, Any]:
+        return next((event["payload"] for event in reversed(events) if event["event_type"] == event_type), {})
+
     def run_initial_assessment(self, target_id: str, force_reassess: bool = False) -> dict[str, Any]:
         """Run Stage-1 VLM assessment for one target and create at most one recheck task."""
         existing = self.store.get_assessment(self.mission_id, target_id, stage=1)
         if existing is not None and existing["status"] == "ok" and not force_reassess:
             recheck = self.store.get_recheck_task(self.mission_id, target_id)
+            evidence = {}
+            if self.dispatch_policy == "evidence_gated":
+                events = self.store.list_events(self.mission_id, target_id)
+                evidence = self._latest_event_payload(events, "round1_evidence") or self._round1_evidence(target_id, existing["result"])
             return {
                 "target_id": target_id,
                 "status": "ok",
@@ -179,6 +217,7 @@ class SurveyCenter:
                 "assessment": existing,
                 "recheck_task": recheck,
                 "recheck_created": False,
+                **evidence,
             }
 
         r1_images = self._build_vlm_images(target_id, stage=1)
@@ -223,6 +262,11 @@ class SurveyCenter:
         recheck_created = False
         needs_recheck = bool(resp.result.get("needs_recheck"))
         should_dispatch = needs_recheck or (self.dispatch_policy == "always_confirm")
+        evidence = {}
+        if self.dispatch_policy == "evidence_gated":
+            evidence = self._round1_evidence(target_id, resp.result)
+            should_dispatch = evidence["evidence_state"] != "ruled_out"
+            self.store.log_event(self.mission_id, target_id, "round1_evidence", evidence)
         if should_dispatch:
             uploads = self.store.list_uploads(self.mission_id, target_id, stage=1)
             question = str(resp.result.get("recheck_question", "")).strip()
@@ -272,6 +316,7 @@ class SurveyCenter:
             "assessment": assessment,
             "recheck_task": recheck_task,
             "recheck_created": recheck_created,
+            **evidence,
         }
 
     def dispatch_recheck(self, target_id: str, drone_id: str) -> dict[str, Any]:
@@ -310,12 +355,22 @@ class SurveyCenter:
     def run_final_assessment(self, target_id: str, force_reassess: bool = False) -> dict[str, Any]:
         """Run Stage-2 VLM reassessment combining Stage-1 images, question, and Stage-2 images."""
         existing = self.store.get_assessment(self.mission_id, target_id, stage=2)
-        if existing is not None and existing["status"] == "ok" and not force_reassess:
+        uploads = self.store.list_uploads(self.mission_id, target_id, stage=2)
+        events = self.store.list_events(self.mission_id, target_id)
+        previous_fusion = self._latest_event_payload(events, "round2_quality_fusion")
+        qualities = [(upload, _upload_quality(upload["metadata"])) for upload in uploads]
+        accepted_ids = {upload["image_id"] for upload, quality in qualities if quality and quality["decision"] == "accept"}
+        rejected = [(upload, quality) for upload, quality in qualities if quality and quality["decision"] != "accept"]
+        new_recapture = previous_fusion.get("fused_decision", {}).get("recapture_recommended") and bool(
+            accepted_ids - set(previous_fusion.get("evaluated_image_ids", ()))
+        )
+        if existing is not None and existing["status"] == "ok" and not force_reassess and not new_recapture:
             return {
                 "target_id": target_id,
                 "status": "ok",
                 "cached": True,
                 "assessment": existing,
+                **previous_fusion,
             }
 
         recheck = self.store.get_recheck_task(self.mission_id, target_id)
@@ -324,6 +379,8 @@ class SurveyCenter:
 
         r1_images = self._build_vlm_images(target_id, stage=1)
         r2_images = self._build_vlm_images(target_id, stage=2)
+        if rejected and accepted_ids:
+            r2_images = [image for image in r2_images if image.image_id in accepted_ids]
         if not r1_images or not r2_images:
             raise ValueError(
                 f"Both stage-1 ({len(r1_images)}) and stage-2 ({len(r2_images)}) uploads are required for {target_id}"
@@ -367,11 +424,30 @@ class SurveyCenter:
         )
         self.store.update_recheck_task_status(self.mission_id, target_id, "completed")
         self.store.update_target_status(self.mission_id, target_id, "completed")
+        fusion = {}
+        quality_options = [quality for _, quality in qualities if quality]
+        if quality_options:
+            quality_gate = (
+                next(quality for quality in quality_options if quality["decision"] == "accept") if accepted_ids
+                else max(quality_options, key=lambda quality: quality["decision"] == "reject")
+            )
+            r1 = self.store.get_assessment(self.mission_id, target_id, stage=1)
+            r1_result = r1["result"] if r1 and r1["result"] else {}
+            evidence = self._latest_event_payload(events, "round1_evidence") or self._round1_evidence(target_id, r1_result)
+            fusion = {
+                "quality_gate": quality_gate,
+                "fused_decision": fuse_round1_round2(
+                    r1_result, resp.result, dispatch_state=evidence["evidence_state"], r2_quality=quality_gate,
+                ),
+                "evaluated_image_ids": [image.image_id for image in r2_images],
+            }
+            self.store.log_event(self.mission_id, target_id, "round2_quality_fusion", fusion)
         return {
             "target_id": target_id,
             "status": "ok",
             "cached": False,
             "assessment": assessment,
+            **fusion,
         }
 
     def get_target_dossier(self, target_id: str) -> dict[str, Any]:
@@ -390,6 +466,8 @@ class SurveyCenter:
             "recheck_task": recheck_task,
             "stage2_assessment": stage2_assessment,
             "events": events,
+            **self._latest_event_payload(events, "round1_evidence"),
+            **self._latest_event_payload(events, "round2_quality_fusion"),
         }
 
     def build_report(self) -> dict[str, Any]:
@@ -480,6 +558,8 @@ class SurveyCenter:
             s2 = d["stage2_assessment"]
             res1 = (s1["result"] or {}) if (s1 and s1["status"] == "ok") else {}
             res2 = (s2["result"] or {}) if (s2 and s2["status"] == "ok") else {}
+            if res2 and d.get("fused_decision"):
+                res2 = d["fused_decision"]
 
             target_type = res2.get("target_type") or res1.get("target_type") or "-"
             if res2:
@@ -502,6 +582,8 @@ class SurveyCenter:
                 verdict = "复评失败"
             elif t["status"] == "completed_no_recheck":
                 verdict = "无需复查"
+            if res2.get("recapture_recommended"):
+                verdict += "（建议复拍）"
 
             sec_task = res1.get("secondary_task") or {}
             act_code = sec_task.get("task_type") or (d["recheck_task"]["recommended_action"] if d["recheck_task"] else "none")

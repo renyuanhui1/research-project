@@ -76,6 +76,46 @@ LINE_FRAME_SYSTEM_PROMPT = (
     "4. 严格按指定 JSON Schema 输出简体中文。"
 )
 
+_LINE_SURFACES = {
+    "eave": "仓库斜屋面",
+    "runway": "跑道道面",
+    "residential_row": "成排住宅屋顶",
+}
+
+
+def _surface_mode(mode: str) -> str:
+    if mode not in _LINE_SURFACES:
+        raise ValueError(f"Unknown line inspection surface_mode: {mode!r}")
+    return mode
+
+
+def get_line_frame_prompts(surface_mode: str, neutral_id: str, frame_idx: int, image_id: str) -> tuple[str, str]:
+    mode = _surface_mode(surface_mode)
+    user = f"巡检线编号：{neutral_id}，第 {frame_idx + 1} 帧（图像编号={image_id}）。\n"
+    if mode == "eave":
+        return LINE_FRAME_SYSTEM_PROMPT, user + "请检测当前帧仓库斜屋面是否存在掀翻、缺失破口或露梁损伤，并给出受损区在画面水平方向 [0.0, 1.0] 的起止比例。"
+    defects = (
+        "检查弹坑、道面碎裂、表层剥落与异物造成的破损。忽略道面标线与投影阴影。"
+        if mode == "runway" else
+        "检查瓦片或屋面板掀翻、破洞、屋脊坍塌。忽略屋间空档和外露地面。"
+    )
+    system = (
+        f"你是{_LINE_SURFACES[mode]}沿线巡检分析员。只依据当前帧。{defects}"
+        "用 roof_visible 表示巡检面是否可见，用 has_roof_damage 表示是否有损伤。"
+        "受损时用 damage_u_start 与 damage_u_end 标出水平归一化范围，完好时均为 0。"
+        "按 JSON Schema 输出简体中文。"
+    )
+    return system, user + f"请检查{_LINE_SURFACES[mode]}，报告可见损伤在画面水平方向 [0.0, 1.0] 的起止比例。"
+
+
+def _robust_linear_trend(x: np.ndarray, values: np.ndarray) -> np.ndarray:
+    """Theil–Sen slope and median intercept for unevenly visible line samples."""
+    i, j = np.triu_indices(len(x), k=1)
+    delta = x[j] - x[i]
+    valid = np.abs(delta) > 1e-9
+    slope = float(np.median((values[j[valid]] - values[i[valid]]) / delta[valid])) if np.any(valid) else 0.0
+    return slope * x + float(np.median(values - slope * x))
+
 
 def line_point_ue(line_spec: dict[str, Any], s_m: float) -> np.ndarray:
     o = np.asarray(line_spec["building_origin_ue_m"], dtype=float)
@@ -252,7 +292,8 @@ def analyze_line_frame_rgbd(
     line_spec: dict[str, Any],
     rgb_wh: tuple[int, int] = (1920, 1080),
     fov_deg: float = 90.0,
-    residual_thresh_m: float = 0.45,
+    residual_thresh_m: float | None = None,
+    surface_mode: str | None = None,
 ) -> tuple[dict[str, Any], float]:
     """Standalone onboard roof-damage span detector using RGB-D depth residuals along the reference line.
 
@@ -262,7 +303,12 @@ def analyze_line_frame_rgbd(
     - Missing roof panels expose the building interior floor (large positive residual, > baseline + 0.45 m).
     """
     t0 = time.perf_counter()
-    depth = np.load(capture["npz_path"])["depth_m"].astype(np.float32)
+    mode = _surface_mode(surface_mode if surface_mode is not None else line_spec.get("surface_mode", "eave"))
+    if residual_thresh_m is None:
+        thresholds = {"eave": 0.45, "runway": 0.22, "residential_row": 0.45}
+        residual_thresh_m = float(line_spec.get("residual_thresh_m", thresholds[mode]))
+    with np.load(capture["npz_path"]) as depth_file:
+        depth = depth_file["depth_m"].astype(np.float32)
     if depth.ndim == 3:
         depth = depth[..., 0]
     dh, dw = depth.shape[:2]
@@ -272,7 +318,9 @@ def analyze_line_frame_rgbd(
     s_min = float(line_spec["s_min_m"])
     s_max = float(line_spec["s_max_m"])
     samples: list[tuple[float, float]] = []  # (u_norm, residual_m)
-    for s in np.linspace(s_min, s_max, 97):
+    sample_positions = []
+    sample_indices = []
+    for sample_index, s in enumerate(np.linspace(s_min, s_max, 97)):
         pt_ue = line_point_ue(line_spec, float(s))
         pr = project_line_point(pt_ue=pt_ue, cam_pos_ned=cam_p, cam_rot=cam_rot, rgb_wh=rgb_wh, fov_deg=fov_deg)
         if not pr["in_frame"] or pr["u_norm"] is None or pr["v_norm"] is None:
@@ -284,6 +332,8 @@ def analyze_line_frame_rgbd(
         valid = patch[np.isfinite(patch) & (patch > 1.0) & (patch < 150.0)]
         if valid.size:
             samples.append((float(pr["u_norm"]), float(np.median(valid)) - dist_3d))
+            sample_positions.append(s)
+            sample_indices.append(sample_index)
 
     if len(samples) < 4:
         lat = (time.perf_counter() - t0) * 1000.0
@@ -293,21 +343,47 @@ def analyze_line_frame_rgbd(
                 "has_roof_damage": False,
                 "damage_u_start": 0.0,
                 "damage_u_end": 0.0,
-                "damage_description": "Insufficient roof depth samples.",
+                "damage_description": "Insufficient roof depth samples." if mode == "eave" else "巡检面有效深度采样不足。",
             },
             lat,
         )
 
     residuals = np.array([r for _, r in samples], dtype=float)
-    # Robust intact-plane baseline: median of points closest to the mode (ignoring huge breach jumps)
-    normal_like = residuals[np.abs(residuals) < 0.55]
-    baseline = float(np.median(normal_like)) if normal_like.size >= 3 else float(np.median(residuals))
-    flags = [abs(r - baseline) > residual_thresh_m for _, r in samples]
+    positions = np.asarray(sample_positions)
+    valid_roof = np.ones(len(samples), dtype=bool)
+    if mode == "eave":
+        normal_like = residuals[np.abs(residuals) < 0.55]
+        baseline = float(np.median(normal_like)) if normal_like.size >= 3 else float(np.median(residuals))
+        deviations = residuals - baseline
+    elif mode == "runway":
+        trend = _robust_linear_trend(positions, residuals)
+        baseline = float(np.median(trend))
+        deviations = residuals - trend
+    else:
+        gap_limit = float(line_spec.get("gap_drop_thresh_m", 2.5))
+        # Compare against the shallower roof observations. Deep gaps do not belong in segment fits.
+        trend = _robust_linear_trend(positions, residuals)
+        roof_offset = float(np.percentile(residuals - trend, 25))
+        valid_roof = residuals - trend - roof_offset < gap_limit
+        deviations = np.zeros(len(samples))
+        original = np.asarray(sample_indices)
+        roof = np.flatnonzero(valid_roof)
+        groups = np.split(roof, np.flatnonzero(np.diff(original[roof]) > 1) + 1)
+        for indices in groups:
+            if indices.size >= 4:
+                values = residuals[indices]
+                deviations[indices] = values - _robust_linear_trend(positions[indices], values)
+        baseline = float(np.median(trend))
+    flags = valid_roof & (np.abs(deviations) > residual_thresh_m)
 
     # Extract contiguous anomalous runs (min 3 consecutive samples, ignoring 1-sample gable-end drops)
     runs: list[tuple[int, int]] = []
     start_idx: int | None = None
     for i, flg in enumerate(flags):
+        if mode != "eave" and i > 0 and sample_indices[i] != sample_indices[i - 1] + 1 and start_idx is not None:
+            if i - start_idx >= 3:
+                runs.append((start_idx, i - 1))
+            start_idx = None
         if flg and start_idx is None:
             start_idx = i
         elif not flg and start_idx is not None:
@@ -323,14 +399,18 @@ def analyze_line_frame_rgbd(
         us_run = [samples[k][0] for k in range(a, b + 1)]
         u0, u1, has_d = min(us_run), max(us_run), True
         desc = f"RGB-D 深度平面异常（基线 {baseline:+.2f}m，连续异常 {b - a + 1} 点）"
+        if mode == "runway":
+            direction = "凹陷" if float(np.median(deviations[a : b + 1])) > 0.0 else "隆起"
+            desc = f"RGB-D 道面{direction}（连续异常 {b - a + 1} 点）"
     else:
         u0, u1, has_d = 0.0, 0.0, False
-        desc = f"RGB-D 屋面深度平稳（基线 {baseline:+.2f}m）"
+        surface = "屋面" if mode == "eave" else _LINE_SURFACES[mode]
+        desc = f"RGB-D {surface}深度平稳（基线 {baseline:+.2f}m）"
 
     lat = (time.perf_counter() - t0) * 1000.0
     return (
         {
-            "roof_visible": True,
+            "roof_visible": bool(np.count_nonzero(valid_roof) >= 4),
             "has_roof_damage": has_d,
             "damage_u_start": round(float(u0), 3),
             "damage_u_end": round(float(u1), 3),
@@ -346,12 +426,12 @@ def analyze_line_frame(
     neutral_id: str,
     frame_idx: int,
     image_path: Path,
+    surface_mode: str = "eave",
 ) -> VLMResponse:
-    img = VLMImage(image_id=f"{neutral_id}-F{frame_idx:02d}", view_type="沿屋檐连续巡检帧", image_path=image_path)
-    user_prompt = (
-        f"巡检线编号：{neutral_id}，第 {frame_idx + 1} 帧（图像编号={img.image_id}）。\n"
-        "请检测当前帧仓库斜屋面是否存在掀翻、缺失破口或露梁损伤，并给出受损区在画面水平方向 [0.0, 1.0] 的起止比例。"
-    )
+    mode = _surface_mode(surface_mode)
+    view_type = "沿屋檐连续巡检帧" if mode == "eave" else f"{_LINE_SURFACES[mode]}沿线巡检帧"
+    img = VLMImage(image_id=f"{neutral_id}-F{frame_idx:02d}", view_type=view_type, image_path=image_path)
+    system_prompt, user_prompt = get_line_frame_prompts(mode, neutral_id, frame_idx, img.image_id)
     if vlm_client is None:
         t0 = time.perf_counter()
         res = {
@@ -359,11 +439,11 @@ def analyze_line_frame(
             "has_roof_damage": False,
             "damage_u_start": 0.0,
             "damage_u_end": 0.0,
-            "damage_description": "Mock intact roof.",
+            "damage_description": "Mock intact roof." if mode == "eave" else f"模拟{_LINE_SURFACES[mode]}完好。",
         }
         return VLMResponse(res, json.dumps(res, ensure_ascii=False), "mock", (time.perf_counter() - t0) * 1000.0)
     parsed, raw_http, latency_ms = vlm_client._call_chat(
-        LINE_FRAME_SYSTEM_PROMPT, user_prompt, [img], LINE_FRAME_SCHEMA
+        system_prompt, user_prompt, [img], LINE_FRAME_SCHEMA
     )
     has_dmg = bool(parsed.get("has_roof_damage", False))
     u0 = float(np.clip(float(parsed.get("damage_u_start", 0.0)), 0.0, 1.0)) if has_dmg else 0.0
@@ -416,8 +496,10 @@ async def run_line_inspection(
     replay_from: Path | None = None,
     record_video: bool = False,
 ) -> dict[str, Any]:
+    spec = dict(cfg["line_spec"])
+    mode = _surface_mode(spec.get("surface_mode", cfg.get("surface_mode", "eave")))
+    spec["surface_mode"] = mode
     out_dir.mkdir(parents=True, exist_ok=True)
-    spec = cfg["line_spec"]
     t0 = time.monotonic()
     video_info: dict[str, Any] | None = None
 
@@ -483,7 +565,7 @@ async def run_line_inspection(
             if record_video:
                 rec = HarborVideoRecorder(
                     out_dir / "line_inspection.mp4",
-                    title=f"任务3｜{cfg['target_id']} 沿屋檐连续巡检({detector})",
+                    title=f"任务3｜{cfg['target_id']} {_LINE_SURFACES[mode]}沿线连续巡检({detector})",
                 )
                 rec.set_badge(f"全长 {float(spec['s_max_m']) - float(spec['s_min_m']):.1f}m")
                 rec.set_status(cfg["neutral_id"], "沿线巡检启动 s=0.0m")
@@ -532,7 +614,7 @@ async def run_line_inspection(
                             rec.set_line_overlay(live_res)
                             rec.set_status(
                                 cfg["neutral_id"],
-                                f"s={s_val:.1f}m {'破损检测!' if live_res['has_roof_damage'] else '屋面完好'}",
+                                f"s={s_val:.1f}m {'检测到破损' if live_res['has_roof_damage'] else '未见破损'}",
                             )
                     frames.append(fr_item)
                     print(f"[LineInspect] frame {idx+1}/{len(s_samples)} s={s_val:.1f}m pos={cap['drone_pos_ned']}", flush=True)
@@ -576,6 +658,7 @@ async def run_line_inspection(
                 neutral_id=cfg["neutral_id"],
                 frame_idx=fr["frame_index"],
                 image_path=Path(fr["capture"]["jpg_path"]),
+                surface_mode=mode,
             )
             fr["vlm_latency_ms"] = round(resp.latency_ms, 1)
             fr["vlm_result"] = resp.result
@@ -599,6 +682,7 @@ async def run_line_inspection(
         "finished_at": datetime.now().isoformat(),
         "address": address,
         "target_id": cfg["target_id"],
+        "surface_mode": mode,
         "detector": detector,
         "vlm_model": "none (onboard_rgbd)" if detector == "rgbd" else (vlm_client.model_name if vlm_client else "mock"),
         "flight_duration_s": flight_duration_s,
@@ -611,9 +695,10 @@ async def run_line_inspection(
     }
     (out_dir / "summary.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     md = [
-        "# 海港任务 3：沿线连续巡检报告",
+        "# 任务 3 沿线连续巡检报告",
         "",
-        f"- 巡检对象：`{cfg['target_id']}`（沿屋檐 0.0 – {metrics['line_length_m']} m）",
+        f"- 巡检对象：`{cfg['target_id']}`（{_LINE_SURFACES[mode]}，0.0 – {metrics['line_length_m']} m）",
+        f"- 巡检面模式：`{mode}`",
         f"- 检测方式：`{detector}`（模型：`{report['vlm_model']}`）",
         f"- 飞行耗时：`{flight_duration_s} s`，采集帧数：`{len(frames)}`，空中碰撞：`{col_delta}`",
         f"- **有效覆盖率**：`{metrics['effective_coverage_ratio']*100:.1f}%`（平均每 0.5 m 区段被 `{metrics['mean_views_per_bin']}` 帧覆盖）",
@@ -628,7 +713,7 @@ async def run_line_inspection(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Coastal Harbor Task 3: Continuous Linear Eave Inspection")
+    p = argparse.ArgumentParser(description="Task 3: Continuous Linear Surface Inspection")
     p.add_argument("--config", type=Path, default=DEFAULT_LINE_CONFIG)
     p.add_argument("--address", default="172.21.192.1")
     p.add_argument("--out", type=Path, required=True)

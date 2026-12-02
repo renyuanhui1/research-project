@@ -237,5 +237,103 @@ class HarborPartRecheckTests(unittest.TestCase):
             self.assertTrue(mp4.is_file() and mp4.stat().st_size > 0)
 
 
+class CrossScenePartRecheckTests(unittest.TestCase):
+    def test_scene_inference_and_prompts_use_airport_subjects(self) -> None:
+        from unittest.mock import Mock, patch
+        from harbor.part_recheck import (
+            AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT, AIRPORT_VIEWPOINT_SYSTEM_PROMPT,
+            FINAL_ASSESS_SYSTEM_PROMPT, VIEWPOINT_SYSTEM_PROMPT, infer_scene_name,
+        )
+
+        self.assertEqual(infer_scene_name({"scene_name": "Airport", "mission_name": "harbor"}), "Airport")
+        self.assertEqual(infer_scene_name({"scene_config": "configs/simulation/scene_airport.jsonc"}), "Airport")
+        self.assertEqual(infer_scene_name({"mission_name": "coastal_harbor_pilot"}), "CoastalHarbor")
+        image = VLMImage("image", "closeup", Path("unused"))
+        for scene, viewpoint, final in [
+            ("Airport", AIRPORT_VIEWPOINT_SYSTEM_PROMPT, AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT),
+            ("CoastalHarbor", VIEWPOINT_SYSTEM_PROMPT, FINAL_ASSESS_SYSTEM_PROMPT),
+        ]:
+            vlm = HarborPartVLM(backend="mock", scene_name=scene)
+            vlm._client = Mock()
+            vlm._client._call_chat.return_value = ({}, "{}", 0.0)
+            with patch("harbor.part_recheck._make_center_crop", return_value=image.image_path):
+                vlm.plan_viewpoint(neutral_id="target", target_class_hint="building", focus_part_request="roof", image=image)
+                vlm.assess_damage(neutral_id="target", target_class_hint="building", focus_part_request="roof", images=[image], condition_label="test")
+            self.assertEqual([c.args[0] for c in vlm._client._call_chat.call_args_list], [viewpoint, final])
+        for word in ("渔港", "渔船", "船舷"):
+            self.assertNotIn(word, AIRPORT_VIEWPOINT_SYSTEM_PROMPT + AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT)
+
+    def test_airport_report_and_runtime_scene_alias(self) -> None:
+        from tempfile import TemporaryDirectory
+        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
+        from harbor.part_recheck import _load_harbor_runtime_scene, _load_runtime_scene, render_report_md
+
+        self.assertIs(_load_harbor_runtime_scene, _load_runtime_scene)
+        cfg = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+        meta = {"scene_name": "Airport", "finished_at": "2026-12-02", "address": "test", "vlm_model": "mock",
+                "think": False, "budget": cfg["budget"], "scoring": cfg["scoring"]}
+        report = render_report_md(meta=meta, summary=summarize_trials([]), trials=[])
+        self.assertIn("# 机场任务 1", report)
+        self.assertNotIn("海港", report)
+        with TemporaryDirectory(dir=DEFAULT_RUN_DIR) as directory:
+            scene_path = Path(directory) / "airport.json"
+            inline = {"sensors": [{"id": "FrontCamera", "capture-settings": [{"image-type": 2, "streaming-enabled": False}]}]}
+            scene_path.write_text(json.dumps({"actors": [{"robot-config": inline}]}))
+            runtime = _load_runtime_scene(scene_path)
+            capture = runtime["actors"][0]["robot-config"]["sensors"][0]["capture-settings"][0]
+            self.assertTrue(capture["streaming-enabled"])
+            self.assertFalse(json.loads(scene_path.read_text())["actors"][0]["robot-config"]["sensors"][0]["capture-settings"][0]["streaming-enabled"])
+
+    def test_rgbd_capture_records_serializable_quality_result(self) -> None:
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock
+        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
+        from harbor.part_recheck import _capture_rgbd, _part_capture_record, _strip_runtime_arrays
+
+        width, height = 24, 16
+        rgb = (np.arange(width * height * 3) % 255).astype(np.uint8)
+        depth = np.full((height, width), 1.2, dtype=np.float32)
+        drone = Mock()
+        drone.get_images.return_value = {
+            0: {"height": height, "width": width, "encoding": "rgb", "data": rgb.tobytes(),
+                "pos_x": 0, "pos_y": 0, "pos_z": -6, "rot_w": 1, "rot_x": 0, "rot_y": 0, "rot_z": 0},
+            2: {"height": height, "width": width, "encoding": "32FC1", "data": depth.tobytes()},
+        }
+        drone.get_ground_truth_kinematics.return_value = {
+            "pose": {"position": {"x": 0, "y": 0, "z": -6}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
+        }
+        with TemporaryDirectory(dir=DEFAULT_RUN_DIR) as directory:
+            raw = _capture_rgbd(drone, "FrontCamera", Path(directory) / "capture")
+            cap = _strip_runtime_arrays(raw)
+            self.assertEqual(cap["capture_quality"]["decision"], "reject")
+            json.dumps(cap, allow_nan=False)
+            self.assertTrue(Path(cap["jpg_path"]).is_file())
+            raw["depth_arr"] = np.full((height, width), 6.0, dtype=np.float32)
+            framed = _part_capture_record(raw, {"part_pixel_uv": [23.5, 8], "part_span_px": 120, "view_angle_deg": 25})
+            self.assertEqual(framed["capture_quality"]["decision"], "recapture_backstep")
+            self.assertIn("part_out_of_frame", framed["capture_quality"]["reasons"])
+
+    def test_candidate_starts_use_frozen_pending_roster_and_external_controls(self) -> None:
+        from harbor.generate_candidate_starts import generate_candidate_starts
+
+        outputs, summary = generate_candidate_starts()
+        self.assertEqual(summary["pending_by_scene"], {"coastal_harbor": 21, "airport": 40})
+        self.assertEqual(summary["total_pending"], 61)
+        identifiers = [f"Survey_Hangar_{n}" for n in range(10, 15)]
+        self.assertEqual(summary["external_intact_control_hangars"], identifiers)
+        self.assertTrue(set(identifiers).isdisjoint(summary["breach_positive_targets"]))
+        for bundle in outputs.values():
+            for target in bundle["targets"]:
+                front, back = target["starts"]["direct"], target["starts"]["occluded"]
+                a, b = np.array(front["position_ned"]), np.array(back["position_ned"])
+                np.testing.assert_allclose((a[:2] + b[:2]) / 2, target["center_ue_m"][:2], atol=0.001)
+                self.assertAlmostEqual(abs(front["yaw_deg"] - back["yaw_deg"]) % 360, 180.0, places=3)
+                self.assertGreaterEqual(-a[2], target["min_alt_m"])
+                self.assertLess(front["camera_pitch_deg"], 0.0)
+                if target["target_id"] in identifiers:
+                    self.assertEqual(target["sample_role"], "external_intact_control_no_breach_reject_probe")
+                    self.assertFalse(target["include_as_breach_positive"])
+                    self.assertEqual(target["expected_entry_decision"], "reject_no_opening")
+
 if __name__ == "__main__":
     unittest.main()

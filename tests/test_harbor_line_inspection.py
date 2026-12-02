@@ -84,5 +84,103 @@ class HarborLineInspectionTests(unittest.TestCase):
         self.assertGreater(m["damage_interval_iou"], 0.90)
 
 
+class LineSurfaceModeTests(unittest.TestCase):
+    def test_surface_mode_prompts_keep_eave_default(self) -> None:
+        from harbor.line_inspection import LINE_FRAME_SYSTEM_PROMPT, analyze_line_frame, get_line_frame_prompts
+
+        eave, request = get_line_frame_prompts("eave", "LINE-ID", 0, "F-0")
+        self.assertEqual(eave, LINE_FRAME_SYSTEM_PROMPT)
+        self.assertIn("LINE-ID", request)
+        self.assertIn("弹坑", get_line_frame_prompts("runway", "line", 0, "F-0")[0])
+        self.assertIn("屋间空档", get_line_frame_prompts("residential_row", "line", 0, "F-0")[0])
+        with self.assertRaises(ValueError):
+            get_line_frame_prompts("ocean", "line", 0, "F-0")
+        response = analyze_line_frame(
+            vlm_client=None, neutral_id="line", frame_idx=0, image_path=Path("unused"), surface_mode="runway",
+        )
+        self.assertIn("跑道", response.result["damage_description"])
+
+    def _analyze_profile(self, mode, profile):
+        from tempfile import TemporaryDirectory
+        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
+        from harbor.line_inspection import analyze_line_frame_rgbd
+
+        spec = {
+            "surface_mode": mode, "building_origin_ue_m": [0.0, 0.0, 0.0],
+            "axis_x_ue": [1.0, 0.0, 0.0], "axis_y_ue": [0.0, 1.0, 0.0],
+            "eave_y_offset_m": 0.0, "eave_z_ue_m": 0.0, "local_x_at_s0_m": -5.0,
+            "s_min_m": 0.0, "s_max_m": 10.0, "gap_drop_thresh_m": 2.5,
+        }
+        camera = [0.0, 12.0, -6.0]
+        rotation = camera_rot_from_yaw_pitch(-math.pi / 2, -math.degrees(math.atan2(6, 12)))
+        end_us = [
+            project_line_point(pt_ue=line_point_ue(spec, s), cam_pos_ned=camera, cam_rot=rotation)["u_norm"]
+            for s in (0.0, 10.0)
+        ]
+        cols = np.arange(640) / 640.0
+        distances_along_line = 10.0 * (cols - end_us[0]) / (end_us[1] - end_us[0])
+        distance = np.sqrt((distances_along_line - 5.0) ** 2 + 12.0 ** 2 + 6.0 ** 2)
+        depth = np.tile(distance + profile(distances_along_line), (360, 1))
+        with TemporaryDirectory(dir=DEFAULT_RUN_DIR) as directory:
+            path = Path(directory) / "frame.npz"
+            np.savez_compressed(path, depth_m=depth)
+            result, _ = analyze_line_frame_rgbd(
+                capture={"npz_path": path, "cam_pos_ned": camera, "cam_rot_wxyz": _rot_to_quat_wxyz(rotation)},
+                line_spec=spec,
+            )
+        return result
+
+    def test_runway_trend_removed_and_signed_damage_detected(self) -> None:
+        plane = lambda s: 0.14 * s - 0.35
+        self.assertFalse(self._analyze_profile("runway", plane)["has_roof_damage"])
+        for sign, description in [(1, "凹陷"), (-1, "隆起")]:
+            with self.subTest(sign=sign):
+                result = self._analyze_profile("runway", lambda s: plane(s) + sign * 0.9 * ((s > 3) & (s < 5)))
+                self.assertTrue(result["has_roof_damage"])
+                self.assertIn(description, result["damage_description"])
+                self.assertGreater(result["damage_u_end"], result["damage_u_start"])
+
+    def test_residential_gap_ignored_and_roof_defect_detected(self) -> None:
+        roof = lambda s: 0.1 * s + 6.0 * ((s > 4.0) & (s < 6.0))
+        intact = self._analyze_profile("residential_row", roof)
+        self.assertTrue(intact["roof_visible"])
+        self.assertFalse(intact["has_roof_damage"])
+        damage = self._analyze_profile("residential_row", lambda s: roof(s) - 0.9 * ((s > 1.25) & (s < 2.25)))
+        self.assertTrue(damage["has_roof_damage"])
+
+    def test_four_draft_configs_have_complete_line_coverage(self) -> None:
+        from scipy.spatial.transform import Rotation
+
+        cases = {
+            "d2_warehouse_100": ("Building_100", "eave", 6),
+            "d2_warehouse_101": ("Building_101", "eave", 5),
+            "intact_warehouse_107": ("Building_107", "eave", 0),
+            "residential_row_draft": ("Building_008", "residential_row", 0),
+        }
+        for suffix, (target, mode, bays) in cases.items():
+            with self.subTest(target=target):
+                path = DEFAULT_LINE_CONFIG.parent / f"coastal_harbor_line_{suffix}.json"
+                cfg = json.loads(path.read_text(encoding="utf-8"))
+                spec = cfg["line_spec"]
+                gt = cfg["evaluation_gt"]
+                self.assertEqual(cfg["target_id"], target)
+                self.assertEqual(spec["surface_mode"], mode)
+                self.assertEqual(gt.get("damaged_roof_bays", 0), bays)
+                self.assertAlmostEqual(np.linalg.norm(line_point_ue(spec, spec["s_max_m"]) - line_point_ue(spec, 0)), spec["s_max_m"])
+                self.assertEqual(bool(gt["damage_intervals_m"]), bool(bays))
+                frames = []
+                for s in np.linspace(0.0, spec["s_max_m"], 20):
+                    position, yaw = flight_point_ned(spec, float(s))
+                    rot = camera_rot_from_yaw_pitch(math.radians(yaw), spec["camera_pitch_deg"])
+                    x, y, z, w = Rotation.from_matrix(rot).as_quat()
+                    frames.append({"capture": {"cam_pos_ned": position, "cam_rot_wxyz": [w, x, y, z]}})
+                metrics = evaluate_line_coverage_and_damage(
+                    frames=frames, line_spec=spec, gt_damage_intervals=gt["damage_intervals_m"],
+                )
+                self.assertEqual(metrics["effective_coverage_ratio"], 1.0)
+                if mode == "residential_row":
+                    self.assertEqual(cfg["draft_status"], "pending_ue_row_verification")
+                    self.assertTrue(np.allclose(spec["building_origin_ue_m"], [-532.920, 702.491, 25.723], atol=0.001))
+
 if __name__ == "__main__":
     unittest.main()
