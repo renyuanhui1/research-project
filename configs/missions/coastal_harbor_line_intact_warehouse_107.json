@@ -1,0 +1,57 @@
+{
+  "mission_name": "coastal_harbor_line_intact_warehouse_107",
+  "scene_config": "configs/simulation/scene_coastal_harbor.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "CoastalHarbor",
+  "target_id": "Building_107",
+  "neutral_id": "HARBOR-LINE-107",
+  "draft_status": "pending_ue_geometry_verification",
+  "draft_notes": "按冻结资产边界估计巡检轴线和檐高。实际檐线及缺损跨位置待 UE 核验。",
+  "line_spec": {
+    "surface_mode": "eave",
+    "description": "Building_107 harbor_gabled_warehouse · D0",
+    "building_origin_ue_m": [
+      -327.16509,
+      -97.83562,
+      4.19438
+    ],
+    "axis_x_ue": [
+      1,
+      0,
+      0
+    ],
+    "axis_y_ue": [
+      0,
+      1,
+      0
+    ],
+    "eave_y_offset_m": 10.647,
+    "eave_z_ue_m": 6.898,
+    "s_min_m": 0.0,
+    "s_max_m": 33.343,
+    "local_x_at_s0_m": -16.6715,
+    "flight_standoff_y_m": 22.647,
+    "flight_z_ue_m": 14.898,
+    "camera_pitch_deg": -33.69,
+    "cruise_speed_mps": 2.2,
+    "sample_spacing_m": 2.3,
+    "coverage_bin_m": 0.5,
+    "max_gsd_cm_per_px": 3.0
+  },
+  "evaluation_gt": {
+    "severity": "D0",
+    "damage_intervals_m": [],
+    "interval_status": "intact_control",
+    "damage_evidence": "intact exterior"
+  }
+}

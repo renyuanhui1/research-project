@@ -24,7 +24,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import math
 import time
-from typing import Any
+from typing import Any, Sequence
+import warnings
 
 import numpy as np
 from scipy.optimize import minimize
@@ -354,6 +355,8 @@ class LocalObstacleMemory:
             pts_ned = (pts_b @ r_ned_from_body.T) + pos
             inv_v = 1.0 / self.voxel_size_m
             for p_w in pts_ned:
+                if not np.all(np.isfinite(p_w)):
+                    continue
                 key = (int(round(p_w[0] * inv_v)), int(round(p_w[1] * inv_v)), int(round(p_w[2] * inv_v)))
                 self._voxels[key] = (p_w, float(now_s))
 
@@ -398,18 +401,38 @@ class VelocityDisturbanceObserver:
         tau_plant_s: float = 0.22,
         gain_beta: float = 0.14,
         max_disturbance_mps: float = 1.25,
+        warmup_steps: int = 0,
+        warmup_gain_beta: float = 0.45,
+        gust_adapt_thresh_mps: float = 0.6,
+        residual_clip_mps: float | None = None,
     ) -> None:
         self.tau_plant_s = max(float(tau_plant_s), 0.02)
         self.gain_beta = float(np.clip(gain_beta, 0.01, 0.5))
         self.max_disturbance_mps = float(max_disturbance_mps)
+        self.warmup_steps = max(0, int(warmup_steps))
+        self.warmup_gain_beta = float(np.clip(warmup_gain_beta, self.gain_beta, 0.95))
+        self.gust_adapt_thresh_mps = float(gust_adapt_thresh_mps)
+        self.residual_clip_mps = (
+            max(1.8, self.max_disturbance_mps * 1.4)
+            if residual_clip_mps is None and self.max_disturbance_mps > 1.8
+            else 1.8 if residual_clip_mps is None else abs(float(residual_clip_mps))
+        )
+        self._adaptive = (
+            self.warmup_steps > 0 or self.max_disturbance_mps > 1.8
+            or self.gust_adapt_thresh_mps != 0.6 or residual_clip_mps is not None
+        )
         self._prev_pos_ned: np.ndarray | None = None
         self._v_pred_ned = np.zeros(3, dtype=float)
         self._d_hat_ned = np.zeros(3, dtype=float)
+        self._steps = 0
+        self._prev_innovation = np.zeros(2, dtype=float)
 
     def reset(self) -> None:
         self._prev_pos_ned = None
         self._v_pred_ned[:] = 0.0
         self._d_hat_ned[:] = 0.0
+        self._steps = 0
+        self._prev_innovation[:] = 0.0
 
     def seed(self, d_hat_ned: tuple[float, float, float] | np.ndarray) -> None:
         """Seed disturbance estimate (world NED m/s) for seamless phase handoff (e.g., hover/exit)."""
@@ -420,6 +443,8 @@ class VelocityDisturbanceObserver:
         self._d_hat_ned = vec
         self._prev_pos_ned = None
         self._v_pred_ned[:] = 0.0
+        self._steps = self.warmup_steps
+        self._prev_innovation[:] = 0.0
 
     def update(
         self,
@@ -437,10 +462,21 @@ class VelocityDisturbanceObserver:
             v_cmd_ned = yaw_rotation_z(prev_yaw_rad) @ np.asarray(prev_cmd_body[0:3], dtype=float)
             a_plant = float(dt) / (self.tau_plant_s + float(dt))
             self._v_pred_ned = (1.0 - a_plant) * self._v_pred_ned + a_plant * v_cmd_ned
-            residual = np.clip(v_meas_ned - self._v_pred_ned, -1.8, 1.8)
+            residual = np.clip(v_meas_ned - self._v_pred_ned, -self.residual_clip_mps, self.residual_clip_mps)
             # Focus DOB primarily on horizontal wind; damp vertical estimate to avoid altitude fighting
             residual[2] *= 0.25
-            self._d_hat_ned = (1.0 - self.gain_beta) * self._d_hat_ned + self.gain_beta * residual
+            beta = self.gain_beta
+            if self._adaptive:
+                if self._steps < self.warmup_steps:
+                    beta += (self.warmup_gain_beta - beta) * math.exp(
+                        -self._steps / max(1.0, self.warmup_steps / 2.0)
+                    )
+                innovation = residual[:2] - self._d_hat_ned[:2]
+                if float(innovation @ self._prev_innovation) > self.gust_adapt_thresh_mps ** 2:
+                    beta = max(beta, self.warmup_gain_beta)
+                self._prev_innovation = innovation
+                self._steps += 1
+            self._d_hat_ned = (1.0 - beta) * self._d_hat_ned + beta * residual
             nrm = float(np.linalg.norm(self._d_hat_ned))
             if nrm > self.max_disturbance_mps and nrm > 1e-6:
                 self._d_hat_ned *= self.max_disturbance_mps / nrm
@@ -495,6 +531,25 @@ def evaluate_wind_profile_ned(
 
 
 @dataclass
+class ApproachCorridor:
+    origin_ned: tuple[float, float, float]
+    axis_ned: tuple[float, float]
+    half_width_m: float = 3.0
+    min_half_width_m: float | None = None
+    no_cross_normal_ned: tuple[float, float] | None = None
+    no_cross_margin_m: float = 0.5
+    lateral_damping_gain: float = 0.45
+
+
+@dataclass
+class NeighborState:
+    pos_ned: tuple[float, float, float]
+    vel_ned: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    safe_radius_m: float | None = None
+    drone_id: str = ""
+
+
+@dataclass
 class CBFQPConfig:
     """Configuration for the unified Visibility- and Safety-Aware CBF-QP filter."""
 
@@ -535,6 +590,20 @@ class CBFQPConfig:
     weights_u: tuple[float, float, float, float] = (1.0, 1.2, 1.0, 2.0)
     slack_penalty_fov: float = 250.0
     slack_penalty_obs: float = 1200.0
+    dob_max_disturbance_mps: float = 1.25
+    dob_warmup_steps: int = 0
+    dob_warmup_gain_beta: float = 0.45
+    enable_corridor_cbf: bool = True
+    alpha_corridor: float = 1.5
+    alpha_no_cross: float = 1.8
+    enable_tangential_escape: bool = False
+    tangential_escape_gain: float = 0.85
+    max_qp_obs_constraints: int = 12
+    enable_inter_agent_cbf: bool = True
+    inter_agent_safe_radius_m: float = 3.5
+    alpha_inter_agent: float = 1.4
+    inter_agent_reciprocity: float = 0.5
+    inter_agent_symmetry_break_mps: float = 0.35
 
 
 @dataclass
@@ -554,6 +623,21 @@ class CBFQPResult:
     solve_time_ms: float
     solver_method: str
     feasible: bool
+    min_inter_agent_dist_m: float | None = None
+    n_inter_agent_constraints: int = 0
+    tangential_escape_active: bool = False
+    corridor_offset_m: float | None = None
+
+
+def _minimize_slsqp(objective, initial, *, jac, bounds, constraints, options):
+    # SciPy clips line-search trials just outside the supplied box before evaluating them.
+    # The returned candidate is still checked against the bounds and CBF constraints.
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore", message="Values in x were outside bounds during a minimize step, clipping to bounds",
+            category=RuntimeWarning, module=r"scipy\.optimize\._(?:optimize|slsqp_py)",
+        )
+        return minimize(objective, initial, jac=jac, method="SLSQP", bounds=bounds, constraints=constraints, options=options)
 
 
 def solve_diagonal_qp(
@@ -566,6 +650,7 @@ def solve_diagonal_qp(
     *,
     max_iter: int = 250,
     tol: float = 1e-6,
+    prefer_slsqp: bool = False,
 ) -> tuple[np.ndarray, str, bool]:
     """Solve strictly convex diagonal-H QP:
 
@@ -582,6 +667,23 @@ def solve_diagonal_qp(
     # Fast-path: check if box-clipped nominal command already satisfies all linear inequalities
     if a_ineq.shape[0] == 0 or bool(np.all(a_ineq @ z0 <= b_ineq + 1e-7)):
         return z0, "fast_path", True
+
+    if prefer_slsqp:
+        # Small primal system. Scale the slack variables to the same objective units as velocity.
+        scale = 1.0 / np.sqrt(h_diag)
+        initial = (z0 - z_nom) / scale
+        a_scaled = a_ineq * scale
+        b_scaled = b_ineq - a_ineq @ z_nom
+        bounds = list(zip((z_lb - z_nom) / scale, (z_ub - z_nom) / scale))
+        result = _minimize_slsqp(
+            lambda y: 0.5 * float(y @ y), initial, jac=lambda y: y,
+            bounds=bounds,
+            constraints={"type": "ineq", "fun": lambda y: b_scaled - a_scaled @ y, "jac": lambda y: -a_scaled},
+            options={"ftol": 1e-8, "maxiter": 40},
+        )
+        candidate = np.clip(z_nom + scale * result.x, z_lb, z_ub)
+        if result.success and np.all(a_ineq @ candidate <= b_ineq + 1e-6):
+            return candidate, "slsqp_scaled", True
 
     # Fold finite box constraints into unified A_all @ z <= b_all
     eye = np.eye(n, dtype=float)
@@ -653,12 +755,26 @@ def solve_diagonal_qp(
         for i in range(n)
     ]
     cons = [{"type": "ineq", "fun": lambda z, A=a_ineq, b=b_ineq: b - A @ z, "jac": lambda z, A=a_ineq: -A}]
-    res = minimize(_obj, z0, jac=_jac, method="SLSQP", bounds=bounds, constraints=cons, options={"ftol": 1e-7, "maxiter": 80})
+    res = _minimize_slsqp(_obj, z0, jac=_jac, bounds=bounds, constraints=cons, options={"ftol": 1e-7, "maxiter": 80})
     if res.success and np.all(np.isfinite(res.x)):
         return np.clip(res.x, z_lb, z_ub), "slsqp_fallback", True
 
     # Final safe fallback: return best feasible clipped point
     return np.clip(z_fista, z_lb, z_ub), "dual_fista_relaxed", False
+
+
+def _select_obstacles(normals: np.ndarray, limits: np.ndarray, capacity: int) -> list[int]:
+    """Keep the tightest obstacle in each angular sector before filling remaining slots."""
+    ranked = np.argsort(limits, kind="stable").tolist()
+    if len(ranked) <= capacity:
+        return list(range(len(ranked)))
+    azimuth = np.floor((np.arctan2(normals[:, 1], normals[:, 0]) + math.pi) / (math.pi / 4.0))
+    elevation = np.sign(normals[:, 2]) * (np.abs(normals[:, 2]) > 0.45)
+    first = {}
+    for i in ranked:
+        first.setdefault((int(azimuth[i]) % 8, int(elevation[i])), i)
+    selected = list(first.values())[:capacity]
+    return (selected + [i for i in ranked if i not in selected])[:capacity]
 
 
 class CBFQPVisualServoFilter:
@@ -667,13 +783,44 @@ class CBFQPVisualServoFilter:
     def __init__(self, config: CBFQPConfig | None = None) -> None:
         self.cfg = config or CBFQPConfig()
         self.memory = LocalObstacleMemory(ttl_s=6.0, voxel_size_m=0.35, max_keep_dist_m=14.0, max_points=24)
-        self.dob = VelocityDisturbanceObserver()
+        self.dob = VelocityDisturbanceObserver(
+            max_disturbance_mps=self.cfg.dob_max_disturbance_mps,
+            warmup_steps=self.cfg.dob_warmup_steps,
+            warmup_gain_beta=self.cfg.dob_warmup_gain_beta,
+        )
         self._prev_yaw_rad: float = 0.0
+        self._escape_side = 0
+        self._prev_pos_ned: np.ndarray | None = None
 
     def reset(self) -> None:
         self.memory.clear()
         self.dob.reset()
         self._prev_yaw_rad = 0.0
+        self._escape_side = 0
+        self._prev_pos_ned = None
+
+    def _escape_velocity(self, nominal: np.ndarray, normals: np.ndarray, gaps: np.ndarray) -> np.ndarray:
+        speed = float(np.linalg.norm(nominal))
+        if speed <= 0.2:
+            return np.zeros(2)
+        forward = normals[:, :2] @ (nominal / speed) > 0.55
+        blocking = np.flatnonzero(forward & (gaps < 1.2))
+        if not blocking.size:
+            if not np.any(forward & (gaps <= 1.5)):
+                self._escape_side = 0
+            return np.zeros(2)
+        nx, ny = normals[blocking[np.argmin(gaps[blocking])], :2]
+        tangent = np.array([-ny, nx]) / math.hypot(nx, ny)
+        alignment = normals[:, :2] @ tangent
+        # A nearby obstacle in the proposed travel direction reduces available lateral room.
+        room = np.maximum(gaps, 0.0)
+        left = np.min(room[alignment < -0.35], initial=4.0)
+        right = np.min(room[alignment > 0.35], initial=4.0)
+        if abs(right - left) > (0.45 if self._escape_side else 0.2):
+            self._escape_side = 1 if right > left else -1
+        elif not self._escape_side:
+            self._escape_side = 1
+        return self.cfg.tangential_escape_gain * self._escape_side * tangent
 
     def filter_command(
         self,
@@ -696,6 +843,8 @@ class CBFQPVisualServoFilter:
         alt_m: float | None = None,
         # Optional dynamic speed cap (e.g., close-range speed latch)
         speed_cap_mps: float | None = None,
+        approach_corridor: ApproachCorridor | None = None,
+        neighbor_states: Sequence[NeighborState | dict[str, Any]] | None = None,
     ) -> CBFQPResult:
         """Filter nominal body velocity u_nom = [vf, vr, vd, yaw_rate] through the CBF-QP."""
         t_start = time.perf_counter()
@@ -734,6 +883,107 @@ class CBFQPVisualServoFilter:
             elif obstacles_body is not None and len(obstacles_body) > 0:
                 obs_pts = np.asarray(obstacles_body, dtype=float).reshape(-1, 3)
 
+        if cfg.cylindrical_obs:
+            obs_pts = obs_pts[np.abs(obs_pts[:, 2]) <= cfg.cylindrical_z_band_m].copy()
+            obs_pts[:, 2] = 0.0
+            obs_distances = np.array([math.hypot(float(p[0]), float(p[1])) for p in obs_pts])
+        else:
+            obs_distances = np.array([float(np.linalg.norm(p)) for p in obs_pts])
+        usable = np.isfinite(obs_distances) & (obs_distances >= 1e-4)
+        obs_distances = obs_distances[usable]
+        obs_normals = obs_pts[usable] / obs_distances[:, None]
+        obs_gaps = obs_distances - cfg.obs_safe_radius_m
+        escape_active = False
+        if cfg.enable_tangential_escape:
+            escape = self._escape_velocity(u_nom_arr[:2], obs_normals, obs_gaps)
+            escape_active = bool(np.any(escape))
+            u_nom_comp[:2] += escape
+
+        a_rows: list[np.ndarray] = []
+        b_vals: list[float] = []
+        corridor_offset = None
+        no_cross_h = None
+        min_neighbor_dist = None
+        n_neighbors = 0
+        measured_ground_ned = None
+        if drone_pos_ned is not None:
+            pos = np.asarray(drone_pos_ned, dtype=float)
+            to_body = yaw_rotation_z(float(drone_yaw_rad or 0.0)).T
+            if self._prev_pos_ned is not None and dt > 0.0:
+                measured_ground_ned = (pos - self._prev_pos_ned) / dt
+            if cfg.enable_corridor_cbf and approach_corridor is not None:
+                corridor = approach_corridor
+                axis = np.asarray(corridor.axis_ned, dtype=float)
+                axis_norm = float(np.linalg.norm(axis))
+                if axis_norm <= 0.0:
+                    raise ValueError("Approach corridor axis must be nonzero")
+                offset = pos[:2] - corridor.origin_ned[:2]
+                lateral_ned = np.array([-axis[1], axis[0]]) / axis_norm
+                lateral_body = to_body[:2, :2] @ lateral_ned
+                corridor_offset = float(offset @ lateral_ned)
+                width = corridor.half_width_m
+                if corridor.min_half_width_m is not None:
+                    width = float(np.clip(abs(offset @ axis) / axis_norm, corridor.min_half_width_m, width))
+                drift = float(lateral_body @ d_hat_body[:2])
+                for sign in (1, -1):
+                    a_rows.append(np.array([*(sign * lateral_body), 0.0, 0.0, -1.0, 0.0]))
+                    b_vals.append(cfg.alpha_corridor * (width - sign * corridor_offset) - sign * drift)
+                if abs(corridor_offset) > 0.25 * width:
+                    u_nom_comp[:2] -= corridor.lateral_damping_gain * corridor_offset * lateral_body
+                if corridor.no_cross_normal_ned is not None:
+                    normal = np.asarray(corridor.no_cross_normal_ned, dtype=float)
+                    normal_norm = float(np.linalg.norm(normal))
+                    if normal_norm <= 0.0:
+                        raise ValueError("No-cross normal must be nonzero")
+                    normal = normal / normal_norm
+                    normal_body = to_body[:2, :2] @ normal
+                    no_cross_h = float(offset @ normal) - corridor.no_cross_margin_m
+                    buffered_h = no_cross_h
+                    if measured_ground_ned is not None:
+                        toward_line = max(0.0, -float(normal @ measured_ground_ned[:2]))
+                        buffered_h -= self.dob.tau_plant_s * toward_line
+                    a_rows.append(np.array([*-normal_body, 0.0, 0.0, 0.0, -1.0]))
+                    b_vals.append(cfg.alpha_no_cross * buffered_h + float(normal_body @ d_hat_body[:2]))
+
+            if cfg.enable_inter_agent_cbf and neighbor_states is not None:
+                own_nom = to_body.T @ u_nom_arr[:3]
+                own_ref = own_nom if measured_ground_ned is None else measured_ground_ned
+                rho = float(np.clip(cfg.inter_agent_reciprocity, 0.0, 1.0))
+                for state in neighbor_states:
+                    neighbor = NeighborState(**state) if isinstance(state, dict) else state
+                    delta = pos - neighbor.pos_ned
+                    distance = float(np.linalg.norm(delta))
+                    min_neighbor_dist = distance if min_neighbor_dist is None else min(min_neighbor_dist, distance)
+                    radius = max(cfg.inter_agent_safe_radius_m, neighbor.safe_radius_m or 0.0)
+                    if distance >= max(4.0 * radius, 18.0):
+                        continue
+                    other = np.asarray(neighbor.vel_ned, dtype=float)
+                    delta_v = own_ref - other
+                    if distance > 1e-6:
+                        normal = delta / distance
+                    else:
+                        relative_speed = float(np.linalg.norm(delta_v))
+                        normal = delta_v / relative_speed if relative_speed > 1e-6 else np.array([1.0, 0.0, 0.0])
+                    n_body = to_body @ normal
+                    gap = distance - radius
+                    closing = max(0.0, -float(normal @ delta_v))
+                    buffered_gap = gap - max(0.0, dt) * closing
+                    reciprocal = rho * cfg.alpha_inter_agent * buffered_gap - float(normal @ (rho * other + (1.0 - rho) * own_ref))
+                    unilateral = cfg.alpha_inter_agent * buffered_gap - float(normal @ other)
+                    a_rows.append(np.array([*-n_body, 0.0, 0.0, -1.0]))
+                    b_vals.append(min(reciprocal, unilateral) + float(n_body @ d_hat_body))
+                    n_neighbors += 1
+
+                    closing_nom = -float(normal @ (own_nom - other))
+                    right = np.array([-normal[1], normal[0], 0.0])
+                    if float(normal @ own_nom) < -0.1 and closing_nom > 0.2:
+                        relative = own_nom - other
+                        lateral_ratio = abs(float(right @ relative)) / max(float(np.linalg.norm(relative)), 1e-6)
+                        proximity = float(np.clip(1.0 - gap / (2.0 * radius), 0.0, 1.0))
+                        bias = proximity * max(0.0, 1.0 - lateral_ratio / 0.55)
+                        u_nom_comp[:3] += (cfg.inter_agent_symmetry_break_mps * bias) * (to_body @ right)
+            self._prev_pos_ned = pos.copy()
+
         # Optimization vector z = [vf, vr, vd, yaw_rate, slack_fov, slack_obs]
         z_nom = np.array([u_nom_comp[0], u_nom_comp[1], u_nom_comp[2], u_nom_comp[3], 0.0, 0.0], dtype=float)
         h_diag = np.array(
@@ -752,11 +1002,13 @@ class CBFQPVisualServoFilter:
         u_lb = np.asarray(cfg.v_min, dtype=float).copy()
         u_ub = np.asarray(cfg.v_max, dtype=float).copy()
         if cfg.enable_dob and float(np.linalg.norm(d_hat_body[0:2])) > 0.05:
-            wind_pad = min(float(np.linalg.norm(d_hat_body[0:2])), 1.0)
+            pad_limit = cfg.dob_max_disturbance_mps if cfg.dob_max_disturbance_mps > 1.25 else 1.0
+            wind_pad = min(float(np.linalg.norm(d_hat_body[0:2])), pad_limit)
             u_lb[0:2] -= wind_pad
             u_ub[0:2] += wind_pad
         if speed_cap_mps is not None and speed_cap_mps > 0.0:
-            cap = float(speed_cap_mps) + (min(float(np.linalg.norm(d_hat_body[0:2])), 0.8) if cfg.enable_dob else 0.0)
+            pad_limit = cfg.dob_max_disturbance_mps if cfg.dob_max_disturbance_mps > 1.25 else 0.8
+            cap = float(speed_cap_mps) + (min(float(np.linalg.norm(d_hat_body[0:2])), pad_limit) if cfg.enable_dob else 0.0)
             u_lb[0:3] = np.maximum(u_lb[0:3], -cap)
             u_ub[0:3] = np.minimum(u_ub[0:3], cap)
         if prev_u is not None and dt > 0.0:
@@ -774,9 +1026,6 @@ class CBFQPVisualServoFilter:
 
         z_lb = np.array([u_lb[0], u_lb[1], u_lb[2], u_lb[3], 0.0, 0.0], dtype=float)
         z_ub = np.array([u_ub[0], u_ub[1], u_ub[2], u_ub[3], 10.0, 10.0], dtype=float)
-
-        a_rows: list[np.ndarray] = []
-        b_vals: list[float] = []
 
         # 1. FOV-CBF constraints via exact camera interaction matrix
         min_h_fov: float | None = None
@@ -813,30 +1062,30 @@ class CBFQPVisualServoFilter:
             b_vals.append(cfg.alpha_fov * h_ym + float(fov_drift[1]))
 
         # 2. RGB-D Obstacle CBF constraints: n_i^T (v_b + d_hat_b) - slack_obs <= alpha_obs * (d_i - r_safe)
+        upgraded = (
+            cfg.enable_tangential_escape or corridor_offset is not None or n_neighbors > 0
+            or cfg.dob_max_disturbance_mps != 1.25 or cfg.dob_warmup_steps > 0
+            or cfg.max_qp_obs_constraints != 12
+        )
         min_h_obs: float | None = None
         min_obs_dist: float | None = None
         n_obs_cons = 0
-        if cfg.enable_depth_cbf and len(obs_pts) > 0:
-            for p in obs_pts:
-                if cfg.cylindrical_obs:
-                    # For nadir roof-breach descent: rim points near the UAV's vertical band constrain XY motion
-                    if abs(float(p[2])) > cfg.cylindrical_z_band_m:
-                        continue
-                    d_xy = math.hypot(float(p[0]), float(p[1]))
-                    if d_xy < 1e-4:
-                        continue
-                    n_vec = np.array([float(p[0]) / d_xy, float(p[1]) / d_xy, 0.0], dtype=float)
-                    dist_i = d_xy
-                else:
-                    dist_i = float(np.linalg.norm(p))
-                    if dist_i < 1e-4:
-                        continue
-                    n_vec = p / dist_i
-                h_i = dist_i - cfg.obs_safe_radius_m
-                min_obs_dist = dist_i if min_obs_dist is None else min(min_obs_dist, dist_i)
-                min_h_obs = h_i if min_h_obs is None else min(min_h_obs, h_i)
-                a_rows.append(np.array([n_vec[0], n_vec[1], n_vec[2], 0.0, 0.0, -1.0], dtype=float))
-                b_vals.append(cfg.alpha_obs * h_i - float(np.dot(n_vec, d_hat_body)))
+        if obs_distances.size:
+            min_obs_dist = float(obs_distances.min())
+            min_h_obs = min_obs_dist - cfg.obs_safe_radius_m
+            effective_gaps = obs_gaps
+            if cfg.enable_tangential_escape and measured_ground_ned is not None:
+                approaching = np.maximum(0.0, obs_normals @ (to_body @ measured_ground_ned))
+                effective_gaps = obs_gaps - min(dt, 0.2) * approaching
+            limits = [cfg.alpha_obs * gap - float(np.dot(normal, d_hat_body))
+                      for gap, normal in zip(effective_gaps, obs_normals)]
+            chosen = list(range(len(limits)))
+            if upgraded:
+                risk = limits - obs_normals @ u_nom_comp[:3]
+                chosen = _select_obstacles(obs_normals, risk, max(0, cfg.max_qp_obs_constraints))
+            for i in chosen:
+                a_rows.append(np.array([*obs_normals[i], 0.0, 0.0, -1.0]))
+                b_vals.append(float(limits[i]))
                 n_obs_cons += 1
 
         # 3. Altitude safety envelope CBF: (vd + d_hat_z) <= alpha_alt * (alt - min_alt)
@@ -854,18 +1103,26 @@ class CBFQPVisualServoFilter:
             a_ineq = np.zeros((0, 6), dtype=float)
             b_ineq = np.zeros((0,), dtype=float)
 
-        z_star, method, feasible = solve_diagonal_qp(h_diag, z_nom, a_ineq, b_ineq, z_lb, z_ub)
+        if upgraded:
+            z_ub[4:] = np.inf
+        z_star, method, feasible = solve_diagonal_qp(
+            h_diag, z_nom, a_ineq, b_ineq, z_lb, z_ub, prefer_slsqp=upgraded,
+        )
         u_safe = z_star[0:4].copy()
 
         # Respect spherical close-range speed cap on *ground velocity* (u_safe + d_hat_body)
         # so wind counter-thrust is preserved while actual ground speed stays <= speed_cap_mps.
-        in_red_zone = (min_h_obs is not None and min_h_obs < 0.0) or (min_h_fov is not None and min_h_fov < 0.0)
+        in_red_zone = any(gap is not None and gap < 0.0 for gap in (min_h_obs, min_h_fov, no_cross_h))
         if speed_cap_mps is not None and speed_cap_mps > 0.0 and not in_red_zone:
             v_ground = u_safe[0:3] + d_hat_body
             spd = float(np.linalg.norm(v_ground))
             if spd > float(speed_cap_mps) and spd > 1e-6:
                 v_ground *= float(speed_cap_mps) / spd
-                u_safe[0:3] = np.clip(v_ground - d_hat_body, u_lb[0:3], u_ub[0:3])
+                limited = np.clip(v_ground - d_hat_body, u_lb[0:3], u_ub[0:3])
+                candidate = z_star.copy()
+                candidate[:3] = limited
+                if not upgraded or np.all(a_ineq @ candidate <= b_ineq + 1e-6):
+                    u_safe[:3] = limited
 
         n_active = 0
         if a_ineq.shape[0] > 0:
@@ -887,4 +1144,8 @@ class CBFQPVisualServoFilter:
             solve_time_ms=round(solve_ms, 3),
             solver_method=method,
             feasible=feasible,
+            min_inter_agent_dist_m=min_neighbor_dist,
+            n_inter_agent_constraints=n_neighbors,
+            tangential_escape_active=escape_active,
+            corridor_offset_m=corridor_offset,
         )

@@ -40,6 +40,7 @@ from common.paths import CONFIGS, RUNS, SIMULATION_DIR, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode_image
 from coordination.visual_servo import NativeWindDriver, SharedDinoMatcher, hold_dob_hover, run_dino_visual_servo
+from control.capture_quality import evaluate_capture_quality
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
 from harbor.recorder import HarborVideoRecorder
 
@@ -152,6 +153,36 @@ FINAL_ASSESS_SYSTEM_PROMPT = (
     "     * uncertain（待定）+ still_uncertain：未拍清或被遮挡（damaged_parts=[]）。\n"
     "5. 严格按指定 JSON Schema 字段顺序输出简体中文。"
 )
+
+AIRPORT_VIEWPOINT_SYSTEM_PROMPT = (
+    "你是机场灾后无人机巡检的视角规划员。请用整图与中心放大图辨认飞机机翼、垂尾、起落架，"
+    "或机库屋顶和大门、塔台柱体。从可辨认的地标说明观察侧，判断指定部位清晰、过远或被遮挡。"
+    "可见时选 direct_approach，对侧遮挡选 reposition_opposite，侧向遮挡选相应的 90 度换位。"
+    "只依据可见证据，按 JSON Schema 输出简体中文。"
+)
+
+AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT = (
+    "你是机场灾后无人机视觉定损员。按先描述证据、后列部位、最后定级的顺序复核指定部位。"
+    "检查飞机机翼、垂尾、起落架的结构连续性，机库屋顶和大门是否掀落变形，以及塔台柱体是否剥落。"
+    "如果没有清晰近景，part_clearly_visible 为 false，verdict 为 still_uncertain，damage_severity 为 uncertain，"
+    "damaged_parts 为空。只依据眼前可见的损伤证据，按 JSON Schema 输出简体中文。"
+)
+
+
+def infer_scene_name(cfg: dict[str, Any]) -> str:
+    if cfg.get("scene_name"):
+        return str(cfg["scene_name"])
+    for key in ("scene_config", "mission_name"):
+        name = str(cfg.get(key, "")).lower()
+        if "airport" in name:
+            return "Airport"
+        if "harbor" in name:
+            return "CoastalHarbor"
+    return "CoastalHarbor"
+
+
+def _scene_label(scene_name: str) -> str:
+    return {"airport": "机场", "coastalharbor": "海港"}.get(scene_name.lower(), scene_name)
 
 
 def _make_center_crop(image_path: Path) -> Path:
@@ -286,8 +317,10 @@ class HarborPartVLM:
         ssh_key: str | None = DEFAULT_SSH_KEY,
         think: bool = False,
         temperature: float = 0.1,
+        scene_name: str = "CoastalHarbor",
     ) -> None:
         self.backend = backend
+        self.scene_name = scene_name
         self.model_name = "none" if backend == "none" else ("mock" if backend == "mock" else model_name)
         self._client: OllamaVLMClient | None = None
         if backend == "ollama":
@@ -345,7 +378,7 @@ class HarborPartVLM:
             image_path=_make_center_crop(image.image_path),
         )
         parsed, raw_http, latency_ms = self._client._call_chat(
-            VIEWPOINT_SYSTEM_PROMPT,
+            AIRPORT_VIEWPOINT_SYSTEM_PROMPT if self.scene_name.lower() == "airport" else VIEWPOINT_SYSTEM_PROMPT,
             user_prompt + "\n（已附上整图与画幅中心自动放大图两张图，请重点看中心放大图分辨地标。）",
             [image, crop_img],
             VIEWPOINT_PLAN_SCHEMA,
@@ -421,7 +454,8 @@ class HarborPartVLM:
         send_imgs = [*images, crop_img]
         user_prompt += f"\n- 图{len(send_imgs)}：图像编号={crop_img.image_id}，阶段={crop_img.view_type}"
         parsed, raw_http, latency_ms = self._client._call_chat(
-            FINAL_ASSESS_SYSTEM_PROMPT, user_prompt, send_imgs, FINAL_ASSESS_SCHEMA
+            AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT if self.scene_name.lower() == "airport" else FINAL_ASSESS_SYSTEM_PROMPT,
+            user_prompt, send_imgs, FINAL_ASSESS_SCHEMA,
         )
         clearly_visible = bool(parsed.get("part_clearly_visible", False))
         verdict = str(parsed.get("verdict", "still_uncertain")).strip()
@@ -676,7 +710,7 @@ def score_verdict_correct(verdict: str, damage_gt: str) -> bool:
 # ProjectAirSim execution helpers
 # ---------------------------------------------------------------------------
 
-def _load_harbor_runtime_scene(scene_path: Path, enable_depth_stream: bool = True) -> dict[str, Any]:
+def _load_runtime_scene(scene_path: Path, enable_depth_stream: bool = True) -> dict[str, Any]:
     scene = commentjson.loads(scene_path.read_text(encoding="utf-8"))
     for actor in scene.get("actors", []):
         rc = actor.get("robot-config")
@@ -684,15 +718,18 @@ def _load_harbor_runtime_scene(scene_path: Path, enable_depth_stream: bool = Tru
             rc_path = scene_path.parent / rc
             if not rc_path.is_file():
                 rc_path = SIMULATION_DIR / rc
-            rc_dict = commentjson.loads(rc_path.read_text(encoding="utf-8"))
-            if enable_depth_stream:
-                for sensor in rc_dict.get("sensors", []):
-                    if sensor.get("id") == "FrontCamera":
-                        for cap in sensor.get("capture-settings", []):
-                            if cap.get("image-type") == 2:
-                                cap["streaming-enabled"] = True
-            actor["robot-config"] = rc_dict
+            rc = commentjson.loads(rc_path.read_text(encoding="utf-8"))
+            actor["robot-config"] = rc
+        if isinstance(rc, dict) and enable_depth_stream:
+            for sensor in rc.get("sensors", []):
+                if sensor.get("id") == "FrontCamera":
+                    for cap in sensor.get("capture-settings", []):
+                        if cap.get("image-type") == 2:
+                            cap["streaming-enabled"] = True
     return scene
+
+
+_load_harbor_runtime_scene = _load_runtime_scene
 
 
 def _pitch_to_quat(pitch_deg: float) -> dict[str, float]:
@@ -843,6 +880,7 @@ def _capture_rgbd(
             "drone_pos_ned": [round(float(dpos["x"]), 3), round(float(dpos["y"]), 3), round(float(dpos["z"]), 3)],
             "drone_yaw_rad": drone_yaw,
             "depth_arr": depth,
+            "capture_quality": evaluate_capture_quality(depth).to_dict(),
             "encoding": info.get("encoding"),
         }
     raise RuntimeError(f"Failed to capture RGB-D within {timeout_s}s: {last_err}")
@@ -850,6 +888,18 @@ def _capture_rgbd(
 
 def _strip_runtime_arrays(cap: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in cap.items() if k not in ("depth_arr", "cam_rot_matrix")}
+
+
+def _part_capture_record(cap: dict[str, Any], geometry: dict[str, Any]) -> dict[str, Any]:
+    record = _strip_runtime_arrays(cap)
+    h, w = cap["rgb_shape"][:2]
+    pixel = geometry["part_pixel_uv"]
+    part_uv = (pixel[0] / w, pixel[1] / h) if pixel is not None else (-1.0, -1.0)
+    record["capture_quality"] = evaluate_capture_quality(
+        cap["depth_arr"], part_uv_norm=part_uv,
+        target_span_px=geometry["part_span_px"], view_angle_deg=geometry["view_angle_deg"],
+    ).to_dict()
+    return record
 
 
 async def _fly_orbit_waypoints(
@@ -974,7 +1024,7 @@ def render_report_md(
     trials: list[dict[str, Any]],
 ) -> str:
     lines = [
-        "# 海港任务 1：指定部位二次抵近观测三条件对照报告",
+        f"# {_scene_label(infer_scene_name(meta))}任务 1：指定部位二次抵近观测三条件对照报告",
         "",
         f"- 生成时间：{meta['finished_at']}",
         f"- 仿真地址：`{meta['address']}` · VLM 模型：`{meta['vlm_model']}`（think={meta['think']}）",
@@ -1051,7 +1101,7 @@ async def run_verify_starts(
     out_dir.mkdir(parents=True, exist_ok=True)
     configure_client_log(out_dir)
     scene_path = project_path(cfg["scene_config"])
-    runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=False)
+    runtime_scene = _load_runtime_scene(scene_path, enable_depth_stream=False)
     (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
     client = ProjectAirSimClient(address)
@@ -1098,7 +1148,7 @@ async def run_verify_starts(
                     "view_regime": vname,
                     "damage_gt": tgt["evaluation_gt"]["damage_gt"],
                     "staged": staged,
-                    "capture": _strip_runtime_arrays(cap),
+                    "capture": _part_capture_record(cap, geom),
                     "geometry": geom,
                 }
                 results.append(row)
@@ -1140,7 +1190,9 @@ async def run_benchmark(
     out_dir.mkdir(parents=True, exist_ok=True)
     configure_client_log(out_dir)
     scene_path = project_path(cfg["scene_config"])
-    runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=True)
+    scene_name = infer_scene_name(cfg)
+    vlm.scene_name = scene_name
+    runtime_scene = _load_runtime_scene(scene_path, enable_depth_stream=True)
     (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
     conditions = [c for c in ("far_only", "preset_recheck", "active_viewpoint") if not selected_conditions or c in selected_conditions]
@@ -1231,7 +1283,7 @@ async def run_benchmark(
                     ep_dir = out_dir / "captures" / tid / vname / cond
                     ep_dir.mkdir(parents=True, exist_ok=True)
                     ep_captures: list[dict[str, Any]] = [
-                        {"role": "round1_far", "capture": _strip_runtime_arrays(r1_cap), "geometry": r1_geom}
+                        {"role": "round1_far", "capture": _part_capture_record(r1_cap, r1_geom), "geometry": r1_geom}
                     ]
                     vlm_imgs: list[VLMImage] = [r1_img]
                     flight_time_s = 0.0
@@ -1256,7 +1308,7 @@ async def run_benchmark(
                         if record_video:
                             rec = HarborVideoRecorder(
                                 ep_dir / "flight.mp4",
-                                title=f"任务1｜{tid} ({vname}) 预设直飞",
+                                title=f"{_scene_label(scene_name)}任务1｜{tid} ({vname}) 预设直飞",
                             )
                             rec.set_badge("B:预设直飞")
                             rec.set_status(tgt["neutral_id"], "准备视觉抵近")
@@ -1313,7 +1365,7 @@ async def run_benchmark(
                             fov_deg=float(cfg["camera_fov_deg"]),
                         )
                         ep_captures.append(
-                            {"role": "round2_close", "capture": _strip_runtime_arrays(close_cap), "geometry": close_geom}
+                            {"role": "round2_close", "capture": _part_capture_record(close_cap, close_geom), "geometry": close_geom}
                         )
                         vlm_imgs.append(
                             VLMImage(
@@ -1341,7 +1393,7 @@ async def run_benchmark(
                         if record_video:
                             rec = HarborVideoRecorder(
                                 ep_dir / "flight.mp4",
-                                title=f"任务1｜{tid} ({vname}) 主动换位({planner_mode})",
+                                title=f"{_scene_label(scene_name)}任务1｜{tid} ({vname}) 主动换位({planner_mode})",
                             )
                             rec.set_badge(f"C:主动视角({planner_mode})")
                             rec.set_status(tgt["neutral_id"], "分析首轮远景视角")
@@ -1466,7 +1518,7 @@ async def run_benchmark(
                                     fov_deg=float(cfg["camera_fov_deg"]),
                                 )
                                 ep_captures.append(
-                                    {"role": "round2_relay", "capture": _strip_runtime_arrays(relay_cap), "geometry": relay_geom}
+                                    {"role": "round2_relay", "capture": _part_capture_record(relay_cap, relay_geom), "geometry": relay_geom}
                                 )
                                 if tmpl_planner is not None and ref_path is not None and ref_roi is not None:
                                     relay_check = tmpl_planner.plan_viewpoint(
@@ -1538,7 +1590,7 @@ async def run_benchmark(
                                     fov_deg=float(cfg["camera_fov_deg"]),
                                 )
                                 ep_captures.append(
-                                    {"role": "round2_close", "capture": _strip_runtime_arrays(close_cap), "geometry": close_geom}
+                                    {"role": "round2_close", "capture": _part_capture_record(close_cap, close_geom), "geometry": close_geom}
                                 )
                                 vlm_imgs.append(
                                     VLMImage(
@@ -1632,6 +1684,7 @@ async def run_benchmark(
         )
     summary = summarize_trials(trials, target_stop_dist_m=stop_dist_m)
     meta = {
+        "scene_name": scene_name,
         "finished_at": datetime.now().isoformat(),
         "address": address,
         "controller": controller,
@@ -1656,7 +1709,7 @@ async def run_benchmark(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Coastal Harbor Task 1: Targeted Part Re-Inspection benchmark")
+    p = argparse.ArgumentParser(description="Task 1: Targeted Part Re-Inspection benchmark")
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     p.add_argument("--address", default="172.21.192.1")
     p.add_argument("--mode", choices=("verify-starts", "run"), required=True)
@@ -1720,6 +1773,7 @@ def main(argv: list[str] | None = None) -> None:
             ssh_host=args.ssh_host.strip() if args.ssh_host else None,
             ssh_key=args.ssh_key.strip() if args.ssh_key else None,
             think=args.think,
+            scene_name=infer_scene_name(cfg),
         )
         cbf_overrides = {
             "enable_fov_cbf": bool(args.cbf_fov),

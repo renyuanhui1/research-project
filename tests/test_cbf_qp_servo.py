@@ -576,5 +576,115 @@ class TestCBFQPServo(unittest.TestCase):
         self.assertLess(float(eres["max_horiz_err_m"]), 0.35)
 
 
+class UpgradedCBFQPTests(unittest.TestCase):
+    def test_strong_crosswind_corridor_and_no_cross_converge(self) -> None:
+        from control.offline_stress_bench import simulate_crosswind
+
+        baseline = simulate_crosswind(upgraded=False)
+        upgraded = simulate_crosswind(upgraded=True)
+        self.assertGreaterEqual(upgraded["min_altitude_m"], upgraded["minimum_altitude_limit_m"])
+        self.assertGreaterEqual(upgraded["min_no_cross_margin_m"], 0.0)
+        self.assertLess(baseline["min_no_cross_margin_m"], 0.0)
+        self.assertLess(upgraded["startup_max_lateral_offset_m"], baseline["startup_max_lateral_offset_m"])
+        self.assertLess(upgraded["max_lateral_offset_m"], 2.0)
+        self.assertLess(upgraded["settled_max_lateral_offset_m"], 0.25)
+        self.assertLess(upgraded["final_target_error_m"], 0.25)
+        self.assertEqual(upgraded["infeasible_calls"], 0)
+
+    def test_narrow_channel_escape_with_blind_zone_and_wind(self) -> None:
+        from control.offline_stress_bench import simulate_channel
+
+        baseline = simulate_channel(escape=False)
+        self.assertFalse(baseline["passed"])
+        self.assertEqual(baseline["steps"], 405)
+        upgraded = simulate_channel()
+        self.assertTrue(upgraded["passed"])
+        self.assertLess(upgraded["steps"], 405)
+        self.assertGreater(upgraded["near_pillar_blind_steps"], 0)
+        self.assertGreater(upgraded["tangential_escape_steps"], 0)
+        self.assertGreaterEqual(upgraded["min_wall_clearance_m"], upgraded["drone_collision_radius_m"])
+        self.assertGreaterEqual(upgraded["min_pillar_clearance_m"], upgraded["drone_collision_radius_m"])
+        self.assertEqual(upgraded["collision_steps"], 0)
+        self.assertEqual(upgraded["infeasible_calls"], 0)
+        self.assertLessEqual(upgraded["max_obstacle_constraints"], 12)
+        self.assertLess(upgraded["solve_ms_median"], 1.5)
+
+    def test_conflicting_wall_constraints_remain_feasible_with_forward_motion(self) -> None:
+        cbf = CBFQPVisualServoFilter(CBFQPConfig(
+            enable_fov_cbf=False, enable_tangential_escape=True, obs_safe_radius_m=1.2,
+        ))
+        result = cbf.filter_command(
+            u_nom=(1.0, 0.0, 0.0, 0.0),
+            obstacles_body=np.array([[0., -0.8, 0.], [0., 0.8, 0.]]),
+        )
+        self.assertTrue(result.feasible)
+        self.assertGreaterEqual(result.slack_obs, 0.479)
+        self.assertAlmostEqual(result.u_safe[0], 1.0, places=6)
+        self.assertAlmostEqual(result.u_safe[1], 0.0, places=6)
+
+    def test_inter_agent_crossing_and_windy_parallel_runs(self) -> None:
+        from control.offline_stress_bench import simulate_neighbors
+
+        for count in (2, 4, 6):
+            with self.subTest(n_agents=count):
+                result = simulate_neighbors(count)
+                self.assertTrue(result["reached_all"])
+                self.assertGreaterEqual(result["min_inter_agent_distance_m"], result["safe_radius_m"])
+                self.assertEqual(result["below_safe_radius_pair_steps"], 0)
+                self.assertEqual(result["infeasible_calls"], 0)
+                self.assertGreater(result["max_neighbor_constraints"], 0)
+                self.assertLess(result["solve_ms_median"], 1.5)
+
+    def test_inter_agent_inputs_optional_and_dict_supported(self) -> None:
+        from dataclasses import replace
+        from control.cbf_qp_servo import NeighborState
+
+        cfg = CBFQPConfig(enable_fov_cbf=False)
+        args = dict(
+            u_nom=(1.0, -0.2, 0.1, 0.0), prev_u=np.zeros(4),
+            obstacles_body=np.array([[2.3, 0.8, 0.0]]),
+            drone_pos_ned=np.array([0., 0., -5.]), drone_yaw_rad=0.0, now_s=0.5, alt_m=5.0,
+        )
+        baseline = CBFQPVisualServoFilter(replace(cfg, enable_inter_agent_cbf=False)).filter_command(**args)
+        no_neighbors = CBFQPVisualServoFilter(cfg).filter_command(**args)
+        empty = CBFQPVisualServoFilter(cfg).filter_command(**args, neighbor_states=[])
+        np.testing.assert_array_equal(baseline.u_safe, no_neighbors.u_safe)
+        np.testing.assert_array_equal(baseline.u_safe, empty.u_safe)
+        neighbor = {"pos_ned": (3.7, 0., -5.), "vel_ned": (-1.1, 0., 0.), "safe_radius_m": 3.6}
+        from_dict = CBFQPVisualServoFilter(cfg).filter_command(**args, neighbor_states=[neighbor])
+        from_object = CBFQPVisualServoFilter(cfg).filter_command(**args, neighbor_states=[NeighborState(**neighbor)])
+        np.testing.assert_array_equal(from_dict.u_safe, from_object.u_safe)
+        self.assertEqual(from_dict.n_inter_agent_constraints, 1)
+        self.assertEqual(from_dict.min_inter_agent_dist_m, 3.7)
+        without_pose = CBFQPVisualServoFilter(cfg).filter_command(u_nom=args["u_nom"], neighbor_states=[neighbor])
+        self.assertEqual(without_pose.n_inter_agent_constraints, 0)
+
+    def test_capture_quality_clean_depth_clip_validity_and_framing(self) -> None:
+        from control import evaluate_capture_quality
+
+        depth = np.full((40, 60), 6.0)
+        depth[0, 0] = 0.8
+        clean = evaluate_capture_quality(depth, target_bbox_norm=(0.1, 0.1, 0.9, 0.9))
+        self.assertEqual(clean.decision, "accept")
+        self.assertAlmostEqual(clean.metrics["min_depth_m"], 0.8)
+        self.assertEqual(clean.metrics["p05_depth_m"], 6.0)
+        hard = evaluate_capture_quality(np.full((40, 60), 1.1))
+        self.assertEqual(hard.decision, "reject")
+        self.assertIn("hard_clip_too_close", hard.reasons)
+        self.assertIn("hard_near_clip_pixel_ratio", hard.reasons)
+        soft = evaluate_capture_quality(min_depth_m=2.4)
+        self.assertEqual(soft.decision, "recapture_backstep")
+        self.assertGreater(soft.backstep_m, 0.0)
+        missing = evaluate_capture_quality(np.full((10, 10), np.nan))
+        self.assertEqual(missing.reasons, ["hard_low_valid_depth"])
+        self.assertEqual(evaluate_capture_quality(valid_depth_ratio=0.4).reasons, ["low_valid_depth_ratio"])
+        clipped = evaluate_capture_quality(target_bbox_norm=(-0.03, 0.15, 0.8, 0.8), part_uv_norm=(0.99, 0.5))
+        self.assertEqual(clipped.decision, "recapture_backstep")
+        self.assertEqual(clipped.reasons, ["target_border_clipped", "part_out_of_frame"])
+        self.assertEqual(evaluate_capture_quality(target_bbox_norm=(1.1, 0.2, 1.3, 0.8)).decision, "reject")
+        poor_view = evaluate_capture_quality(target_span_px=35, view_angle_deg=88)
+        self.assertEqual(poor_view.reasons, ["target_span_too_small", "extreme_view_angle"])
+        self.assertEqual(clipped.to_dict()["metrics"]["border_clearance_norm"], -0.03)
+
 if __name__ == "__main__":
     unittest.main()

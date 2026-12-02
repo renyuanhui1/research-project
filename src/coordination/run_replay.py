@@ -88,7 +88,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--dispatch-policy",
-        choices=["always_confirm", "only_flagged"],
+        choices=["always_confirm", "only_flagged", "evidence_gated"],
         default="always_confirm",
         help="Stage-2 dispatch policy: always_confirm (dispatch even if Stage 1 sees no damage) or only_flagged.",
     )
@@ -112,6 +112,7 @@ def _build_vlm(args: argparse.Namespace) -> BaseVLMClient:
         ssh_key=ssh_key,
         think=args.think,
         temperature=args.temperature,
+        request_round1_probability=args.dispatch_policy == "evidence_gated",
     )
 
 
@@ -138,6 +139,7 @@ def run_replay(args: argparse.Namespace) -> dict[str, Any]:
             "manifest": str(manifest_path),
             "stress_test": bool(args.stress_test),
             "dispatch_policy": args.dispatch_policy,
+            "evidence_config": manifest.get("evidence_config", {}),
             "vlm_backend": args.vlm,
             "vlm_model": vlm.model_name,
             "think": bool(args.think) if args.vlm == "ollama" else None,
@@ -150,6 +152,7 @@ def run_replay(args: argparse.Namespace) -> dict[str, Any]:
                 target_id=item["target_id"],
                 round1_drone_id=item["round1_drone_id"],
                 ground_truth_label=item.get("ground_truth_label"),
+                metadata=item.get("metadata"),
             )
 
         # In stress-test mode, reverse target arrival order and interleave stages
@@ -214,6 +217,7 @@ def _deliver_round1(center: SurveyCenter, item: dict[str, Any], duplicate: bool)
             image_id=u["image_id"],
             captured_at=u.get("captured_at"),
             view_type=u.get("view_type", "nadir"),
+            metadata=u.get("metadata"),
         )
         if duplicate:
             center.submit_upload(
@@ -224,6 +228,7 @@ def _deliver_round1(center: SurveyCenter, item: dict[str, Any], duplicate: bool)
                 image_id=u["image_id"],
                 captured_at=u.get("captured_at"),
                 view_type=u.get("view_type", "nadir"),
+                metadata=u.get("metadata"),
             )
 
 
@@ -238,6 +243,7 @@ def _deliver_round2(center: SurveyCenter, item: dict[str, Any], duplicate: bool)
             image_id=u["image_id"],
             captured_at=u.get("captured_at"),
             view_type=u.get("view_type", "closeup"),
+            metadata=u.get("metadata"),
         )
         if duplicate:
             center.submit_upload(
@@ -248,6 +254,7 @@ def _deliver_round2(center: SurveyCenter, item: dict[str, Any], duplicate: bool)
                 image_id=u["image_id"],
                 captured_at=u.get("captured_at"),
                 view_type=u.get("view_type", "closeup"),
+                metadata=u.get("metadata"),
             )
 
 

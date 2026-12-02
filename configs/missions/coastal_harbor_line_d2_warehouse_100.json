@@ -1,0 +1,64 @@
+{
+  "mission_name": "coastal_harbor_line_d2_warehouse_100",
+  "scene_config": "configs/simulation/scene_coastal_harbor.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "CoastalHarbor",
+  "target_id": "Building_100",
+  "neutral_id": "HARBOR-LINE-100",
+  "draft_status": "pending_ue_geometry_verification",
+  "draft_notes": "按冻结资产边界估计巡检轴线和檐高。实际檐线及缺损跨位置待 UE 核验。",
+  "line_spec": {
+    "surface_mode": "eave",
+    "description": "Building_100 harbor_gabled_warehouse · D2",
+    "building_origin_ue_m": [
+      -901.23527,
+      -89.71488,
+      4.17517
+    ],
+    "axis_x_ue": [
+      0,
+      1,
+      0
+    ],
+    "axis_y_ue": [
+      1,
+      0,
+      0
+    ],
+    "eave_y_offset_m": 11.925,
+    "eave_z_ue_m": 6.866,
+    "s_min_m": 0.0,
+    "s_max_m": 31.861,
+    "local_x_at_s0_m": -15.9305,
+    "flight_standoff_y_m": 23.925,
+    "flight_z_ue_m": 14.866,
+    "camera_pitch_deg": -33.69,
+    "cruise_speed_mps": 2.2,
+    "sample_spacing_m": 2.3,
+    "coverage_bin_m": 0.5,
+    "max_gsd_cm_per_px": 3.0
+  },
+  "evaluation_gt": {
+    "severity": "D2",
+    "damage_intervals_m": [
+      [
+        7.965,
+        23.896
+      ]
+    ],
+    "interval_status": "centered_draft_pending_ue_verification",
+    "damage_evidence": "屋面 12 个板跨中连续损失 6 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+    "total_roof_bays": 12,
+    "damaged_roof_bays": 6
+  }
+}
