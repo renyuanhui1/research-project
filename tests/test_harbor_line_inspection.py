@@ -102,7 +102,6 @@ class LineSurfaceModeTests(unittest.TestCase):
 
     def _analyze_profile(self, mode, profile):
         from tempfile import TemporaryDirectory
-        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
         from harbor.line_inspection import analyze_line_frame_rgbd
 
         spec = {
@@ -121,7 +120,7 @@ class LineSurfaceModeTests(unittest.TestCase):
         distances_along_line = 10.0 * (cols - end_us[0]) / (end_us[1] - end_us[0])
         distance = np.sqrt((distances_along_line - 5.0) ** 2 + 12.0 ** 2 + 6.0 ** 2)
         depth = np.tile(distance + profile(distances_along_line), (360, 1))
-        with TemporaryDirectory(dir=DEFAULT_RUN_DIR) as directory:
+        with TemporaryDirectory() as directory:
             path = Path(directory) / "frame.npz"
             np.savez_compressed(path, depth_m=depth)
             result, _ = analyze_line_frame_rgbd(
@@ -181,6 +180,101 @@ class LineSurfaceModeTests(unittest.TestCase):
                 if mode == "residential_row":
                     self.assertEqual(cfg["draft_status"], "pending_ue_row_verification")
                     self.assertTrue(np.allclose(spec["building_origin_ue_m"], [-532.920, 702.491, 25.723], atol=0.001))
+
+    def test_ground_alias_and_long_runway_d1_bump_detected(self) -> None:
+        from tempfile import TemporaryDirectory
+        from scipy.spatial.transform import Rotation
+        from harbor.line_inspection import analyze_line_frame_rgbd, get_line_frame_prompts
+
+        self.assertEqual(
+            get_line_frame_prompts("ground", "RW-1", 0, "F-0"),
+            get_line_frame_prompts("runway", "RW-1", 0, "F-0"),
+        )
+        cfg = json.loads((DEFAULT_LINE_CONFIG.parent / "airport_line_runway_main.json").read_text(encoding="utf-8"))
+        spec = cfg["line_spec"]
+        cam_ned, yaw_deg = flight_point_ned(spec, 55.0)
+        cam_rot = camera_rot_from_yaw_pitch(math.radians(yaw_deg), float(spec["camera_pitch_deg"]))
+        qx, qy, qz, qw = Rotation.from_matrix(cam_rot).as_quat()
+        # Nadir 20m camera: horizontal u spans 40m centered at s=55.0m -> [35m, 75m]
+        cols = np.arange(640) / 640.0
+        s_cols = 55.0 + (cols - 0.5) * 40.0
+        dist_3d = np.sqrt((s_cols - 55.0) ** 2 + 20.0 ** 2)
+        bump = -0.16 * ((s_cols >= 52.0) & (s_cols <= 58.0))
+        depth = np.tile((dist_3d + bump).astype(np.float32), (360, 1))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "runway_d1.npz"
+            np.savez_compressed(path, depth_m=depth)
+            res, _ = analyze_line_frame_rgbd(
+                capture={"npz_path": path, "cam_pos_ned": cam_ned, "cam_rot_wxyz": [qw, qx, qy, qz]},
+                line_spec=spec,
+            )
+        self.assertTrue(res["roof_visible"])
+        self.assertTrue(res["has_roof_damage"])
+        self.assertIn("隆起", res["damage_description"])
+        self.assertGreater(res["damage_u_end"], res["damage_u_start"])
+
+    def test_six_airport_line_configs_have_complete_coverage_and_gt_alignment(self) -> None:
+        from scipy.spatial.transform import Rotation
+
+        expected = {
+            "airport_line_runway_main": ("runway", 200.0, 2),
+            "airport_line_runway_heldout": ("runway", 120.0, 2),
+            "airport_line_runway_intact": ("runway", 100.0, 0),
+            "airport_line_eave_long": ("eave", 80.0, 3),
+            "airport_line_eave_gap": ("eave", 204.0, 5),
+            "airport_line_existing_hangar_13": ("eave", 97.6925, 1),
+        }
+        for name, (mode, length_m, n_intervals) in expected.items():
+            with self.subTest(mission=name):
+                cfg = json.loads((DEFAULT_LINE_CONFIG.parent / f"{name}.json").read_text(encoding="utf-8"))
+                spec = cfg["line_spec"]
+                gt_ivs = cfg["evaluation_gt"]["damage_intervals_m"]
+                self.assertEqual(cfg["scene_name"], "Airport")
+                self.assertEqual(spec["surface_mode"], mode)
+                self.assertEqual(len(gt_ivs), n_intervals)
+                self.assertAlmostEqual(
+                    float(np.linalg.norm(line_point_ue(spec, spec["s_max_m"]) - line_point_ue(spec, spec["s_min_m"]))),
+                    length_m,
+                    places=2,
+                )
+                n_pts = int(round((spec["s_max_m"] - spec["s_min_m"]) / spec["sample_spacing_m"])) + 1
+                frames = []
+                for idx, s in enumerate(np.linspace(spec["s_min_m"], spec["s_max_m"], n_pts)):
+                    cam_ned, yaw_deg = flight_point_ned(spec, float(s))
+                    cam_rot = camera_rot_from_yaw_pitch(math.radians(yaw_deg), float(spec["camera_pitch_deg"]))
+                    qx, qy, qz, qw = Rotation.from_matrix(cam_rot).as_quat()
+                    # Project synthetic GT intervals visible in this frame
+                    best_us: list[float] = []
+                    for a, b in gt_ivs:
+                        us = []
+                        for ds in np.linspace(a, b, max(8, int(math.ceil((b - a) * 4)))):
+                            pr = project_line_point(pt_ue=line_point_ue(spec, float(ds)), cam_pos_ned=cam_ned, cam_rot=cam_rot)
+                            if pr["in_frame"] and pr["u_norm"] is not None:
+                                us.append(pr["u_norm"])
+                        if len(us) >= 3 and len(us) > len(best_us):
+                            best_us = us
+                    has_dmg = bool(best_us)
+                    frames.append(
+                        {
+                            "frame_index": idx,
+                            "s_target_m": float(s),
+                            "capture": {"cam_pos_ned": cam_ned, "cam_rot_wxyz": [qw, qx, qy, qz]},
+                            "vlm_result": {
+                                "roof_visible": True,
+                                "has_roof_damage": has_dmg,
+                                "damage_u_start": min(best_us) if has_dmg else 0.0,
+                                "damage_u_end": max(best_us) if has_dmg else 0.0,
+                            },
+                        }
+                    )
+                m = evaluate_line_coverage_and_damage(frames=frames, line_spec=spec, gt_damage_intervals=gt_ivs)
+                self.assertEqual(m["effective_coverage_ratio"], 1.0)
+                self.assertEqual(m["missed_segment_count"], 0)
+                if n_intervals == 0:
+                    self.assertEqual(m["predicted_damage_intervals_m"], [])
+                    self.assertEqual(m["damage_interval_iou"], 1.0)
+                else:
+                    self.assertGreater(m["damage_interval_iou"], 0.85)
 
 if __name__ == "__main__":
     unittest.main()

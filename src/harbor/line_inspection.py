@@ -84,9 +84,10 @@ _LINE_SURFACES = {
 
 
 def _surface_mode(mode: str) -> str:
-    if mode not in _LINE_SURFACES:
+    normalized = "runway" if mode == "ground" else mode
+    if normalized not in _LINE_SURFACES:
         raise ValueError(f"Unknown line inspection surface_mode: {mode!r}")
-    return mode
+    return normalized
 
 
 def get_line_frame_prompts(surface_mode: str, neutral_id: str, frame_idx: int, image_id: str) -> tuple[str, str]:
@@ -184,7 +185,7 @@ def evaluate_line_coverage_and_damage(
     s_min = float(line_spec["s_min_m"])
     s_max = float(line_spec["s_max_m"])
     bin_m = float(line_spec.get("coverage_bin_m", 0.5))
-    max_gsd = float(line_spec.get("max_gsd_cm_per_px", 3.0))
+    max_gsd = float(line_spec.get("max_gsd_cm_per_px", line_spec.get("max_gsd_cm", 3.0)))
 
     n_bins = int(round((s_max - s_min) / bin_m))
     centers = [s_min + (i + 0.5) * bin_m for i in range(n_bins)]
@@ -320,7 +321,8 @@ def analyze_line_frame_rgbd(
     samples: list[tuple[float, float]] = []  # (u_norm, residual_m)
     sample_positions = []
     sample_indices = []
-    for sample_index, s in enumerate(np.linspace(s_min, s_max, 97)):
+    n_samples = max(97, int(math.ceil((s_max - s_min) / 0.35)) + 1)
+    for sample_index, s in enumerate(np.linspace(s_min, s_max, n_samples)):
         pt_ue = line_point_ue(line_spec, float(s))
         pr = project_line_point(pt_ue=pt_ue, cam_pos_ned=cam_p, cam_rot=cam_rot, rgb_wh=rgb_wh, fov_deg=fov_deg)
         if not pr["in_frame"] or pr["u_norm"] is None or pr["v_norm"] is None:

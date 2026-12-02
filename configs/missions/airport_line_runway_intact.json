@@ -1,0 +1,65 @@
+{
+  "mission_name": "airport_line_runway_intact",
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "Airport",
+  "target_id": "AIRPORT-RUNWAY-INTACT",
+  "neutral_id": "AIRPORT-RUNWAY-INTACT",
+  "source_catalog": "data/metadata/scene_targets/airport_lines.json",
+  "source_revision": "airport_lines_20261202_v8_three_buildings",
+  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
+  "draft_status": "pending_ue_flight_verification",
+  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。 跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以保证中心线居画幅中央并完整保留 0.16–0.54m 垂直隆起深度信号。",
+  "line_spec": {
+    "building_origin_ue_m": [
+      -605,
+      100,
+      0
+    ],
+    "axis_x_ue": [
+      0,
+      1,
+      0
+    ],
+    "axis_y_ue": [
+      -1,
+      0,
+      0
+    ],
+    "eave_y_offset_m": 0,
+    "eave_z_ue_m": 0,
+    "s_min_m": 0,
+    "s_max_m": 100,
+    "local_x_at_s0_m": 0,
+    "flight_standoff_y_m": 0.0,
+    "flight_z_ue_m": 20.0,
+    "camera_pitch_deg": -90.0,
+    "cruise_speed_mps": 2.5,
+    "sample_spacing_m": 2.5,
+    "coverage_bin_m": 0.5,
+    "surface_mode": "runway",
+    "description": "机场跑道完好对照线 100m（D0 阴性对照，20m 正俯视）",
+    "max_gsd_cm_per_px": 3.0,
+    "residual_thresh_m": 0.1
+  },
+  "evaluation_gt": {
+    "segments": [
+      {
+        "state": "intact",
+        "s_start_m": 0,
+        "s_end_m": 100
+      }
+    ],
+    "damage_intervals_m": []
+  }
+}

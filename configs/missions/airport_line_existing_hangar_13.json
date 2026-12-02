@@ -1,0 +1,80 @@
+{
+  "mission_name": "airport_line_existing_hangar_13",
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "Airport",
+  "target_id": "13-hangar-4321",
+  "neutral_id": "AIRPORT-EXISTING-13-HANGAR-4321",
+  "source_catalog": "data/metadata/scene_targets/airport_lines.json",
+  "source_revision": "airport_lines_20261202_v8_three_buildings",
+  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
+  "draft_status": "pending_ue_flight_verification",
+  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。 飞行高度由 45.0m 校准为 42.8891m（檐高+17m，与新建机库一致），使侧距 22m 时 GSD=2.90 cm/px 满足 <=3.0 cm/px 覆盖门槛。",
+  "line_spec": {
+    "building_origin_ue_m": [
+      965.2841035302988,
+      1047.4860941811273,
+      0.0
+    ],
+    "axis_x_ue": [
+      -0.907234920844359,
+      -0.4206242960178711,
+      0
+    ],
+    "axis_y_ue": [
+      -0.4206242960178711,
+      0.907234920844359,
+      0
+    ],
+    "eave_y_offset_m": 0,
+    "eave_z_ue_m": 25.8891,
+    "s_min_m": 0,
+    "s_max_m": 97.6925048828125,
+    "local_x_at_s0_m": 0,
+    "flight_standoff_y_m": 22,
+    "flight_z_ue_m": 42.8891,
+    "camera_pitch_deg": -38,
+    "cruise_speed_mps": 2.5,
+    "sample_spacing_m": 2.5,
+    "coverage_bin_m": 0.5,
+    "surface_mode": "eave",
+    "description": "机场原机库 13（StaticMeshActor_4321）只读沿线对照 97.69m",
+    "max_gsd_cm_per_px": 3.0
+  },
+  "evaluation_gt": {
+    "segments": [
+      {
+        "state": "intact",
+        "s_start_m": 0,
+        "s_end_m": 23.0
+      },
+      {
+        "state": "damaged",
+        "s_start_m": 23.0,
+        "s_end_m": 82.5
+      },
+      {
+        "state": "intact",
+        "s_start_m": 82.5,
+        "s_end_m": 97.6925048828125
+      }
+    ],
+    "damage_intervals_m": [
+      [
+        23.0,
+        82.5
+      ]
+    ],
+    "readonly_existing": true
+  }
+}

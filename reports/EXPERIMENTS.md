@@ -34,8 +34,42 @@
 | 相机帧率（含720p、1080p、采集间隔）与网络诊断 | [debug/camera/](../debug/camera/)、[debug/network/](../debug/network/) |
 | 航点飞行 | [runs/waypoint/](../runs/waypoint/) |
 | 海港目标与观察位 | [海港目标与观察位](../data/metadata/coastal_harbor/) |
+| 离线控制/协同压测与候选起点 | [runs/offline/](../runs/offline/) |
 
 包围盒评价读取`data/metadata/targets/`，表面距离使用机场三角面；占用图上的距离不能代替部位的真实距离。`debug/`在`.gitignore`内，不经Git同步。
+
+## 2026-12-02 抵近控制、多机协同与双场景任务 1/3 离线升级
+
+**目的、环境与边界**：围绕课题第四部分（单机抵近控制核心缺口）、第三部分（多机共享空域避碰与三态证据调度融合）及双场景任务 1/3 后端统一完成离线升级与回归。运行环境为 `/home/hui/miniconda3/envs/airsim/bin/python`（Python 3.10.20、NumPy 2.2.6、SciPy 1.15.3），0 新增外部依赖，不修改 `src/scene_build/` 与目标真值清单。本轮控制压测与调度回放均为离线简化动力学、合成深度与冻结快照结果，不等同于 UE 实飞验收。
+
+**核心改动**：
+- `src/control/`：新增通用采图质量门控 `capture_quality.py`（`accept / recapture_backstep / reject`）；在 `cbf_qp_servo.py` 增加 DOB 初期预热与阵风加速、`ApproachCorridor` 进近走廊与防越中线 CBF、窄通道障碍裁剪（上限 12）+ 滞回切向脱困、以及分布式互惠机间避碰 CBF（`NeighborState`），不传新参数时与历史单机行为逐值一致；新增压测脚本 `offline_stress_bench.py`。
+- `src/coordination/`：新增 `evidence.py`（`evidence_gated` 三态派发与质量门控融合 `fuse_round1_round2`、`compute_dispatch_metrics`）及 17 目标端到端回放脚本 `offline_dispatch_replay.py`；在 `center.py`、`visual_servo.py`、`run_replay.py`、`run_sim_e2e.py` 与 `vlm.py` 挂接采图质量门控和近景安全停距护栏。
+- `src/harbor/` & `configs/missions/`：`line_inspection.py` 扩展 `surface_mode` ∈ `{"eave", "runway", "residential_row"}`（兼容 `ground` 别名、长沿线动态深度采样密度与 Theil-Sen 线性去趋势/空档过滤）；`part_recheck.py` 支持 `CoastalHarbor` / `Airport` 双场景提示词与通用场景加载；新增 `generate_candidate_starts.py` 动态扫描双场景 `pending` 目标；补齐海港 4 条新沿线草稿与机场 6 条沿线任务配置（跑道 3 条、80 m 单栋、204 m 三栋、原机库 13 对照）。
+
+**离线定量结果**：
+- **强横风狭长目标**（18 m/s 纯横风 + 2 m/s 阶跃 + 1.6 m/s 正弦阵风）：最大横向漂移 `25.038 m → 1.348 m`（稳态 `0.165 m`，终点误差 `0.145 m`），最小中线余量 `-0.904 m → +0.018 m`（0 越线），单步 QP 中位耗时 `0.086 ms`（P95 `0.345 ms`），0 次不可行。
+- **窄通道绕障**（2.70 m 双墙 + 迎面柱体 + 28 步近柱盲区 + 侧风）：无切向脱困基线 405 步柱前死锁 → 升级后 **154 步 0 碰撞通过**（最小墙距 `0.615 m`、最小柱距 `0.470 m`），QP 中位 `0.547 ms`（P95 `0.738 ms`）。
+- **多机共享空域避碰**（安全半径 `3.50 m`）：2 机对向交叉、4 机与 6 机并行抵近+侧风全部到达且 0 碰撞，全程连续插值最小机间距离分别为 **`3.515 m` / `3.609 m` / `3.590 m`**，QP 中位 `0.109–0.307 ms`。
+- **17 目标三态调度与质量门控回放**：冻结快照（12 海港 + 5 机场，11 受损 / 6 完好）中因缺首轮几何字段，`evidence_gated` 保守派发 17/17 避免漏检（接入清晰度几何后可对明确完好目标判 `ruled_out` 免派，已单测验证）；质量门控识别 `OBJ-E` 极近穿模并回退 R1、拦截 `Building_112` / `Vessel_035` 裁边，使准确率 `64.71% → 70.59%`、平衡准确率 **`61.36% → 69.70%`**（TNR `50.00% → 66.67%`），6 机并行估算加速比 **`5.28×`**（按 VLM 推理耗时估算，不含实飞耗时）。
+- **候选起点生成**：动态扫描双场景最新目标表生成 **61 组 `pending` 候选起点**（海港 21 + 机场 40），明确隔离 5 座机场 D0 完好机库（`Survey_Hangar_10..14`）为外部完好对照，不混入穿洞正样本。
+
+**未验证边界**：18 m/s 真实多旋翼气动耦合、真实 RGB-D 噪点与多机异步延迟、线上几何联动后的 R2 节省率及复拍闭环、以及 4 条海港草稿 / 6 条机场沿线 / 61 组候选起点的 UE 实飞净空均待在线联调验证。
+
+**数据与日志**：[离线压测原始结果](../runs/offline/20261202-control-coord-upgrade/control_stress_bench.json) · [17 目标调度回放](../runs/offline/20261202-control-coord-upgrade/dispatch_replay.json) · [61 候选起点汇总](../runs/offline/20261202-control-coord-upgrade/candidate_starts/summary.json) · [快照哈希清单](../runs/offline/20261202-control-coord-upgrade/SNAPSHOT_SHA256.json) · [独立核验日志](../runs/offline/20261202-control-coord-upgrade/verification.log)。
+
+## 2026-12-02 服务器 237 六类目标检测（GroundingDINO）与 SAM3 联调
+
+**目的、环境与参数**：对齐课题 6 类目标（`airplane`、`ship`、`building`、`hangar`、`control tower`、`vehicle`），在服务器 237（RTX PRO 6000 96 GB）基于与 VLM 100% 同源的无泄露课题子集 `/data/ryh2025/local/datasets/20261201_scene_subset/manifest.jsonl` 构建检测数据集并微调 `grounding-dino-tiny`，随后与 SAM3 做端到端掩膜分割冒烟联调。数据划分：`train 1,259 / val 90 / test 90`（按场景分组严格零泄露，`verify_report.json` 通过），训练 20 epochs，Epoch 8 达到最佳验证损失 `0.0678`。
+
+**测试集定量对比（90 张无泄露合成测试集）**：
+- 原版 `grounding-dino-tiny`：命中 **67/90（74.4%）**，0 漏检，平均 IoU `0.9526`，IoU≥0.5 占 `87/90（96.7%）`；
+- 新六类 `best`（Epoch 8）：命中 **90/90（100.0%）**，0 漏检，平均 IoU **`0.9834`**，IoU≥0.5 占 **`89/90（98.9%）`**；
+- 新六类 `final`（Epoch 20）：命中 **89/90（98.9%）**，0 漏检，平均 IoU `0.9824`，IoU≥0.5 占 `89/90（98.9%）`；
+- 旧 14 类 `final` 泄露审计：虽在该测试集达 `90/90`（IoU `0.9821`），但 `contamination_check.json` 查实存在 **72/90 原图与 30/30 场景组重叠**（`scene_clean = 0`），不作为公平对比结论。
+- **SAM3 联调冒烟**：6 类代表样本 **6/6（100%）通过**，mask-box IoU 均在 `0.97+`，已保存 6 张可视化核验图。
+
+**边界与位置**：当前成绩仅代表同分布合成测试集与单次冒烟，真正跨场景公平对比待下一步 UE 实拍真图评测。237 产物位于 `/data/ryh2025/local/detection/runs/scene_subset_6class_20261202/{best,final}`、`/data/ryh2025/local/detection/eval/{iou_summary.json,contamination_check.json,sam3_smoke/result.json}`。
 
 ## 2026-12-02 独立沿线资产、场景量测与船只碰撞候选
 

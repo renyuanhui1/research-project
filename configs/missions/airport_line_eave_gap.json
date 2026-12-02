@@ -1,0 +1,185 @@
+{
+  "mission_name": "airport_line_eave_gap",
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "Airport",
+  "target_id": "AIRPORT-EAVE-GAP",
+  "neutral_id": "AIRPORT-EAVE-GAP",
+  "source_catalog": "data/metadata/scene_targets/airport_lines.json",
+  "source_revision": "airport_lines_20261202_v8_three_buildings",
+  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
+  "draft_status": "pending_ue_flight_verification",
+  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。",
+  "line_spec": {
+    "building_origin_ue_m": [
+      -190.178,
+      1232.334825878301,
+      0
+    ],
+    "axis_x_ue": [
+      0,
+      1,
+      0
+    ],
+    "axis_y_ue": [
+      -1,
+      0,
+      0
+    ],
+    "eave_y_offset_m": 0,
+    "eave_z_ue_m": 12.333665759999997,
+    "s_min_m": 0,
+    "s_max_m": 204,
+    "local_x_at_s0_m": 0,
+    "flight_standoff_y_m": 22,
+    "flight_z_ue_m": 29.333665759999995,
+    "camera_pitch_deg": -38,
+    "cruise_speed_mps": 2.5,
+    "sample_spacing_m": 2.5,
+    "coverage_bin_m": 0.5,
+    "surface_mode": "eave",
+    "description": "机场新建 204m 三栋跨空档长檐线（60m损-12m空-60m完-14m空-58m损）",
+    "max_gsd_cm_per_px": 3.0
+  },
+  "evaluation_gt": {
+    "segments": [
+      {
+        "state": "intact",
+        "s_start_m": 0,
+        "s_end_m": 17.8
+      },
+      {
+        "state": "damaged",
+        "s_start_m": 17.8,
+        "s_end_m": 25.8
+      },
+      {
+        "state": "intact",
+        "s_start_m": 25.8,
+        "s_end_m": 26.5
+      },
+      {
+        "state": "damaged",
+        "s_start_m": 26.5,
+        "s_end_m": 26.7
+      },
+      {
+        "state": "intact",
+        "s_start_m": 26.7,
+        "s_end_m": 60.0
+      },
+      {
+        "state": "gap",
+        "s_start_m": 60,
+        "s_end_m": 72
+      },
+      {
+        "state": "intact",
+        "s_start_m": 72,
+        "s_end_m": 132
+      },
+      {
+        "state": "gap",
+        "s_start_m": 132,
+        "s_end_m": 146
+      },
+      {
+        "state": "intact",
+        "s_start_m": 146.0,
+        "s_end_m": 164.0525
+      },
+      {
+        "state": "damaged",
+        "s_start_m": 164.0525,
+        "s_end_m": 169.49
+      },
+      {
+        "state": "intact",
+        "s_start_m": 169.49,
+        "s_end_m": 169.635
+      },
+      {
+        "state": "damaged",
+        "s_start_m": 169.635,
+        "s_end_m": 169.7075
+      },
+      {
+        "state": "intact",
+        "s_start_m": 169.7075,
+        "s_end_m": 186.3825
+      },
+      {
+        "state": "damaged",
+        "s_start_m": 186.3825,
+        "s_end_m": 192.11
+      },
+      {
+        "state": "intact",
+        "s_start_m": 192.11,
+        "s_end_m": 204.0
+      }
+    ],
+    "damage_intervals_m": [
+      [
+        17.8,
+        25.8
+      ],
+      [
+        26.5,
+        26.7
+      ],
+      [
+        164.0525,
+        169.49
+      ],
+      [
+        169.635,
+        169.7075
+      ],
+      [
+        186.3825,
+        192.11
+      ]
+    ],
+    "building_spans_m": [
+      [
+        0,
+        60
+      ],
+      [
+        72,
+        132
+      ],
+      [
+        146,
+        204
+      ]
+    ],
+    "damaged_building_spans_m": [
+      [
+        0,
+        60
+      ],
+      [
+        146,
+        204
+      ]
+    ],
+    "intact_building_spans_m": [
+      [
+        72,
+        132
+      ]
+    ]
+  }
+}

@@ -7,15 +7,15 @@
 | `src/common/` | 项目路径、场景档案、日志归档、图像解码、分割ID映射、JSON读写与哈希校验 |
 | `src/capture/` | 模板与起点准备、传感器采集、HDF5整理 |
 | `src/perception/` | 冻结DINO、模板原型、图像全局匹配、深度点云、候选提案提取与融合 |
-| `src/control/` | 单机抵近控制 |
+| `src/control/` | 单机抵近控制、DOB-CBF-QP 安全视觉伺服、采图质量门控与离线动力学压测 |
 | `src/training/` | 特征/匹配器训练，以及服务器 08+14 六类课题图像子集的可复现构建与只读核验 |
 | `src/debug/` | 传感器、目标对象、匹配与地图诊断 |
 | `src/debug/maps/` | UE几何导出、碰撞采样、网格转换及占用栅格生成 |
 | `src/evaluation/` | 位姿、包围盒及部位投影的离线评价 |
 | `src/visualization/` | ROS2地图发布、匹配图与轨迹回放，以及Rerun离线多模态回放与对照 |
 | `src/px4/` | MAVSDK/PX4接口与航向检查 |
-| `src/coordination/` | 集中式两阶段多机协同调度中心、SQLite任务状态库与VLM评估适配 |
-| `src/harbor/` | 沿海渔港三类巡检闭环（指定部位二次抵近与单机模板规划、破口测量与入室、沿线巡检与双视角录屏） |
+| `src/coordination/` | 集中式两阶段多机协同调度中心、SQLite任务状态库、三态证据融合与VLM评估适配 |
+| `src/harbor/` | 机场与沿海渔港双场景三类巡检闭环（指定部位二次抵近与视角规划、破口测量与入室、多模式沿线巡检与候选起点生成） |
 | `src/scene_build/` | 沿海渔港道路、地块、地形外缘、建筑风损与可通行屋顶等 UE/Blender 建模与构建脚本 |
 
 Python入口定位项目根目录，并只将`src/`加入搜索路径；跨模块使用`common`、`perception`、`control`等包导入。资产路径相对项目根目录解析，不依赖启动工作目录。`common/profiles.py`加载`--profile`或`UAV_SCENE_PROFILE`指定的JSON；默认使用`airport`。
@@ -429,7 +429,7 @@ SIFT分支使用RootSIFT描述子、双向比值匹配和二维仿射RANSAC；�
 
 - `coordination/store.py`：使用单文件 SQLite（WAL 模式）维护 `missions`、`targets`、`uploads`、`recheck_tasks`、`assessments` 和 `events` 六张表。通过 `UNIQUE(mission_id, target_id, stage, image_id)` 保证图像回传幂等去重，通过 `UNIQUE(mission_id, target_id)` 保证每个目标最多只创建一次复查任务；图像上传与无人机返航状态分字段记录，中心能区分“照片已收到”与“飞机已返航”。
 - `coordination/vlm.py`：定义统一的 `BaseVLMClient` 接口，提供离线单测用的 `MockVLMClient` 和对接 Ollama `/api/chat`（支持本地 HTTP 或无状态 SSH 代理连接 237 服务器的 `qwen3.5:9b`，默认 `think=false`）的 `OllamaVLMClient`。模型只接收中性目标编号（如 `OBJ-A`）、中性图像编号与图像字节，原始路径和带损伤描述的真值标签不进入模型提示词。机场与海港模块统一采用**三档严重度分级（`intact` 完好 / `minor` 轻损 / `severe` 重损，视野不足时输出 `uncertain` 待定）+ 结构化受损部位列表 + 语义描述**（保留对历史记录中 `moderate` 字段的读取兼容）。首轮结构化语义输出包含目标种类（`target_type`）、疑似受损部位（`suspected_damaged_parts`）、可见损伤描述（`visible_damage_description`）、初评等级（`initial_damage_level`：`none` / `suspected` / `minor` / `severe`）、观察事实、引用图像编号、待核实疑点及结构化二次任务单（`secondary_task`：任务类型、瞄准部位、期望视角、指令与优先级）；次轮综合两轮图像与原问题输出确认目标种类、确认受损部位（`confirmed_damaged_parts`）、损伤分级（`damage_severity`：`intact` / `minor` / `severe` / `uncertain`）、综合损伤描述（`damage_description`）、`confirmed` / `ruled_out` / `still_uncertain` 判定、新增视觉证据与后续处置建议（`recommended_followup`）。
-- `coordination/center.py`：`SurveyCenter` 负责在 `runs/coordination/<mission-id>/` 下拒绝覆盖已有非空目录、按中性文件名归档原图与 SHA-256、按目标隔离 VLM 调用失败并保留待处理状态、按 `dispatch_policy`（默认 `always_confirm`，无论首轮是否发现损伤均生成第二轮复查/完好复核任务；可选 `only_flagged` 仅派发首轮标疑目标）向第二批无人机生成交接包（目标编号、首轮原图、复查问题、重点区域与建议动作），以及导出 `report.json` 与 `report.md`。
+- `coordination/center.py` & `coordination/evidence.py`：`SurveyCenter` 负责在 `runs/coordination/<mission-id>/` 下拒绝覆盖已有非空目录、按中性文件名归档原图与 SHA-256、按目标隔离 VLM 调用失败并保留待处理状态、按 `dispatch_policy`（默认 `always_confirm`，可选 `only_flagged` 及三态证据门控 `evidence_gated`，区分 `confirmed_damaged` / `insufficient_evidence` / `ruled_out`）向第二批无人机生成交接包，并通过 `fuse_round1_round2` 结合采图质量门控融合两轮证据、`compute_dispatch_metrics` 统计平衡准确率与并行加速比，导出 `report.json` 与 `report.md`。`coordination/offline_dispatch_replay.py` 支持使用冻结 VLM 概率快照无仿真重放调度与融合对比。
 - `coordination/run_replay.py`：读取配对回放清单（默认 `configs/missions/coordination_replay_3targets.json`），支持 `--stress-test` 模拟跨目标乱序到达、重复回传与延迟返航，用于无仿真条件下的调度与 VLM 闭环验证。
 - `coordination/run_sim_e2e.py`：ProjectAirSim 两批 6 机（`Scout-1..3`、`Inspect-1..3`）端到端仿真桥接入口，配合 `configs/simulation/scene_airport_multi6.jsonc`（720p + 30 Hz + 保留 `Chase`）与 `configs/missions/coordination_sim_6uav.json`（三目标 75/90/105 m 分层巡航）。支持 `--probe-only` 实测 1/3/6 机实时帧率，也支持两批 3 机并行起飞实拍、5 Hz 位姿采样导出 `trajectories.json`（NED 与 ENU）、上传中心、调用 237 `qwen3.5:9b`（默认 `think=false`）两轮评估、返航降落及碰撞计数归档；配合 `coordination/video_recorder.py` 仅订阅在飞 3 机的 `Chase` + `FrontCamera` 流，实时合成 `1920×720` 纯中文四区视频（左上 3×2 实时画面、左下实时高度剖面、右上真实机场占用栅格二维轨迹态势图、右下 6 机色标遥测表），并在结束时自动调用 `ffmpeg` 转为浏览器可直播的 H.264 MP4。
 - `coordination/visual_servo.py`：第二批复查机末端真实视觉伺服闭环模块（默认开启 `--visual-servo`，可 `--no-visual-servo` 切回纯航点基线）。采用 **1A 并行到点 + 串行独占 GPU 伺服** 调度：3 架复查机先并行巡航至各自伺服起点悬停，再依次获取异步互斥锁运行闭环控制，伺服全程不读取目标真值坐标。飞机与塔台（`dino_oblique`）共用单实例冻结 `DINOv2 ViT-S/14`（`SharedDinoMatcher`），直接以第一批交接包传回的斜俯视图提取目标原型，结合实时 RGB-D 深度采样与 `servo_closed_loop` 机体系速度控制律抵近并经连续 3 帧停机确认；机库（`opening_nadir`）复用 `opening_geometry.opening_candidates` 对正俯视深度图做屋面/室内双层分割，按破口像素偏移与屋面深度驱动机体系水平对准，核验正下方垂直通道净空后下降入室拍图并沿原位垂直退出。通过 `recorder.set_front_listener` 复用前视 RGB 流（避免双订阅冲突），并通过 `recorder.set_servo_overlay` 在前视画面实时叠加 DINO 热图 / 破口掩膜、目标准星、测距、速度指令及确认进度条，同时落盘逐帧轨迹至 `servo_logs/<target_id>_servo.json`。
@@ -443,4 +443,10 @@ SIFT分支使用RootSIFT描述子、双向比值匹配和二维仿射RANSAC；�
 - **RGB-D 障碍屏障与短时盲区记忆（Depth-CBF + `LocalObstacleMemory`）**：斜视模式对深度图分块取第 5 百分位提取前景最近点（抑制边缘单像素飞点）；穿顶入室模式通过 `extract_opening_rim_obstacles_body` 提取屋顶破口内缘与钢檩条点云，并结合世界系 NED 短时体素记忆（默认 6 s TTL）在洞缘移出下视视野后继续维持水平圆柱安全漏斗约束。
 - **速度扰动观测器（`VelocityDisturbanceObserver`）**：仅用相邻帧机载位姿差分速度与一阶惯性预测指令速度的残差在线辨识外部未知风扰动（不读风速真值），同步用于名义速度前馈抵消与鲁棒 CBF 约束右端项补偿；支持 `seed()` 无缝跨阶段交接。
 - **抗风悬停交接、原路退出与时变风场驱动**：`coordination/visual_servo.py` 在 `cbf_qp` 模式下，于停机确认帧保持零对地速度的 DOB 前馈抗风与轻偏航居中，并通过 `hold_dob_hover` 与 `run_dob_assisted_vertical_exit` 完成大风下近景稳停拍照及沿破口通道垂直抗风退出（`baseline_p` 保持原有逻辑不变）；`evaluate_wind_profile_ned` 与 `NativeWindDriver` 支持 `constant` / `sine` / `step` 三类原生气动风场注入并记录 `wind_history.json`。
-- **毫秒级求解与消融开关**：将对角正定 QP 转为非负象限对偶 FISTA 求解（用精确最大特征值保证步长无发散，病态时回退 SciPy SLSQP），内置 `enable_fov_cbf`、`enable_depth_cbf`、`enable_obstacle_memory`、`enable_dob` 独立开关。
+- **毫秒级求解、抗风走廊与多机共享空域避碰**：将对角正定 QP 转为非负象限对偶 FISTA 求解（用精确最大特征值保证步长无发散，病态时回退 SciPy SLSQP），内置 `enable_fov_cbf`、`enable_depth_cbf`、`enable_obstacle_memory`、`enable_dob` 独立开关。针对强侧风与窄通道场景，支持 DOB 初期自适应增益预热与阵风加速、`ApproachCorridor` 进近走廊与防越中线 CBF、窄通道障碍裁剪（上限 12）配合软松弛与滞回切向脱困，以及基于 `NeighborState` 的分布式互惠机间避碰 CBF；`src/control/capture_quality.py` 提供离线/在线通用的采图质量门控（穿模深度、前景过近占比、有效深度占比与裁边检测，输出 `accept / recapture_backstep / reject`），`src/control/offline_stress_bench.py` 提供离线动力学压测入口。
+
+## 双场景三类巡检闭环（`src/harbor/`）
+
+- `harbor/part_recheck.py`：面向 `CoastalHarbor` 与 `Airport` 双场景的任务 1（指定部位二次抵近与主动换位）统一入口，按场景自动切换视角规划与定损提示词，提供通用的 `_load_runtime_scene` 场景加载（保留 `_load_harbor_runtime_scene` 兼容别名）并接入 `capture_quality` 门控。
+- `harbor/line_inspection.py`：任务 3 沿线连续巡检统一入口，支持 `surface_mode` ∈ `{"eave", "runway", "residential_row"}`（`ground` 自动归一为 `runway`），针对不同巡检面自动切换 VLM 提示词与机载 RGB-D 残差检测器（`eave` 平面基线、`runway` Theil-Sen 稳健线性去趋势残差、`residential_row` 屋间空档过滤），并按沿线长度自适应加密采样点密度以覆盖 80–204 m 机场长沿线与跑道任务；配置位于 `configs/missions/coastal_harbor_line_*.json` 与 `configs/missions/airport_line_*.json`。
+- `harbor/generate_candidate_starts.py`：只读扫描 `data/metadata/scene_targets/{coastal_harbor,airport}.json` 中 `task_setup == "pending"` 的目标，生成正面/背面候选起点草稿并显式隔离机场 5 座 D0 完好机库（`Survey_Hangar_10..14`）为外部完好对照。
