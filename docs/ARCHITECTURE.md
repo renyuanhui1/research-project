@@ -8,6 +8,7 @@
 | `src/capture/` | 模板与起点准备、传感器采集、HDF5整理 |
 | `src/perception/` | 冻结DINO、模板原型、图像全局匹配、深度点云、候选提案提取与融合 |
 | `src/control/` | 单机抵近控制 |
+| `src/training/` | 特征/匹配器训练，以及服务器 08+14 六类课题图像子集的可复现构建与只读核验 |
 | `src/debug/` | 传感器、目标对象、匹配与地图诊断 |
 | `src/debug/maps/` | UE几何导出、碰撞采样、网格转换及占用栅格生成 |
 | `src/evaluation/` | 位姿、包围盒及部位投影的离线评价 |
@@ -27,8 +28,56 @@ Python入口定位项目根目录，并只将`src/`加入搜索路径；跨模�
 
 `harbor_port_plan` 以共享路口、切线路径、道路宽度和地块占地生成路面、人行道、地基、坡地和岸线。港区工业地块沿装卸路选址，两处鱼市贴近码头。住宅与公共建筑沿内陆街道选址，按谷地、山脊与果园聚落的范围赋予不同选址权重。住宅按五个聚落中心选取可连续建房的既有街段，轮流为各片区分配成排住宅，再按迁移距离匹配原住宅编号。排布同时检查路面、其他地块、田块和植被，最后按地势生成地基和通向人行道的入户路。`harbor_port` 在原 Actor 上应用变换，更新观察位，按地块计划记录的树种生成缓冲带内的植被实例。`harbor_outline.json` 以世界坐标米记录共同外边界。规划器按轮廓裁切道路、田块和树木。`harbor_perimeter` 保留地形三角面的坡度裁出曲边，从潮滩等高线与外轮廓的交集生成海面，并用裁切后的真实地形边缘生成岩质侧壁。UE 水面组件使用两倍渲染包围盒，以保持移动视角时的可见性。`harbor_review` 重载核对路面与镇界碰撞，`harbor_exposure_run` 沿鱼市立面法线连续移动相机，`check_harbor_camera` 从更新后的世界坐标布置 ProjectAirSim 的远近 RGB-D 观察位。[场景说明](沿海渔港关卡.md)
 
-风损作为地图构建的最后一步写入。`harbor_storm_plan` 用已保存的地块、朝向和巡查编号选取受损屋面，在来源建筑下风侧、码头和潮滩布置残留物。`harbor_storm_meshes` 生成真实开口、剩余椽条、弯折桅杆和碎片组网格。`harbor_storm_apply` 在原建筑和拖船 Actor 上替换网格，依据 UE 多点碰撞查询调整散落物的位置与坡度。Windows 工程的 `SourceArt/CoastalHarbor/StormAftermath/placed.json` 保存碎片组的来源和实放坐标；编号目标仍由 `PortTown/catalog.json` 管理。
+街区建成后，写入风损。`harbor_storm_plan` 用已保存的地块、朝向和巡查编号选取受损屋面，在来源建筑下风侧、码头和潮滩布置残留物。`harbor_storm_meshes` 生成真实开口、剩余椽条、弯折桅杆和碎片组网格。`harbor_storm_apply` 在原建筑和拖船 Actor 上替换网格，依据 UE 多点碰撞查询调整散落物的位置与坡度。Windows 工程的 `SourceArt/CoastalHarbor/StormAftermath/placed.json` 保存碎片组的来源和实放坐标；编号目标仍由 `PortTown/catalog.json` 管理。
 
+
+## 场景三档真值
+
+当前机场 53 目标、海港 36 目标清单位于 `data/metadata/scene_targets`。每条记录包含 UE 对象身份、几何网格、位置、D0/D1/D2、受损部位、判定依据及任务配置状态。机场主体使用 `ResearchTarget`，海港沿用 `ResearchTarget36`；机库钢梁和塔台雷达等配件通过 `assembly` 登记，不单独计数。可通行性由入口几何记录单独描述。照片里的可见性和飞行验收结果由相应采集与实验记录提供。
+
+`research_roster_plan.py` 导出当前机场目录，并为海港生成配置；机场不再从旧配额重建七架已退役下载飞机。`research_roster_meshes.py` 生成海港重损变体，`research_roster.py` 保留海港构建入口及共享材质工具，拒绝机场旧版 `apply/verify`。海港改良资产应使用专门的 `harbor_model_apply.py` 核验，避免旧构建入口回退网格。历史原始素材和 FBX 保留在 Windows 工程的 `SourceArt/<地图>/ResearchRoster`。[机场真值](../data/metadata/scene_targets/airport.json) · [海港真值](../data/metadata/scene_targets/coastal_harbor.json)
+
+`airport_local_aircraft.py` 读取用户本地八种 GLB 的原贴图及 UV，制作 D0/D1/D2 静态外观副本。它在各机型的外壳上生成偏心压陷、渐消弯折、撕口及附着翻边；用修改前外壳的 BVH 采样曲面内衬。掉漆遮罩作为 `DamageWear` 顶点色写入 FBX，`research_roster.airport_material` 用顶点色 R 通道混合原贴图与露底颜色。输出为 `.blend`、FBX、材质配方、几何记录和同机位照片；生成器 SHA-256 与文件检查共同控制断点续做，代码变化时不会跳过旧候选。D0/D1/D2 仅表示合成外观程度。
+
+`airport_local_apply.py` 的 `import --models` 在空关卡分批导入飞机资产到 `/Game/Airport/LocalAircraftDamage`，用 FBX 与材质配方签名复用已有资产；迁移完成后禁止再次创建展示区。`airport_evaluation.py` 使用固定的旧身份清单执行 `evaluation-inventory → evaluation-apply → evaluation-verify → evaluation-capture`：先记录全场快照、核对七架旧飞机及24架新飞机身份，以障碍包围盒和九点地面射线选择八处开阔落位区，另对占地外扩2米作5×5碰撞面材质采样，仅接受混凝土坪面，排除同一地面网格中的草地、泥地和跑道；每区混合三档，同机型三个版本相隔至少150米。写入时删除旧七个Actor、移动现有24个Actor，不新增重复飞机；其余29个主体只改统一评测标签和大纲，配套对象只改大纲，几何、材质、碰撞与变换保持不变。大纲为 `Airport/采集与抵近目标/评测目标`，新飞机另带 `LocalAircraftEvaluation24`。独立重开核验全场身份差集、范围外快照、53个主体、24套贴图材料、离地高度与净空，输出实际世界坐标及观察位到当前机场真值表。
+
+`verify_local_aircraft.py` 在 Blender 中逐个重开 `.blend` 和重新导入 FBX，检查内嵌贴图、UV、顶点色、有限坐标和三档几何差异。`airport_evaluation.py` 的截图阶段读取独立重开结果，按旋转后的局部损伤点计算世界观察位，拍摄八区总览、24张整机和16张损伤近景，不保存地图。`run_local_aircraft_ue.py` 用排他锁、Windows UE进程检查、每次run_id和地图哈希检查区分真正成功与仅进程退出；写入前备份地图。上述迁移核验与48图保留为历史证据；受损飞机使用独立可见性修订；其冻结证据由 `visibility-verify/capture` 生成，不能用旧 `evaluation-verify/capture` 核对新几何。当前关卡还含独立沿线资产，整张地图应使用下述沿线冷验链；不要直接对扩展地图重跑绑定7946总数的飞机冻结链。默认工程为 Windows UE 5.2，可用 `--project`、`--editor` 覆盖；可见性修订的阶段目录固定为 `/mnt/d/research-staging/aircraft-visibility-20261202`，不使用旧迁移的 `--staging` 参数。`evaluation-normalize` 在已有迁移基础上统一显示名并校正坪面落位，独立备份地图与计划后保存。53个主体显示名为 `采集_类别_三位序号`，21个配套Actor追加 `_组件两位序号`；清单用 `collection_id`/`actor_label`保存显示名，程序引用的 `target_id`/`actor`/`actor_path`不变。原展示清单只作为历史档案，并标明当前目录指针，不再描述现有布局。
+
+新飞机的 `task=part_recheck`、`task_setup=pending` 表示评测用途与待完成的飞行准备；`observation_views` 是 UE 世界米制编辑器机位，不直接作为无人机NED航点。现有单机profile、模板和多机mission仍由各自配置加载，不自动从真值表展开。完成场景登记或编辑器拍摄不能据此标记实飞通过。
+
+## 飞机损伤尺度与采集可见性
+
+`airport_damage_visibility.py` 从现有八机型的完好 `.blend` 制作独立 D1/D2 候选，不修改完好源。连续曲率铰接使单侧翼面卷折，部分 D1 采用机背压溃或尾部倾折；宽幅撕裂保留真实边界拓扑，内衬由被移除的实际蒙皮内缩，避免把多个边界投影到同一椭圆或在薄翼下露出网格板。UV、原贴图和 `DamageWear` 保留。`airport_original_damage.py` 负责原有 AircraftA/B 六个受损版本，保持原枢轴和 Actor 的20倍尺度，不修改完好对照。`verify_aircraft_visibility.py` 独立重开八机型候选并回读 FBX，核对尺度、接地、UV、内嵌贴图和完好源哈希；文件检查不能替代外观验收。局部返修可在本地生成器模型参数后加 `--grades D1` 或 `--grades D2`，只重做指定档位，未选中候选保留原生成签名；原A/B生成器用 `--only` 选择资产。
+
+`run_local_aircraft_ue.py visibility-inventory/import/surfaces/apply/verify/capture-before/capture` 把本轮输出隔离在 `/mnt/d/research-staging/aircraft-visibility-20261202`。`airport_visibility_apply.py` 冻结当前53目标身份和全场快照；仅在已有22个受损飞机Actor上换网格和相应材质，不改变Actor身份、显示名、位置、朝向、尺度和目录。新资产进入 `/Game/Airport/AircraftVisibility`，旧网格不覆盖，地图写前备份。同一修订内再次补强时，要求地图哈希等于上次成功版本，备份迭代前地图与网格，冻结首版证据；重导入后仅允许选中对象的派生包围盒变化，其他身份与快照仍核对，再执行完整验证与保存。独立重开检查范围外对象与10架完好飞机不变、接地、净空和新飞机占地外扩2米的25点坪面。直接命中混凝土通过；仅对已核实的黄色标线材质额外检查四个2米邻点：同一组件、高差小于2厘米、全部为混凝土或同一标线且至少三个为混凝土，才接受为混凝土坪面中的齐平标线。原命中三角面、材质、坐标及邻点完整保存，不把整个地面网格或其他标线一律放行。`visibility-surfaces` 仅在内存试装并记录异常点及周边射线，不保存地图。4个非网格对象的编辑器图标包围盒随RHI变化，只对其 `center_m/extent_m` 作明确例外，其他字段不豁免。
+
+已同步清单后继续返修时，归档上一版地图、候选、UE网格、双份清单与图像/核验证据；最终同步脚本用 `--expected-catalog` 显式指定归档清单，并核对其上一版地图指纹及稳定身份。写入前两份当前清单必须仍等于该冻结版本（或本次完全相同的结果），不能覆盖并发修改，也不能把上一版清单写回原始 `airport-before.json`。`visibility-surfaces` 的首轮诊断仍要求原始场景快照，已应用修订后应使用冷重开验证中的25点结果，不直接复跑首轮入口。
+
+前后对照固定修改前中心、同一组世界机位，以相机组件明确设置90度水平视场，在896×504分辨率检查45/75米斜距、多方位35度斜俯视和45米俯视。每架7图、32架共224图/阶段；临时相机不保存，取图前后地图哈希必须一致。此链路检查合成场景可见性，不代表真实灾害损伤标定、物理验证、模型识别准确率或实飞完成。受损几何改变后，原模板/部位配置必须重新准备，旧飞行结果保持历史记录，不自动认证新网格。
+
+## 独立沿线巡检资产与只读场景测量
+
+`run_scene_readiness_audit.py Airport|CoastalHarbor` 在独立UE进程中冻结目标清单，读取全场Actor、网格LOD/Nanite、碰撞设置，并导出机库或船只的诊断FBX副本；地图哈希和前后快照必须不变。`Airport --line-siting` 加密采样跑道与硬化坪材质，并保留80米高度向下的障碍射线。低高度地面射线不能替代绕飞净空或实飞认证。
+
+`airport_line_meshes.py` 从现有完好机库导出副本生成独立屋檐破口/掀板，保留未删除面的UV和五个原材质分区，新断面及支撑另用中性金属槽；原机库不改。同名WorldGrid槽不能作为FBX分区顺序依据，源副本须先按Actor实际材质赋值，再按唯一材质名映射。切口变形限定在窄带内，保留源网格三角化，防止非共面大面重三角化或断边位移影响远处屋面。跑道损伤使用不规则三维隆起唇缘、相对低洼内底和散碎渣，不切原地面，因此不宣称存在地下凹坑。FBX独立冷回读检查尺寸、法线及未被掀板覆盖的开口。`run_airport_lines_ue.py inventory → import → apply → verify → capture`（既有独立组补第三栋用受限的 `siting → extend → verify → capture`） 隔离在 `/mnt/d/research-staging/airport-lines-20261202`；新网格在 `/Game/Airport/LineInspection`，新Actor进入 `Airport/采集与抵近目标/沿线巡检目标`，只带 `AirportLineInspection` 而非原主体标签。写前备份地图，逐项保留原7946个Actor；独立沿线组新增8个Actor后全场为7954，原53主体清单保持原快照口径。新增资产和沿线真值独立登记，既有机库对照只读测量。跨栋线为60米受损栋、12米空档、60米完好栋、14米空档及58米受损栋，总204米；第三栋复用已核验网格并缩放，保存前保护既有七个新增对象不变。
+
+`measure_airport_lines.py` 独立回读FBX，对照完好源逐点区分屋面覆盖缺失/位移与实体支撑；以0.1米采样记录新增檐线实际区间，不把设计端点当作几何真值。源网格及最终变形结果均固定三角化，正面物理射线与双面诊断命中分开保留，避免把UE不命中的背面当作碰撞差异。第三栋按58/80缩放源量测坐标并单独核对实体首命中；不是第三份独立生成的损伤形态。UE冷验另核实体首命中高差，并对建议飞行带作有限射线格检查；不能把后者当连续体扫掠证书。启动器在UE前核对FBX、冷回读与量测指纹；应用在地图保存前加载并校验完整元数据，Blender批处理须使用 `--python-exit-code 1` 并检查新鲜结果文件。截图只接受当前地图对应的成功冷验，复用网格的总览以Actor名区分，拍摄前拒绝重名、拍摄后检查原场景与新增对象均未变化。
+
+沿线真值沿用 `building_origin_ue_m`、`axis_x_ue/axis_y_ue`、`local_x_at_s0_m`、`s_min_m/s_max_m` 和 `evaluation_gt.segments/damage_intervals_m`；跑道额外使用 `surface_mode=ground`，不擅自改控制后端。采集尺度分别报告：20米正俯、90度水平视场时，1920宽RGB约2.08厘米/像素，640宽Depth约6.25厘米/像素。编辑器RGB照片、碰撞射线和模型高差不等于实际深度相机或飞行验证。
+
+原飞机可见性链路的7946总数是冻结阶段基线；添加独立沿线资产后，不再直接使用它验收当前整张关卡。新沿线冷验先逐项检查原场景不变，再检查新增身份和几何，不能为了放行新增对象而删掉旧基线断言。53目标清单中的保存地图指纹仍标识其冻结的飞机证据版本，当前扩展地图指纹由独立沿线记录提供。
+
+`harbor_collision_candidates.py` 仅从只读导出的船只FBX试制独立碰撞候选，使用保留边界的近共面合并，不用凸包封舱。多方向射线及双向表面距离约束候选，未达减面与形差门槛的不导入。`run_harbor_collision_ue.py` 用独立副本执行基线、导入、诊断、查询测试及可选应用，`harbor_collision_apply.py` 的采用门控默认拒绝，不得仅因离线减面通过就替换关卡引用。挂接自定义碰撞可能触发UE重建并改变LOD设置，必须检查。候选几何通过不表示已应用、深度外形不变或帧率改善，后者必须另作UE核验与性能测量。
+
+## 港口模型外观优化
+
+`harbor_model_meshes.py` 从港口现用 FBX 制作独立的 17 种受损网格，映射到 22 个受损评测对象；保留原 UV、材质槽和米制原点，不改 12 个完好对照。屋面增加锚定保留屋架的残片，船体保留原断裂布局并调整断边、邻近外板，车辆仅在上车身增加折皱与边缘厚度。新增面补充纹理坐标和顶点色，复用既有屋面、木材材质。两座通道控制仓库 `Building_095`、`Building_098` 使用原有 UE 网格与材质，不从磁盘旧 FBX 重建；两者既有开口、横梁配置和碰撞必须保留。输出独立 FBX、可编辑 `.blend` 与 `manifest.json`，原网格文件不覆盖。模型修改属于合成外观，不代表真实结构或灾害严重度标定。
+
+`run_harbor_models_ue.py` 分阶段运行 `inventory`、分批 `import --assets`、`apply`、独立重开 `verify` 和 `capture --phase after`，使用排他锁与 Windows UE 进程检查防止并发写关卡。`harbor_model_apply.py` 把新资产存到 `/Game/CoastalHarbor/ModelRefinement`，仅替换清单内的 Actor 网格，不改标签、布局、编号及三档配额。材质按旧网格槽名继承；新增断边使用独立金属材质。完整场景快照验证范围外 Actor 及 12 个完好对照不变。固定世界机位供前后实拍对照；截图阶段不保存地图。
+
+## 课题合成图像子集
+
+`training/build_research_dataset.py` 读取服务器 08、14 索引与 14 溯源记录，筛选船只/建筑物/车辆/飞机/机库/塔台，通过已知参考路径和哈希传播隔离 07 衍生来源；08 按同类场景号绑定三档并固定种子切分，14 仅训练，图像哈希与已知引用边跨切分检查后导出 manifest、VLM 消息及审计。原图不复制不修改。`verify_research_dataset.py` 独立复核源指纹、图片哈希/可选解码、切分与导出答案。08 无部位标签时保留未知值，不编造部位或检测框；标签语义复核与 UE 参考身份核实仍是独立未完成步骤。路径、运行方式及评测边界见[课题图像数据集](课题图像数据集.md)。
 
 ## 跨机器仿真连接
 

@@ -1,0 +1,657 @@
+{
+  "scene": "Airport",
+  "original_roster_count": 53,
+  "independent_group": true,
+  "new_actor_count": 8,
+  "lines": [
+    {
+      "line_id": "AIRPORT-RUNWAY-MAIN",
+      "surface_mode": "ground",
+      "line_spec": {
+        "building_origin_ue_m": [
+          -605,
+          -1200,
+          0
+        ],
+        "axis_x_ue": [
+          0,
+          1,
+          0
+        ],
+        "axis_y_ue": [
+          -1,
+          0,
+          0
+        ],
+        "eave_y_offset_m": 0,
+        "eave_z_ue_m": 0,
+        "s_min_m": 0,
+        "s_max_m": 200,
+        "local_x_at_s0_m": 0,
+        "flight_standoff_y_m": 0,
+        "flight_z_ue_m": 17,
+        "camera_pitch_deg": -38,
+        "cruise_speed_mps": 2.5,
+        "sample_spacing_m": 2.5,
+        "coverage_bin_m": 0.5,
+        "max_gsd_cm": 3
+      },
+      "evaluation_gt": {
+        "segments": [
+          {
+            "state": "intact",
+            "s_start_m": 0,
+            "s_end_m": 51.93175029754639
+          },
+          {
+            "state": "damaged",
+            "severity": "D1",
+            "s_start_m": 51.93175029754639,
+            "s_end_m": 58.066437005996704,
+            "asset": "Runway_D1_Main",
+            "measured_height_range_m": [
+              0.00800000037997961,
+              0.15973730385303497
+            ]
+          },
+          {
+            "state": "intact",
+            "s_start_m": 58.066437005996704,
+            "s_end_m": 135.22206830978394
+          },
+          {
+            "state": "damaged",
+            "severity": "D2",
+            "s_start_m": 135.22206830978394,
+            "s_end_m": 144.78424644470215,
+            "asset": "Runway_D2_Main",
+            "measured_height_range_m": [
+              0.00800000037997961,
+              0.5399979948997498
+            ]
+          },
+          {
+            "state": "intact",
+            "s_start_m": 144.78424644470215,
+            "s_end_m": 200
+          }
+        ],
+        "damage_intervals_m": [
+          [
+            51.93175029754639,
+            58.066437005996704
+          ],
+          [
+            135.22206830978394,
+            144.78424644470215
+          ]
+        ]
+      },
+      "task_setup": "pending",
+      "geometry_collision_validated": true
+    },
+    {
+      "line_id": "AIRPORT-RUNWAY-HELDOUT",
+      "surface_mode": "ground",
+      "line_spec": {
+        "building_origin_ue_m": [
+          -605,
+          -250,
+          0
+        ],
+        "axis_x_ue": [
+          0,
+          1,
+          0
+        ],
+        "axis_y_ue": [
+          -1,
+          0,
+          0
+        ],
+        "eave_y_offset_m": 0,
+        "eave_z_ue_m": 0,
+        "s_min_m": 0,
+        "s_max_m": 120,
+        "local_x_at_s0_m": 0,
+        "flight_standoff_y_m": 0,
+        "flight_z_ue_m": 17,
+        "camera_pitch_deg": -38,
+        "cruise_speed_mps": 2.5,
+        "sample_spacing_m": 2.5,
+        "coverage_bin_m": 0.5,
+        "max_gsd_cm": 3
+      },
+      "evaluation_gt": {
+        "segments": [
+          {
+            "state": "intact",
+            "s_start_m": 0,
+            "s_end_m": 27.44204306602478
+          },
+          {
+            "state": "damaged",
+            "severity": "D1",
+            "s_start_m": 27.44204306602478,
+            "s_end_m": 32.952718019485474,
+            "asset": "Runway_D1_Heldout",
+            "measured_height_range_m": [
+              0.00800000037997961,
+              0.1795049011707306
+            ]
+          },
+          {
+            "state": "intact",
+            "s_start_m": 32.952718019485474,
+            "s_end_m": 80.63588523864746
+          },
+          {
+            "state": "damaged",
+            "severity": "D2",
+            "s_start_m": 80.63588523864746,
+            "s_end_m": 89.54542398452759,
+            "asset": "Runway_D2_Heldout",
+            "measured_height_range_m": [
+              0.00800000037997961,
+              0.489909827709198
+            ]
+          },
+          {
+            "state": "intact",
+            "s_start_m": 89.54542398452759,
+            "s_end_m": 120
+          }
+        ],
+        "damage_intervals_m": [
+          [
+            27.44204306602478,
+            32.952718019485474
+          ],
+          [
+            80.63588523864746,
+            89.54542398452759
+          ]
+        ]
+      },
+      "task_setup": "pending",
+      "geometry_collision_validated": true
+    },
+    {
+      "line_id": "AIRPORT-RUNWAY-INTACT",
+      "surface_mode": "ground",
+      "line_spec": {
+        "building_origin_ue_m": [
+          -605,
+          100,
+          0
+        ],
+        "axis_x_ue": [
+          0,
+          1,
+          0
+        ],
+        "axis_y_ue": [
+          -1,
+          0,
+          0
+        ],
+        "eave_y_offset_m": 0,
+        "eave_z_ue_m": 0,
+        "s_min_m": 0,
+        "s_max_m": 100,
+        "local_x_at_s0_m": 0,
+        "flight_standoff_y_m": 0,
+        "flight_z_ue_m": 17,
+        "camera_pitch_deg": -38,
+        "cruise_speed_mps": 2.5,
+        "sample_spacing_m": 2.5,
+        "coverage_bin_m": 0.5,
+        "max_gsd_cm": 3
+      },
+      "evaluation_gt": {
+        "segments": [
+          {
+            "state": "intact",
+            "s_start_m": 0,
+            "s_end_m": 100
+          }
+        ],
+        "damage_intervals_m": []
+      },
+      "task_setup": "pending",
+      "geometry_collision_validated": true
+    },
+    {
+      "line_id": "AIRPORT-EAVE-LONG",
+      "surface_mode": "eave",
+      "line_spec": {
+        "building_origin_ue_m": [
+          -190.178,
+          1107.7797678377347,
+          0
+        ],
+        "axis_x_ue": [
+          0,
+          1,
+          0
+        ],
+        "axis_y_ue": [
+          -1,
+          0,
+          0
+        ],
+        "eave_y_offset_m": 0,
+        "eave_z_ue_m": 12.333665759999997,
+        "s_min_m": 0,
+        "s_max_m": 80,
+        "local_x_at_s0_m": 0,
+        "flight_standoff_y_m": 22,
+        "flight_z_ue_m": 29.333665759999995,
+        "camera_pitch_deg": -38,
+        "cruise_speed_mps": 2.5,
+        "sample_spacing_m": 2.5,
+        "coverage_bin_m": 0.5,
+        "max_gsd_cm": 3
+      },
+      "evaluation_gt": {
+        "segments": [
+          {
+            "state": "intact",
+            "s_start_m": 0,
+            "s_end_m": 24.9
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 24.9,
+            "s_end_m": 32.4
+          },
+          {
+            "state": "intact",
+            "s_start_m": 32.4,
+            "s_end_m": 32.6
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 32.6,
+            "s_end_m": 32.7
+          },
+          {
+            "state": "intact",
+            "s_start_m": 32.7,
+            "s_end_m": 55.7
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 55.7,
+            "s_end_m": 63.6
+          },
+          {
+            "state": "intact",
+            "s_start_m": 63.6,
+            "s_end_m": 80.0
+          }
+        ],
+        "damage_intervals_m": [
+          [
+            24.9,
+            32.4
+          ],
+          [
+            32.6,
+            32.7
+          ],
+          [
+            55.7,
+            63.6
+          ]
+        ]
+      },
+      "task_setup": "pending",
+      "source_fbx_sha256": "6b141d1b3151aa710c4939e84693d362751e2022ce991bb4d3fc8ce40922f416",
+      "design_intervals_m": [
+        [
+          25.0,
+          32.0
+        ],
+        [
+          56.0,
+          64.0
+        ]
+      ],
+      "interval_endpoint_resolution_m": 0.1,
+      "truth_definition": "majority of 3 vertical front-facing roof-only rays at Blender x=-50,-44,-36 m: intact source roof exists but generated roof is absent or displaced >0.12 world m; front-facing physical hits including supports and double-sided diagnostic hits are retained separately",
+      "building_spans_m": [
+        [
+          0,
+          80
+        ]
+      ],
+      "damaged_building_spans_m": [
+        [
+          0,
+          80
+        ]
+      ],
+      "intact_building_spans_m": [],
+      "additional_scaled_source": null,
+      "geometry_collision_validated": true
+    },
+    {
+      "line_id": "AIRPORT-EAVE-GAP",
+      "surface_mode": "eave",
+      "line_spec": {
+        "building_origin_ue_m": [
+          -190.178,
+          1232.334825878301,
+          0
+        ],
+        "axis_x_ue": [
+          0,
+          1,
+          0
+        ],
+        "axis_y_ue": [
+          -1,
+          0,
+          0
+        ],
+        "eave_y_offset_m": 0,
+        "eave_z_ue_m": 12.333665759999997,
+        "s_min_m": 0,
+        "s_max_m": 204,
+        "local_x_at_s0_m": 0,
+        "flight_standoff_y_m": 22,
+        "flight_z_ue_m": 29.333665759999995,
+        "camera_pitch_deg": -38,
+        "cruise_speed_mps": 2.5,
+        "sample_spacing_m": 2.5,
+        "coverage_bin_m": 0.5,
+        "max_gsd_cm": 3
+      },
+      "evaluation_gt": {
+        "segments": [
+          {
+            "state": "intact",
+            "s_start_m": 0,
+            "s_end_m": 17.8
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 17.8,
+            "s_end_m": 25.8
+          },
+          {
+            "state": "intact",
+            "s_start_m": 25.8,
+            "s_end_m": 26.5
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 26.5,
+            "s_end_m": 26.7
+          },
+          {
+            "state": "intact",
+            "s_start_m": 26.7,
+            "s_end_m": 60.0
+          },
+          {
+            "state": "gap",
+            "s_start_m": 60,
+            "s_end_m": 72
+          },
+          {
+            "state": "intact",
+            "s_start_m": 72,
+            "s_end_m": 132
+          },
+          {
+            "state": "gap",
+            "s_start_m": 132,
+            "s_end_m": 146
+          },
+          {
+            "state": "intact",
+            "s_start_m": 146.0,
+            "s_end_m": 164.0525
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 164.0525,
+            "s_end_m": 169.49
+          },
+          {
+            "state": "intact",
+            "s_start_m": 169.49,
+            "s_end_m": 169.635
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 169.635,
+            "s_end_m": 169.7075
+          },
+          {
+            "state": "intact",
+            "s_start_m": 169.7075,
+            "s_end_m": 186.3825
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 186.3825,
+            "s_end_m": 192.11
+          },
+          {
+            "state": "intact",
+            "s_start_m": 192.11,
+            "s_end_m": 204.0
+          }
+        ],
+        "damage_intervals_m": [
+          [
+            17.8,
+            25.8
+          ],
+          [
+            26.5,
+            26.7
+          ],
+          [
+            164.0525,
+            169.49
+          ],
+          [
+            169.635,
+            169.7075
+          ],
+          [
+            186.3825,
+            192.11
+          ]
+        ]
+      },
+      "task_setup": "pending",
+      "source_fbx_sha256": "79d89d6af452e9817234931dfb6219b9a4cc80b656aaaea3ac53f915a2cbf2fa",
+      "design_intervals_m": [
+        [
+          18.0,
+          26.0
+        ]
+      ],
+      "interval_endpoint_resolution_m": 0.1,
+      "truth_definition": "majority of 3 vertical front-facing roof-only rays at Blender x=-50,-44,-36 m: intact source roof exists but generated roof is absent or displaced >0.12 world m; front-facing physical hits including supports and double-sided diagnostic hits are retained separately",
+      "building_spans_m": [
+        [
+          0,
+          60
+        ],
+        [
+          72,
+          132
+        ],
+        [
+          146,
+          204
+        ]
+      ],
+      "damaged_building_spans_m": [
+        [
+          0,
+          60
+        ],
+        [
+          146,
+          204
+        ]
+      ],
+      "intact_building_spans_m": [
+        [
+          72,
+          132
+        ]
+      ],
+      "additional_scaled_source": {
+        "asset": "Hangar_Line_Long",
+        "fbx_sha256": "6b141d1b3151aa710c4939e84693d362751e2022ce991bb4d3fc8ce40922f416",
+        "length_scale": 0.725,
+        "width_scale": 0.736842105263158
+      },
+      "geometry_collision_validated": true
+    },
+    {
+      "line_id": "AIRPORT-EXISTING-13-HANGAR-4321",
+      "target_id": "13-hangar-4321",
+      "actor": "StaticMeshActor_4321",
+      "readonly_existing": true,
+      "source_fbx_sha256": "b2212ea0a7836919d8100f0af0d2e488be4b1d4d91842e96fe554eef73c2123e",
+      "sample_spacing_m": 0.25,
+      "interval_endpoint_resolution_m": 0.25,
+      "method": "majority of 3 vertical rays at local x=48,50,52m; roof absent if first hit is >1m below measured gable plane",
+      "line_spec": {
+        "building_origin_ue_m": [
+          965.2841035302988,
+          1047.4860941811273,
+          0.0
+        ],
+        "axis_x_ue": [
+          -0.907234920844359,
+          -0.4206242960178711,
+          0
+        ],
+        "axis_y_ue": [
+          -0.4206242960178711,
+          0.907234920844359,
+          0
+        ],
+        "eave_y_offset_m": 0,
+        "eave_z_ue_m": 25.8891,
+        "s_min_m": 0,
+        "s_max_m": 97.6925048828125,
+        "local_x_at_s0_m": 0,
+        "flight_standoff_y_m": 22,
+        "flight_z_ue_m": 45,
+        "camera_pitch_deg": -38,
+        "cruise_speed_mps": 2.5,
+        "sample_spacing_m": 2.5,
+        "coverage_bin_m": 0.5,
+        "max_gsd_cm": 3
+      },
+      "evaluation_gt": {
+        "segments": [
+          {
+            "state": "intact",
+            "s_start_m": 0,
+            "s_end_m": 23.0
+          },
+          {
+            "state": "damaged",
+            "s_start_m": 23.0,
+            "s_end_m": 82.5
+          },
+          {
+            "state": "intact",
+            "s_start_m": 82.5,
+            "s_end_m": 97.6925048828125
+          }
+        ],
+        "damage_intervals_m": [
+          [
+            23.0,
+            82.5
+          ]
+        ]
+      },
+      "flight_validated": false,
+      "depth_sensor_validated": false,
+      "surface_mode": "eave",
+      "task_setup": "pending",
+      "ue_collision_profile_validated": true,
+      "geometry_collision_validated": true
+    }
+  ],
+  "new_line_count": 5,
+  "readonly_existing_line_count": 1,
+  "existing_control_intervals_status": "offline_measured_and_ue_sampled",
+  "flight_validated": false,
+  "depth_sensor_validated": false,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "horizontal_fov_deg": 90,
+  "nadir_20m_rgb_gsd_cm": 2.083333333333333,
+  "nadir_20m_depth_gsd_cm": 6.25,
+  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
+  "frozen_aircraft_map_sha256": "3082bc6d617f1d6e82edc9790e2bf7896acfb1d472c92c5e975277e53711014d",
+  "original_catalog_sha256": "19bf558cf96dfe8763a2657e6d60bc52d493f56c17dc34931da837439ff3b982",
+  "revision": "airport_lines_20261202_v8_three_buildings",
+  "original_scene_actor_count": 7946,
+  "total_scene_actor_count": 7954,
+  "new_actors": {
+    "沿线_跑道_001_轻损": "StaticMeshActor_7899",
+    "沿线_跑道_001_重损": "StaticMeshActor_7900",
+    "沿线_跑道_002_轻损": "StaticMeshActor_7901",
+    "沿线_跑道_002_重损": "StaticMeshActor_7902",
+    "沿线_机库_001_长檐": "StaticMeshActor_7903",
+    "沿线_机库_002_破损栋": "StaticMeshActor_7904",
+    "沿线_机库_002_完好栋": "StaticMeshActor_7905",
+    "沿线_机库_003_破损栋": "StaticMeshActor_7942"
+  },
+  "generation_manifest": "/mnt/d/research-staging/airport-lines-20261202/candidates-v8/manifest.json",
+  "generation_manifest_sha256": "46156760ba10da5368324b7003d8f04bab3c9a69bf62c6f87189f1a1649e1983",
+  "measured_profiles": "/mnt/d/research-staging/airport-lines-20261202/candidates-v8/measured-eave-profiles.json",
+  "measured_profiles_sha256": "29676115b01c4b715c9df0a018cc867fa4822c420b2dbf078e388ba5b594d9f2",
+  "verification": {
+    "apply": {
+      "result": "/mnt/d/research-staging/airport-lines-20261202/results/apply.json",
+      "result_sha256": "71a932529317925dbd40e75101d12b0dedca2e87ffbb3eed41fbfd1723eb966d",
+      "launcher": "/mnt/d/research-staging/airport-lines-20261202/results/apply-launcher.json",
+      "run_id": "9f7faef70fd343e6a46febb5683d0b79",
+      "pid": 19392
+    },
+    "verify": {
+      "result": "/mnt/d/research-staging/airport-lines-20261202/results/verify.json",
+      "result_sha256": "d0b196f565ace70241c9d9af39b3ccc6926e80001332ffa0c7f00650641816d2",
+      "launcher": "/mnt/d/research-staging/airport-lines-20261202/results/verify-launcher.json",
+      "run_id": "b73e3c99bd604c169e3a174ebd3cd1eb",
+      "pid": 23300
+    },
+    "capture": {
+      "result": "/mnt/d/research-staging/airport-lines-20261202/results/capture.json",
+      "result_sha256": "46a05e0c620351a01d650f7e6edcbe58320acf2b427585f887ff8e3447017443",
+      "launcher": "/mnt/d/research-staging/airport-lines-20261202/results/capture-launcher.json",
+      "run_id": "93f150641f7d44039c9b596e24beb94e",
+      "pid": 6684
+    }
+  },
+  "geometry_audit": "/mnt/d/research-staging/airport-lines-20261202/results/geometry-audit.json",
+  "visual_review": "/mnt/d/research-staging/airport-lines-20261202/results/line-visual-review.json",
+  "capture_integrity": "/mnt/d/research-staging/airport-lines-20261202/results/capture-integrity.json",
+  "original_target_count": 53,
+  "continuous_swept_clearance_validated": false,
+  "model_accuracy_validated": false,
+  "visual_acceptance": "reviewed_with_limits_not_photorealism_certified"
+}

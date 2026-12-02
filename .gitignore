@@ -3,6 +3,9 @@
 /weights/
 /data/*
 !/data/README.md
+!/data/metadata/
+/data/metadata/*
+!/data/metadata/scene_targets/
 /debug/*
 !/debug/README.md
 /runs/*

@@ -1,0 +1,46 @@
+{
+  "name": "FlightGear Cessna 172P",
+  "authors": "c172p team and original FlightGear C172P contributors",
+  "repository": "https://github.com/c172p-team/c172p",
+  "commit": "66ae50bd092ab2487caea3f53fbee7640920cdb9",
+  "license": "GPL-2.0 (repository LICENSE retained alongside the assets)",
+  "original_files": [
+    {
+      "file": "c172-common.ac",
+      "path_in_repository": "Models/c172-common.ac",
+      "sha256": "2026d777964edf0efd41db950392d19eccd503bf9f14288e1c6930a84072239b"
+    },
+    {
+      "file": "LICENSE",
+      "path_in_repository": "LICENSE",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "file": "fuselage.png",
+      "path_in_repository": "Models/fuselage.png",
+      "sha256": "0abd235787aff3875e4925dbdea66548ab4ebf777817f2f6440861555586a004"
+    },
+    {
+      "file": "wing.png",
+      "path_in_repository": "Models/wing.png",
+      "sha256": "bac29254864db96988d8f4917df04d04e0a9915e5b0de52d9b9bd75a32553950"
+    },
+    {
+      "file": "tail.png",
+      "path_in_repository": "Models/tail.png",
+      "sha256": "2248e1fb506af432dd06904e79e6b2d42d228642226b1261ad982b1bae17f0ac"
+    },
+    {
+      "file": "prop.png",
+      "path_in_repository": "Models/prop.png",
+      "sha256": "441cbf5a9f6b605dfedf502b433449463aac455b0f51f92e018dc4debc9cf66f"
+    }
+  ],
+  "conversion": "Static AC3D exterior with baked transforms, native UVs, and Blender-edited wing variants.",
+  "generator": "src/scene_build/c172_roster_meshes.py",
+  "variants": {
+    "C172BentTip": "856cd28fd14fb430996504c20613d32c00be55a3427f330e851733d7b855bd7a",
+    "C172BrokenWing": "e50767d1850711c45f8b46dff693770c6733bbb6dcd2e57ce8ec93b17ca2de56",
+    "C172Intact": "1ea4ab3bbd9d64a801e09ded3ea7121ee46dde7ff605ff4fb22fa2f63ffdf729"
+  }
+}

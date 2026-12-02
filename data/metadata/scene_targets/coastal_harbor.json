@@ -1,0 +1,1545 @@
+{
+  "scene": "CoastalHarbor",
+  "map": "/Game/CoastalHarbor/Maps/CoastalHarbor",
+  "purpose": "independent UE appearance truth and task candidates",
+  "coordinate_convention": "UE world metres, Z up",
+  "severity_scale": {
+    "D0": "intact",
+    "D1": "minor",
+    "D2": "severe"
+  },
+  "targets": [
+    {
+      "target_id": "Building_008",
+      "category": "building",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1181",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Building_008",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1181",
+      "assembly": [
+        "StaticMeshActor_1181"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/village_house/village_house"
+      ],
+      "xyz_m": [
+        -532.92036,
+        702.49128,
+        17.22037
+      ],
+      "center_m": [
+        -532.92036,
+        702.49128,
+        25.72342
+      ],
+      "bounds_extent_m": [
+        10.66056,
+        10.29164,
+        8.50305
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "village_house"
+    },
+    {
+      "target_id": "Building_078",
+      "category": "building",
+      "severity": "D0",
+      "actor": "StaticMeshActor_482",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Building_078",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_482",
+      "assembly": [
+        "StaticMeshActor_482"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Meshes/Shop4"
+      ],
+      "xyz_m": [
+        -273.25068,
+        196.28706,
+        2.02476
+      ],
+      "center_m": [
+        -273.16584,
+        197.37916,
+        5.26954
+      ],
+      "bounds_extent_m": [
+        9.91857,
+        7.28856,
+        3.24478
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "harbor_fish_market_shop"
+    },
+    {
+      "target_id": "Building_107",
+      "category": "building",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1327",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "line_inspection",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Building_107",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1327",
+      "assembly": [
+        "StaticMeshActor_1327"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/warehouse/warehouse"
+      ],
+      "xyz_m": [
+        -327.16509,
+        -97.83562,
+        0.035
+      ],
+      "center_m": [
+        -327.16509,
+        -97.83562,
+        4.19438
+      ],
+      "bounds_extent_m": [
+        16.67159,
+        11.83021,
+        4.15938
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "harbor_gabled_warehouse"
+    },
+    {
+      "target_id": "Building_116",
+      "category": "building",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1336",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Building_116",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1336",
+      "assembly": [
+        "StaticMeshActor_1336"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/harbour_office/harbour_office"
+      ],
+      "xyz_m": [
+        -501.56908,
+        473.40559,
+        3.46191
+      ],
+      "center_m": [
+        -501.56908,
+        473.40559,
+        16.76666
+      ],
+      "bounds_extent_m": [
+        7.79887,
+        11.13539,
+        13.30475
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "harbour_office"
+    },
+    {
+      "target_id": "Vessel_006",
+      "category": "vessel",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1346",
+      "damaged_parts": [],
+      "evidence": "intact visible hull",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vessel_006",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1346",
+      "assembly": [
+        "StaticMeshActor_1346"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/fishing_trawler/fishing_trawler"
+      ],
+      "xyz_m": [
+        -646.0,
+        -311.0,
+        -4.28
+      ],
+      "center_m": [
+        -646.0,
+        -311.0,
+        1.16292
+      ],
+      "bounds_extent_m": [
+        3.18422,
+        9.75,
+        5.44292
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "fishing_trawler"
+    },
+    {
+      "target_id": "Vessel_029",
+      "category": "vessel",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1369",
+      "damaged_parts": [],
+      "evidence": "intact visible hull",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vessel_029",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1369",
+      "assembly": [
+        "StaticMeshActor_1369"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/tugboat/tugboat"
+      ],
+      "xyz_m": [
+        -140.0,
+        -530.0,
+        -3.77
+      ],
+      "center_m": [
+        -140.0,
+        -530.0,
+        0.54762
+      ],
+      "bounds_extent_m": [
+        6.82463,
+        6.87345,
+        4.31762
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "tugboat"
+    },
+    {
+      "target_id": "Vessel_033",
+      "category": "vessel",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1373",
+      "damaged_parts": [],
+      "evidence": "intact visible hull",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vessel_033",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1373",
+      "assembly": [
+        "StaticMeshActor_1373"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/speedboat/speedboat"
+      ],
+      "xyz_m": [
+        88.05183,
+        -189.89685,
+        -0.80054
+      ],
+      "center_m": [
+        88.0,
+        -189.678,
+        0.17361
+      ],
+      "bounds_extent_m": [
+        3.73735,
+        2.01265,
+        1.20564
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "speedboat"
+    },
+    {
+      "target_id": "Vessel_040",
+      "category": "vessel",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1380",
+      "damaged_parts": [],
+      "evidence": "intact visible hull",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vessel_040",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1380",
+      "assembly": [
+        "StaticMeshActor_1380"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/skiff/skiff"
+      ],
+      "xyz_m": [
+        914.26992,
+        -190.08447,
+        -2.18987
+      ],
+      "center_m": [
+        914.0,
+        -189.96,
+        -0.07492
+      ],
+      "bounds_extent_m": [
+        3.77115,
+        4.9565,
+        2.36517
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "skiff"
+    },
+    {
+      "target_id": "Vehicle_026",
+      "category": "vehicle",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1400",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_026",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1400",
+      "assembly": [
+        "StaticMeshActor_1400"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/family_sedan/family_sedan"
+      ],
+      "xyz_m": [
+        -718.9,
+        -185.0,
+        0.18
+      ],
+      "center_m": [
+        -718.9,
+        -185.0,
+        0.87216
+      ],
+      "bounds_extent_m": [
+        1.12083,
+        2.39685,
+        0.69216
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "family_sedan"
+    },
+    {
+      "target_id": "Vehicle_053",
+      "category": "vehicle",
+      "severity": "D0",
+      "actor": "SkeletalMeshActor_12",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_053",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.SkeletalMeshActor_12",
+      "assembly": [
+        "SkeletalMeshActor_12"
+      ],
+      "mesh_assets": [
+        "/ProjectAirSim/VehicleAdv/SUV/SUV"
+      ],
+      "xyz_m": [
+        -302.05172,
+        156.01879,
+        1.20995
+      ],
+      "center_m": [
+        -302.05374,
+        156.00347,
+        2.19155
+      ],
+      "bounds_extent_m": [
+        1.2762,
+        2.47823,
+        0.96687
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "SUV"
+    },
+    {
+      "target_id": "Vehicle_075",
+      "category": "vehicle",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1439",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vehicle_075",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1439",
+      "assembly": [
+        "StaticMeshActor_1439"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/pickup_truck/pickup_truck"
+      ],
+      "xyz_m": [
+        -380.10818,
+        252.27537,
+        1.63628
+      ],
+      "center_m": [
+        -380.10818,
+        252.27537,
+        2.58063
+      ],
+      "bounds_extent_m": [
+        2.96247,
+        2.32856,
+        0.94436
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "pickup_truck"
+    },
+    {
+      "target_id": "Vehicle_113",
+      "category": "vehicle",
+      "severity": "D0",
+      "actor": "StaticMeshActor_1477",
+      "damaged_parts": [],
+      "evidence": "intact exterior",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_113",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1477",
+      "assembly": [
+        "StaticMeshActor_1477"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Library/forklift/forklift"
+      ],
+      "xyz_m": [
+        -459.0,
+        -166.0,
+        0.17
+      ],
+      "center_m": [
+        -459.0,
+        -166.0,
+        1.24629
+      ],
+      "bounds_extent_m": [
+        1.85,
+        0.63313,
+        1.07629
+      ],
+      "damage_severity": "intact",
+      "appearance_family": "forklift"
+    },
+    {
+      "target_id": "Building_071",
+      "category": "building",
+      "severity": "D1",
+      "actor": "StaticMeshActor_479",
+      "damaged_parts": [
+        "雨棚"
+      ],
+      "evidence": "单端条纹雨棚撕脱下垂，主体与立面连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Building_071",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_479",
+      "assembly": [
+        "StaticMeshActor_479"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_Awning"
+      ],
+      "xyz_m": [
+        -666.88178,
+        -39.85488,
+        0.035
+      ],
+      "center_m": [
+        -666.99555,
+        -39.15848,
+        3.87
+      ],
+      "bounds_extent_m": [
+        7.97669,
+        6.19785,
+        3.835
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "harbor_fish_market_shop",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_Awning",
+        "previous_mesh_asset": "/Game/CoastalHarbor/StreetArchitecture/ShopFishMarket",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Building_085",
+      "category": "building",
+      "severity": "D1",
+      "actor": "StaticMeshActor_485",
+      "damaged_parts": [
+        "雨棚"
+      ],
+      "evidence": "单端条纹雨棚撕脱下垂，主体与立面连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Building_085",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_485",
+      "assembly": [
+        "StaticMeshActor_485"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_Awning"
+      ],
+      "xyz_m": [
+        -410.95553,
+        50.6383,
+        0.16579
+      ],
+      "center_m": [
+        -410.76732,
+        49.95824,
+        4.00079
+      ],
+      "bounds_extent_m": [
+        8.34649,
+        6.8448,
+        3.835
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "harbor_fish_market_shop",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_Awning",
+        "previous_mesh_asset": "/Game/CoastalHarbor/StreetArchitecture/ShopFishMarket",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Building_095",
+      "category": "building",
+      "severity": "D1",
+      "actor": "StaticMeshActor_489",
+      "damaged_parts": [
+        "局部屋面板"
+      ],
+      "evidence": "一个坡面的单组板缺失，相邻单组掀起，屋架和墙体主体连续。",
+      "task": "indoor_entry",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "secondary_tasks": [
+        "line_inspection"
+      ],
+      "entry_state": "blocked",
+      "breach_ground_truth": "configs/missions/coastal_harbor_indoor_entry.json",
+      "actor_label": "Building_095",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_489",
+      "assembly": [
+        "StaticMeshActor_489"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Meshes/ShedTornRoof"
+      ],
+      "xyz_m": [
+        -365.4107,
+        -98.95724,
+        0.035
+      ],
+      "center_m": [
+        -365.4107,
+        -98.95724,
+        7.25656
+      ],
+      "bounds_extent_m": [
+        16.28682,
+        10.32802,
+        7.22156
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "harbor_gabled_warehouse"
+    },
+    {
+      "target_id": "Building_098",
+      "category": "building",
+      "severity": "D1",
+      "actor": "StaticMeshActor_492",
+      "damaged_parts": [
+        "局部屋面板"
+      ],
+      "evidence": "一个坡面的单组板缺失，相邻单组掀起，屋架和墙体主体连续。",
+      "task": "indoor_entry",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "secondary_tasks": [
+        "line_inspection"
+      ],
+      "entry_state": "passable",
+      "breach_ground_truth": "configs/missions/coastal_harbor_indoor_entry.json",
+      "actor_label": "Building_098",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_492",
+      "assembly": [
+        "StaticMeshActor_492"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/Meshes/ShedTornRoof_Passable"
+      ],
+      "xyz_m": [
+        -781.58133,
+        -96.6868,
+        0.035
+      ],
+      "center_m": [
+        -781.58133,
+        -96.6868,
+        7.25656
+      ],
+      "bounds_extent_m": [
+        16.22694,
+        10.23004,
+        7.22156
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "harbor_gabled_warehouse"
+    },
+    {
+      "target_id": "Building_100",
+      "category": "building",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1320",
+      "damaged_parts": [
+        "屋面与屋架"
+      ],
+      "evidence": "屋面 12 个板跨中连续损失 6 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "ShedRoofCollapse1",
+      "fit_footprint": true,
+      "projected_missing_fraction": 0.5,
+      "actor_label": "Building_100",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1320",
+      "assembly": [
+        "StaticMeshActor_1320"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse1"
+      ],
+      "xyz_m": [
+        -901.22044,
+        -89.71031,
+        0.035
+      ],
+      "center_m": [
+        -901.23527,
+        -89.71488,
+        4.17517
+      ],
+      "bounds_extent_m": [
+        13.25022,
+        15.93048,
+        4.14017
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "harbor_gabled_warehouse",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse1",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/ShedRoofCollapse1",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Building_101",
+      "category": "building",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1321",
+      "damaged_parts": [
+        "屋面与屋架"
+      ],
+      "evidence": "屋面 12 个板跨中连续损失 5 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "ShedRoofCollapse2",
+      "fit_footprint": true,
+      "projected_missing_fraction": 0.4166666666666667,
+      "actor_label": "Building_101",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1321",
+      "assembly": [
+        "StaticMeshActor_1321"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse2"
+      ],
+      "xyz_m": [
+        -377.88257,
+        17.22875,
+        0.0823
+      ],
+      "center_m": [
+        -377.863,
+        17.16511,
+        5.34916
+      ],
+      "bounds_extent_m": [
+        20.24265,
+        16.86304,
+        5.26686
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "harbor_gabled_warehouse",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse2",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/ShedRoofCollapse2",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Building_104",
+      "category": "building",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1324",
+      "damaged_parts": [
+        "屋面与屋架"
+      ],
+      "evidence": "屋面 12 个板跨中连续损失 6 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "ShedRoofCollapse3",
+      "fit_footprint": true,
+      "projected_missing_fraction": 0.5,
+      "actor_label": "Building_104",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1324",
+      "assembly": [
+        "StaticMeshActor_1324"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse3"
+      ],
+      "xyz_m": [
+        -190.51811,
+        -65.72474,
+        0.035
+      ],
+      "center_m": [
+        -190.41557,
+        -65.78288,
+        4.93303
+      ],
+      "bounds_extent_m": [
+        18.70629,
+        20.03938,
+        4.89803
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "harbor_gabled_warehouse",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse3",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/ShedRoofCollapse3",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Building_106",
+      "category": "building",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1326",
+      "damaged_parts": [
+        "屋面与屋架"
+      ],
+      "evidence": "屋面 12 个板跨中连续损失 5 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "ShedRoofCollapse4",
+      "fit_footprint": true,
+      "projected_missing_fraction": 0.4166666666666667,
+      "actor_label": "Building_106",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1326",
+      "assembly": [
+        "StaticMeshActor_1326"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse4"
+      ],
+      "xyz_m": [
+        -614.32395,
+        10.33417,
+        0.04913
+      ],
+      "center_m": [
+        -614.3361,
+        10.38147,
+        3.88387
+      ],
+      "bounds_extent_m": [
+        14.49566,
+        11.81993,
+        3.83474
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "harbor_gabled_warehouse",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse4",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/ShedRoofCollapse4",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_002",
+      "category": "vessel",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1342",
+      "damaged_parts": [
+        "船壳和栏杆"
+      ],
+      "evidence": "局部船壳凹陷及栏杆弯折，船壳主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vessel_002",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1342",
+      "assembly": [
+        "StaticMeshActor_1342"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMinor"
+      ],
+      "xyz_m": [
+        -808.01506,
+        -333.0,
+        -3.21
+      ],
+      "center_m": [
+        -807.99329,
+        -333.0,
+        -1.07427
+      ],
+      "bounds_extent_m": [
+        1.77621,
+        4.5,
+        2.13573
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "skiff",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/skiff/skiff_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_026",
+      "category": "vessel",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1366",
+      "damaged_parts": [
+        "船壳和栏杆"
+      ],
+      "evidence": "局部船壳凹陷及栏杆弯折，船壳主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vessel_026",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1366",
+      "assembly": [
+        "StaticMeshActor_1366"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SpeedboatMinor"
+      ],
+      "xyz_m": [
+        -860.0,
+        -530.0,
+        -3.07
+      ],
+      "center_m": [
+        -860.0,
+        -530.0,
+        -2.07023
+      ],
+      "bounds_extent_m": [
+        3.6872,
+        2.1892,
+        0.99977
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "speedboat",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SpeedboatMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/speedboat/speedboat_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_037",
+      "category": "vessel",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1377",
+      "damaged_parts": [
+        "船壳和栏杆"
+      ],
+      "evidence": "局部船壳凹陷及栏杆弯折，船壳主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vessel_037",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1377",
+      "assembly": [
+        "StaticMeshActor_1377"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMinor"
+      ],
+      "xyz_m": [
+        560.29075,
+        -227.91874,
+        -2.09912
+      ],
+      "center_m": [
+        559.99616,
+        -227.51271,
+        -0.02303
+      ],
+      "bounds_extent_m": [
+        4.94081,
+        4.43229,
+        2.48055
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "skiff",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/skiff/skiff_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_035",
+      "category": "vessel",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1375",
+      "damaged_parts": [
+        "桅杆、船壳和栏杆"
+      ],
+      "evidence": "独立桅杆弯折，伴随局部船壳凹陷、栏杆弯折；主船体未断裂。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vessel_035",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1375",
+      "assembly": [
+        "StaticMeshActor_1375"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugMinor"
+      ],
+      "xyz_m": [
+        322.5701,
+        -207.27117,
+        -1.03517
+      ],
+      "center_m": [
+        323.86463,
+        -206.14841,
+        2.47804
+      ],
+      "bounds_extent_m": [
+        7.70368,
+        8.00109,
+        4.66889
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "tugboat",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/StormAftermath/TugBentMast",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_034",
+      "category": "vessel",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1374",
+      "damaged_parts": [
+        "船壳"
+      ],
+      "evidence": "主船壳横向断开，两段错开，断端可见。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "SkiffSplitHull",
+      "materials_from": "skiff",
+      "actor_label": "Vessel_034",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1374",
+      "assembly": [
+        "StaticMeshActor_1374"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMajor"
+      ],
+      "xyz_m": [
+        205.50583,
+        -236.12385,
+        -2.08727
+      ],
+      "center_m": [
+        206.05476,
+        -236.55767,
+        -0.0679
+      ],
+      "bounds_extent_m": [
+        4.92284,
+        4.93861,
+        2.60473
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "skiff",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/SkiffSplitHull",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_038",
+      "category": "vessel",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1378",
+      "damaged_parts": [
+        "船壳"
+      ],
+      "evidence": "主船壳横向断裂并错位，舱面与外板连续性中断。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "TugSplitHull",
+      "materials_from": "tugboat",
+      "actor_label": "Vessel_038",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1378",
+      "assembly": [
+        "StaticMeshActor_1378"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugMajor"
+      ],
+      "xyz_m": [
+        678.79036,
+        -185.70656,
+        -1.24124
+      ],
+      "center_m": [
+        678.64883,
+        -186.41751,
+        3.09533
+      ],
+      "bounds_extent_m": [
+        8.67062,
+        7.95686,
+        5.19476
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "tugboat",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/TugSplitHull",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_032",
+      "category": "vessel",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1372",
+      "damaged_parts": [
+        "驾驶室与上层结构"
+      ],
+      "evidence": "驾驶室和上部舱面大范围塌压，低位船体仍保留。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "TrawlerCrushedWheelhouse",
+      "materials_from": "fishing_trawler",
+      "actor_label": "Vessel_032",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1372",
+      "assembly": [
+        "StaticMeshActor_1372"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TrawlerMajor"
+      ],
+      "xyz_m": [
+        580.0,
+        -530.0,
+        -4.99051
+      ],
+      "center_m": [
+        580.03709,
+        -529.7425,
+        -0.37081
+      ],
+      "bounds_extent_m": [
+        14.5297,
+        6.66626,
+        4.6197
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "fishing_trawler",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TrawlerMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/TrawlerCrushedWheelhouse",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vessel_027",
+      "category": "vessel",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1367",
+      "damaged_parts": [
+        "驾驶室与上层结构"
+      ],
+      "evidence": "驾驶室主体和其顶部设备整体压塌，低位船体仍保留。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "TugCrushedWheelhouse",
+      "materials_from": "tugboat",
+      "actor_label": "Vessel_027",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1367",
+      "assembly": [
+        "StaticMeshActor_1367"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugCabinMajor"
+      ],
+      "xyz_m": [
+        -620.0,
+        -665.0,
+        -3.77
+      ],
+      "center_m": [
+        -619.88945,
+        -665.11886,
+        -1.47815
+      ],
+      "bounds_extent_m": [
+        7.04419,
+        6.8247,
+        2.29185
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "tugboat",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugCabinMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/TugCrushedWheelhouse",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_002",
+      "category": "vehicle",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1381",
+      "damaged_parts": [
+        "车顶和上车身"
+      ],
+      "evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_002",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1381",
+      "assembly": [
+        "StaticMeshActor_1381"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SedanMinor"
+      ],
+      "xyz_m": [
+        -718.74502,
+        -202.99132,
+        0.18
+      ],
+      "center_m": [
+        -718.75132,
+        -202.99091,
+        0.82557
+      ],
+      "bounds_extent_m": [
+        1.15391,
+        2.41025,
+        0.64557
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "family_sedan",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SedanMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/family_sedan/family_sedan_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_017",
+      "category": "vehicle",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1393",
+      "damaged_parts": [
+        "车顶和上车身"
+      ],
+      "evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_017",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1393",
+      "assembly": [
+        "StaticMeshActor_1393"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SedanMinor"
+      ],
+      "xyz_m": [
+        -697.80002,
+        -194.03235,
+        0.18
+      ],
+      "center_m": [
+        -697.80632,
+        -194.03191,
+        0.82557
+      ],
+      "bounds_extent_m": [
+        1.1656,
+        2.41457,
+        0.64557
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "family_sedan",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SedanMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/family_sedan/family_sedan_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_069",
+      "category": "vehicle",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1433",
+      "damaged_parts": [
+        "车顶和上车身"
+      ],
+      "evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_069",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1433",
+      "assembly": [
+        "StaticMeshActor_1433"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMinor"
+      ],
+      "xyz_m": [
+        -273.13438,
+        307.45373,
+        3.63047
+      ],
+      "center_m": [
+        -273.13414,
+        307.45358,
+        4.74753
+      ],
+      "bounds_extent_m": [
+        2.31201,
+        2.83224,
+        1.11707
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "delivery_van",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/delivery_van/delivery_van_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_084",
+      "category": "vehicle",
+      "severity": "D1",
+      "actor": "StaticMeshActor_1448",
+      "damaged_parts": [
+        "车顶和上车身"
+      ],
+      "evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vehicle_084",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1448",
+      "assembly": [
+        "StaticMeshActor_1448"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMinor"
+      ],
+      "xyz_m": [
+        -109.82352,
+        226.96576,
+        4.04806
+      ],
+      "center_m": [
+        -109.82326,
+        226.96566,
+        5.16513
+      ],
+      "bounds_extent_m": [
+        1.95835,
+        2.86543,
+        1.11707
+      ],
+      "damage_severity": "minor",
+      "appearance_family": "delivery_van",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMinor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/delivery_van/delivery_van_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_092",
+      "category": "vehicle",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1456",
+      "damaged_parts": [
+        "整车与车身外板"
+      ],
+      "evidence": "整车侧翻且局部车身变形，按当前评估规则属于整体失稳。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "existing",
+      "actor_label": "Vehicle_092",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1456",
+      "assembly": [
+        "StaticMeshActor_1456"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_DumpMajor"
+      ],
+      "xyz_m": [
+        -675.81603,
+        331.67568,
+        1.96445
+      ],
+      "center_m": [
+        -675.23297,
+        333.11238,
+        2.1522
+      ],
+      "bounds_extent_m": [
+        4.49412,
+        3.15911,
+        1.61516
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "dump_truck",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_DumpMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/dump_truck/dump_truck_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_099",
+      "category": "vehicle",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1463",
+      "damaged_parts": [
+        "整车与车身外板"
+      ],
+      "evidence": "整车侧翻且局部车身变形，按当前评估规则属于整体失稳。",
+      "task": "part_recheck",
+      "source": "harbor_existing_geometry",
+      "task_setup": "pending",
+      "actor_label": "Vehicle_099",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1463",
+      "assembly": [
+        "StaticMeshActor_1463"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_DumpMajor"
+      ],
+      "xyz_m": [
+        -781.17171,
+        131.99114,
+        2.08945
+      ],
+      "center_m": [
+        -780.8158,
+        130.48203,
+        2.2772
+      ],
+      "bounds_extent_m": [
+        4.43518,
+        2.63167,
+        1.61516
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "dump_truck",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_DumpMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/Library/dump_truck/dump_truck_Storm",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_071",
+      "category": "vehicle",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1435",
+      "damaged_parts": [
+        "驾驶舱与上车身"
+      ],
+      "evidence": "上部车身大范围压塌，破裂车顶可见折痕和缺口。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "VanCrushedCabin",
+      "materials_from": "delivery_van",
+      "actor_label": "Vehicle_071",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1435",
+      "assembly": [
+        "StaticMeshActor_1435"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMajor"
+      ],
+      "xyz_m": [
+        689.81225,
+        -5.65134,
+        0.107
+      ],
+      "center_m": [
+        689.75915,
+        -5.67176,
+        1.26917
+      ],
+      "bounds_extent_m": [
+        2.02511,
+        2.88644,
+        1.16217
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "delivery_van",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/VanCrushedCabin",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "target_id": "Vehicle_090",
+      "category": "vehicle",
+      "severity": "D2",
+      "actor": "StaticMeshActor_1454",
+      "damaged_parts": [
+        "驾驶舱与上车身"
+      ],
+      "evidence": "驾驶舱上部明显偏折和压塌，车顶外板出现破口。",
+      "task": "part_recheck",
+      "source": "harbor_new_geometry",
+      "task_setup": "pending",
+      "replacement": "PickupCrushedCabin",
+      "materials_from": "pickup_truck",
+      "actor_label": "Vehicle_090",
+      "actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1454",
+      "assembly": [
+        "StaticMeshActor_1454"
+      ],
+      "mesh_assets": [
+        "/Game/CoastalHarbor/ModelRefinement/HarborRefined_PickupMajor"
+      ],
+      "xyz_m": [
+        -676.32686,
+        150.47358,
+        0.593
+      ],
+      "center_m": [
+        -676.33729,
+        150.5184,
+        1.29816
+      ],
+      "bounds_extent_m": [
+        2.9455,
+        1.77093,
+        0.70516
+      ],
+      "damage_severity": "severe",
+      "appearance_family": "pickup_truck",
+      "appearance_refinement": {
+        "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_PickupMajor",
+        "previous_mesh_asset": "/Game/CoastalHarbor/ResearchRoster/PickupCrushedCabin",
+        "manifest": "/mnt/d/research-staging/harbor-models-20261201/library/manifest.json",
+        "verification": "/mnt/d/research-staging/harbor-models-20261201/results/harbor-verify.json",
+        "date": "2026-12-01"
+      }
+    }
+  ]
+}

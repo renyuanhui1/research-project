@@ -1,0 +1,96 @@
+{
+  "generator": "src/scene_build/airport_fighter_meshes.py",
+  "assets": [
+    {
+      "target_id": "Survey_Aircraft_09",
+      "family": "delta-fighter",
+      "source": "https://tevy.dev/models/delta-fighter",
+      "download": "https://tevy.dev/models/delta-fighter/v1/lod0.glb",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "CC0 1.0, https://tevy.dev",
+      "sha256": "826a9e4f5f197a091f0b4ddabe7967c6b1ae091e25ca79b136effeb7239ba1f5",
+      "derived_mesh": "FighterDeltaClean.fbx",
+      "derived_sha256": "70253a50f8c175b4c4d7b5974df32c05ca0891b736e651a93a4e0c6ef9d88822",
+      "changes": "Static FBX conversion and grounding. 三角翼、前翼与机身蒙皮连续，外形完整。"
+    },
+    {
+      "target_id": "Survey_Aircraft_10",
+      "family": "multirole-fighter",
+      "source": "https://vinish.dev/free-3d-models/fighter-jets",
+      "download": "https://vinish-models.pages.dev/fighter-jets/multirole-fighter.glb",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "\"Multirole Fighter\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "a21b0d38515bd313794f94e511f1bf0aa87fcd14912b8360c17df49bfd61f609",
+      "derived_mesh": "FighterMultiroleClean.fbx",
+      "derived_sha256": "2ec7f15d98ab2e913c83b68df32665abaddf9bb4a4ac9da39f7c5729c3eedda7",
+      "changes": "Static FBX conversion and grounding. 主翼、尾翼、座舱外壳和起落架外形完整。"
+    },
+    {
+      "target_id": "Survey_Aircraft_11",
+      "family": "vtol-jump-jet",
+      "source": "https://vinish.dev/free-3d-models/fighter-jets",
+      "download": "https://vinish-models.pages.dev/fighter-jets/vtol-jump-jet.glb",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "\"VTOL Jump Jet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "906c322ebd5fe3f96ea2aaaad244ff0f2998655b1f27bc85988f9c7f317365a3",
+      "derived_mesh": "FighterVtolClean.fbx",
+      "derived_sha256": "84125e3454a959946487dc7836f7787f5b78aeab5d821f7ab2d14a2263823f1e",
+      "changes": "Static FBX conversion and grounding. 左右主翼与机身外壳完整，外观无破损。"
+    },
+    {
+      "target_id": "Survey_Aircraft_12",
+      "family": "vintage-prop-fighter",
+      "source": "https://tevy.dev/models/vintage-prop-fighter",
+      "download": "https://tevy.dev/models/vintage-prop-fighter/v1/lod0.glb",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "CC0 1.0, https://tevy.dev",
+      "sha256": "face01b35867bbe86d18a19a75fddd54a8f36ef2811371594712e3a3c07dbc04",
+      "derived_mesh": "FighterVintageLight.fbx",
+      "derived_sha256": "0e159128bdb2dc17a3b3fcc8e5054a711b62ec802438b17b3995a4f4595aae88",
+      "changes": "Static FBX conversion and grounding. 一侧翼尖局部上卷，蒙皮出现压皱；整段翼面仍相连。"
+    },
+    {
+      "target_id": "Survey_Aircraft_13",
+      "family": "swept-wing-jet-1950s",
+      "source": "https://vinish.dev/free-3d-models/fighter-jets",
+      "download": "https://vinish-models.pages.dev/fighter-jets/swept-wing-jet-1950s.glb",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "\"Swept-Wing Jet (1950s)\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "3f7233a0e3adb527299d235dd5777d8a135003b5895a2c11ff315c8d19fe8a88",
+      "derived_mesh": "FighterSweptLight.fbx",
+      "derived_sha256": "32d23dd0de445051c054b7bf74b11ee88c61f07d07c5bc57e6cf233ca39500a5",
+      "changes": "Static FBX conversion and grounding. 外翼局部折皱和偏移，翼根和主翼跨度仍连续。"
+    },
+    {
+      "target_id": "Survey_Aircraft_14",
+      "family": "stealth-fighter",
+      "source": "https://tevy.dev/models/stealth-fighter",
+      "download": "https://tevy.dev/models/stealth-fighter/v1/lod0.glb",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "CC0 1.0, https://tevy.dev",
+      "sha256": "94df90b86313ef38c4713de502bf1c8cd51a43021602b1a0595f28de112b18e3",
+      "derived_mesh": "FighterStealthHeavy.fbx",
+      "derived_sha256": "b6e24009b687329b9f93a4ad0661dcb80269ddadacc7585f21b8e73c4ccb4355",
+      "changes": "Static FBX conversion and grounding. 主翼外段缺失，留下错位的不规则断边、向上翘曲的蒙皮和外露内部构件。"
+    },
+    {
+      "target_id": "Survey_Aircraft_15",
+      "family": "swing-wing-fighter-bomber",
+      "source": "https://vinish.dev/free-3d-models/fighter-jets",
+      "download": "https://vinish-models.pages.dev/fighter-jets/swing-wing-fighter-bomber.glb",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "\"Swing-Wing Fighter-Bomber\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "63b71add659d31becb34463cc46f6ef8850f1f49aa5897dfacb8ce3a808f52dc",
+      "derived_mesh": "FighterSwingHeavy.fbx",
+      "derived_sha256": "15266eae6aac516acc0a30fa76d6750149681dd3f22e758d3f92fb745c095b13",
+      "changes": "Static FBX conversion and grounding. 主翼外段缺失，剩余翼面向下扭折，断边蒙皮撕裂并露出内部构件。"
+    }
+  ]
+}

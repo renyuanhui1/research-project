@@ -1,0 +1,1359 @@
+{
+  "scene": "Airport",
+  "map": "/Game/Airport/Maps/Airport",
+  "purpose": "historical snapshot of the retired aircraft display layout; not current coordinates",
+  "status": "archived_after_evaluation_migration",
+  "current_catalog": "data/metadata/scene_targets/airport.json",
+  "current_verification": "/mnt/d/research-staging/aircraft-textured-20261201/evaluation/results/evaluation-verify.json",
+  "formal_evaluation": false,
+  "severity_meaning": "synthetic appearance labels",
+  "folder": "Airport/飞机外观展示/八机型三档",
+  "asset_root": "/Game/Airport/LocalAircraftDamage",
+  "generation_manifest": "/mnt/d/research-staging/aircraft-textured-20261201/production-library/local-aircraft-geometry.json",
+  "source_integrity": "/mnt/d/research-staging/aircraft-textured-20261201/results/source-integrity.json",
+  "blender_verification": "/mnt/d/research-staging/aircraft-textured-20261201/results/production-verification.json",
+  "ue_verification": "/mnt/d/research-staging/aircraft-textured-20261201/results/display-verify.json",
+  "original_actor_count": 7929,
+  "map_backup": "/mnt/d/research-staging/aircraft-textured-20261201/results/Airport-before-display.umap",
+  "backup_sha256": "8509bac115233dc4856c493468df52f05ca8e96aef811bf01495ac782a520a34",
+  "actors": [
+    {
+      "model": "f-22",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7914",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7914",
+      "source_asset_signature": "7d7328c84fb1e03cc9df348076d5989f2cb79bb8b5041971b4ec9a165f1afb32",
+      "label": "Local_f_22_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_22_D0",
+      "xyz_m": [
+        280.0,
+        80.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        80.0,
+        2.03191
+      ],
+      "extent_m": [
+        9.4976,
+        6.7803,
+        2.03191
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D0_Color.Local_f_22_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D0_Normal.Local_f_22_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D0_MR.Local_f_22_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_22_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ef4cbf03c959.M_Fighter_ef4cbf03c959",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_40d48ace7739.M_Fighter_40d48ace7739",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e657f4912ec9.M_Fighter_e657f4912ec9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-22",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7915",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7915",
+      "source_asset_signature": "09a529d64776afc4f88d8b0931e89a36393446faa88c2b05607b53d542eb4b4e",
+      "label": "Local_f_22_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_22_D1",
+      "xyz_m": [
+        314.0,
+        80.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        80.0,
+        2.03191
+      ],
+      "extent_m": [
+        9.4976,
+        6.7803,
+        2.03191
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D1_Color.Local_f_22_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D1_Normal.Local_f_22_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D1_MR.Local_f_22_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_22_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_4ee43cf0337e.M_Fighter_4ee43cf0337e",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_22_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_40d48ace7739.M_Fighter_40d48ace7739",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e657f4912ec9.M_Fighter_e657f4912ec9",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-22",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7916",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7916",
+      "source_asset_signature": "e06873878d6c1c40fa9dc9529ebb9e3e72f44ada752ac26da1f0aa9d2ff7fa33",
+      "label": "Local_f_22_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_22_D2",
+      "xyz_m": [
+        348.0,
+        80.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        80.0,
+        2.03191
+      ],
+      "extent_m": [
+        9.4976,
+        6.7803,
+        2.03191
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D2_Color.Local_f_22_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D2_Normal.Local_f_22_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_22_D2_MR.Local_f_22_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_22_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_531672d66d27.M_Fighter_531672d66d27",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_22_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_40d48ace7739.M_Fighter_40d48ace7739",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e657f4912ec9.M_Fighter_e657f4912ec9",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_22_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-16",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7917",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7917",
+      "source_asset_signature": "d2e34a5c0e252ad07f83ce770e13d195711857789ed7c34a715cc4013af270d8",
+      "label": "Local_f_16_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_16_D0",
+      "xyz_m": [
+        280.0,
+        110.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        110.0,
+        2.59029
+      ],
+      "extent_m": [
+        7.546,
+        4.69679,
+        2.59029
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D0_Color.Local_f_16_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D0_Normal.Local_f_16_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D0_MR.Local_f_16_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_16_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e1fc0368e5bf.M_Fighter_e1fc0368e5bf",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_8cdd8de3b837.M_Fighter_8cdd8de3b837",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_f2f337749a59.M_Fighter_f2f337749a59",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D0_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ba4a323b83a5.M_Fighter_ba4a323b83a5",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-16",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7918",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7918",
+      "source_asset_signature": "c3d61fcfa61733bfb1aa3f75c39561d753a2a0159cc01d8f2a303ab5a9ffc49f",
+      "label": "Local_f_16_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_16_D1",
+      "xyz_m": [
+        314.0,
+        110.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        110.0,
+        2.59029
+      ],
+      "extent_m": [
+        7.546,
+        4.69679,
+        2.59029
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D1_Color.Local_f_16_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D1_Normal.Local_f_16_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D1_MR.Local_f_16_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_16_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9428dae1db02.M_Fighter_9428dae1db02",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_16_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_8cdd8de3b837.M_Fighter_8cdd8de3b837",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_f2f337749a59.M_Fighter_f2f337749a59",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D1_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ba4a323b83a5.M_Fighter_ba4a323b83a5",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-16",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7919",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7919",
+      "source_asset_signature": "5f5e7cc7d2591b9296bc0058da105afd5dd22e46ecc0dd76d920a831fa069ab0",
+      "label": "Local_f_16_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_16_D2",
+      "xyz_m": [
+        348.0,
+        110.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        110.0,
+        2.59029
+      ],
+      "extent_m": [
+        7.546,
+        4.69679,
+        2.59029
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D2_Color.Local_f_16_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D2_Normal.Local_f_16_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_16_D2_MR.Local_f_16_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_16_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_6620cc676efd.M_Fighter_6620cc676efd",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_16_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_8cdd8de3b837.M_Fighter_8cdd8de3b837",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_f2f337749a59.M_Fighter_f2f337749a59",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D2_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ba4a323b83a5.M_Fighter_ba4a323b83a5",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_16_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "a-10",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7922",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7922",
+      "source_asset_signature": "f76d7bf6c45ba8fc8d4cd362bb49a3dc2b0167bad2478a8f837f225ef027a8f0",
+      "label": "Local_a_10_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_a_10_D0",
+      "xyz_m": [
+        280.0,
+        140.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        140.0,
+        1.77262
+      ],
+      "extent_m": [
+        8.1091,
+        8.81068,
+        1.77262
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D0_Color.Local_a_10_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D0_Normal.Local_a_10_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D0_MR.Local_a_10_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_a_10_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_de297b4312b0.M_Fighter_de297b4312b0",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ea37f9ac59da.M_Fighter_ea37f9ac59da",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_4fdbf5688d95.M_Fighter_4fdbf5688d95",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "a-10",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7923",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7923",
+      "source_asset_signature": "ffc58251c91ddd517319d99b17bf24dd672c5010cba144579b84523fd6cb711c",
+      "label": "Local_a_10_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_a_10_D1",
+      "xyz_m": [
+        314.0,
+        140.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        140.0,
+        1.77262
+      ],
+      "extent_m": [
+        8.1091,
+        8.81068,
+        1.77262
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D1_Color.Local_a_10_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D1_Normal.Local_a_10_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D1_MR.Local_a_10_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_a_10_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_175ce599c87e.M_Fighter_175ce599c87e",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_a_10_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ea37f9ac59da.M_Fighter_ea37f9ac59da",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_4fdbf5688d95.M_Fighter_4fdbf5688d95",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "a-10",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7924",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7924",
+      "source_asset_signature": "54ee4e02479955426c24061457234ccce565391d4644dedb06613cfebd92c8dd",
+      "label": "Local_a_10_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_a_10_D2",
+      "xyz_m": [
+        348.0,
+        140.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        140.0,
+        1.77262
+      ],
+      "extent_m": [
+        8.1091,
+        8.81068,
+        1.77262
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D2_Color.Local_a_10_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D2_Normal.Local_a_10_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_a_10_D2_MR.Local_a_10_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_a_10_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_030ba7de1a02.M_Fighter_030ba7de1a02",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_a_10_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_ea37f9ac59da.M_Fighter_ea37f9ac59da",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_4fdbf5688d95.M_Fighter_4fdbf5688d95",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_a_10_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "mig-29",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7925",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7925",
+      "source_asset_signature": "b6f46b4bd2dce50b8e8dd3d5b9e173cc21aadb41f5244f863b887569cb6e3f0a",
+      "label": "Local_mig_29_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_mig_29_D0",
+      "xyz_m": [
+        280.0,
+        170.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        170.0,
+        1.94694
+      ],
+      "extent_m": [
+        8.83588,
+        5.67911,
+        1.94694
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D0_Color.Local_mig_29_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D0_Normal.Local_mig_29_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D0_MR.Local_mig_29_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_mig_29_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_abaf64ba66f7.M_Fighter_abaf64ba66f7",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_8cf1545ed56e.M_Fighter_8cf1545ed56e",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_be3f4424afd1.M_Fighter_be3f4424afd1",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "mig-29",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7926",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7926",
+      "source_asset_signature": "ca035f0f0d047441bfe372eee911624ff8e766c023136f83acc71898f5411798",
+      "label": "Local_mig_29_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_mig_29_D1",
+      "xyz_m": [
+        314.0,
+        170.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        170.0,
+        1.94694
+      ],
+      "extent_m": [
+        8.83588,
+        5.67911,
+        1.94694
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D1_Color.Local_mig_29_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D1_Normal.Local_mig_29_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D1_MR.Local_mig_29_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_mig_29_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_f26dac201afc.M_Fighter_f26dac201afc",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_mig_29_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_8cf1545ed56e.M_Fighter_8cf1545ed56e",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_be3f4424afd1.M_Fighter_be3f4424afd1",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "mig-29",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7927",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7927",
+      "source_asset_signature": "06390994309362d745d4eed6fac1913f2c1fe069bcd792e109309a64a9c9d563",
+      "label": "Local_mig_29_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_mig_29_D2",
+      "xyz_m": [
+        348.0,
+        170.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        170.0,
+        1.94694
+      ],
+      "extent_m": [
+        8.83588,
+        5.67911,
+        1.94694
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D2_Color.Local_mig_29_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D2_Normal.Local_mig_29_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_mig_29_D2_MR.Local_mig_29_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_mig_29_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_fb7c1cc53dce.M_Fighter_fb7c1cc53dce",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_mig_29_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_8cf1545ed56e.M_Fighter_8cf1545ed56e",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_be3f4424afd1.M_Fighter_be3f4424afd1",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_mig_29_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "su-35",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7928",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7928",
+      "source_asset_signature": "c2805ed333184423079b8c1aa0ca19daecea46a57c4fac186124fcabf2b961a0",
+      "label": "Local_su_35_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_su_35_D0",
+      "xyz_m": [
+        280.0,
+        200.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        200.0,
+        2.43114
+      ],
+      "extent_m": [
+        10.93817,
+        7.3925,
+        2.43114
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D0_Color.Local_su_35_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D0_Normal.Local_su_35_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D0_MR.Local_su_35_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_su_35_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_7644a52a72bf.M_Fighter_7644a52a72bf",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_604837c07105.M_Fighter_604837c07105",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_71fe76c0b03c.M_Fighter_71fe76c0b03c",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "su-35",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7929",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7929",
+      "source_asset_signature": "b4cf8b41e04c9a32c98b896526ff38c5a8723974104bc0b349b043b6885e6a85",
+      "label": "Local_su_35_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_su_35_D1",
+      "xyz_m": [
+        314.0,
+        200.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        200.0,
+        2.43114
+      ],
+      "extent_m": [
+        10.93817,
+        7.3925,
+        2.43114
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D1_Color.Local_su_35_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D1_Normal.Local_su_35_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D1_MR.Local_su_35_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_su_35_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_cc2be0fea96d.M_Fighter_cc2be0fea96d",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_su_35_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_604837c07105.M_Fighter_604837c07105",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_71fe76c0b03c.M_Fighter_71fe76c0b03c",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "su-35",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7930",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7930",
+      "source_asset_signature": "96160f885b1a02c972f3bd10c0833250d3447a1cc890dbdff8c45bf0f2900075",
+      "label": "Local_su_35_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_su_35_D2",
+      "xyz_m": [
+        348.0,
+        200.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        200.0,
+        2.43114
+      ],
+      "extent_m": [
+        10.93817,
+        7.3925,
+        2.43114
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D2_Color.Local_su_35_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D2_Normal.Local_su_35_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_su_35_D2_MR.Local_su_35_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_su_35_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_28148d889fc1.M_Fighter_28148d889fc1",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_su_35_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_604837c07105.M_Fighter_604837c07105",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_71fe76c0b03c.M_Fighter_71fe76c0b03c",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_35_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "su-57",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7931",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7931",
+      "source_asset_signature": "c8d1a76d4936b0579f15366ce4099e8b1fc771ea438561c4ed5026ebf21197e8",
+      "label": "Local_su_57_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_su_57_D0",
+      "xyz_m": [
+        280.0,
+        230.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        230.0,
+        2.28366
+      ],
+      "extent_m": [
+        9.79481,
+        7.08524,
+        2.28366
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D0_Color.Local_su_57_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D0_Normal.Local_su_57_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D0_MR.Local_su_57_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_su_57_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_bb8c3a965564.M_Fighter_bb8c3a965564",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_a23995b9dd5c.M_Fighter_a23995b9dd5c",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_59f962c2d98b.M_Fighter_59f962c2d98b",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D0_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_0b0710e1f61d.M_Fighter_0b0710e1f61d",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "su-57",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7932",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7932",
+      "source_asset_signature": "cafd0f058e9d67e5145d9aa07f553662bab851a1d902e6d481cac7b5f78f2acf",
+      "label": "Local_su_57_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_su_57_D1",
+      "xyz_m": [
+        314.0,
+        230.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        230.0,
+        2.28366
+      ],
+      "extent_m": [
+        9.79481,
+        7.08524,
+        2.28366
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D1_Color.Local_su_57_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D1_Normal.Local_su_57_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D1_MR.Local_su_57_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_su_57_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_20f3ecc5d1d2.M_Fighter_20f3ecc5d1d2",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_su_57_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_a23995b9dd5c.M_Fighter_a23995b9dd5c",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_59f962c2d98b.M_Fighter_59f962c2d98b",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D1_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_0b0710e1f61d.M_Fighter_0b0710e1f61d",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "su-57",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7935",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7935",
+      "source_asset_signature": "686ea43c5a3d83f4bb98b90be537aac946ad91a67f42ddc8842f6d568bd67ba0",
+      "label": "Local_su_57_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_su_57_D2",
+      "xyz_m": [
+        348.0,
+        230.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        230.0,
+        2.28366
+      ],
+      "extent_m": [
+        9.79481,
+        7.08524,
+        2.28366
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D2_Color.Local_su_57_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D2_Normal.Local_su_57_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_su_57_D2_MR.Local_su_57_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_su_57_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_75d9691e35dd.M_Fighter_75d9691e35dd",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_su_57_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_a23995b9dd5c.M_Fighter_a23995b9dd5c",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_59f962c2d98b.M_Fighter_59f962c2d98b",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D2_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_0b0710e1f61d.M_Fighter_0b0710e1f61d",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_su_57_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-15",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7936",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7936",
+      "source_asset_signature": "ec32398dc8a51aff1f895814bb395a914d9f6d373283f4cc87db3e8175a8bcf7",
+      "label": "Local_f_15_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_15_D0",
+      "xyz_m": [
+        280.0,
+        260.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        260.0,
+        2.54938
+      ],
+      "extent_m": [
+        9.70615,
+        6.52846,
+        2.54938
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D0_Color.Local_f_15_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D0_Normal.Local_f_15_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D0_MR.Local_f_15_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_15_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_18ed4bf1de52.M_Fighter_18ed4bf1de52",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9ef5dfc0e95e.M_Fighter_9ef5dfc0e95e",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_5d9f6de20dd2.M_Fighter_5d9f6de20dd2",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-15",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7937",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7937",
+      "source_asset_signature": "a9903e87157e72bc7f1d4cf8261cdccd460bb28922152e02cfa59a2229106472",
+      "label": "Local_f_15_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_15_D1",
+      "xyz_m": [
+        314.0,
+        260.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        260.0,
+        2.54938
+      ],
+      "extent_m": [
+        9.70615,
+        6.52846,
+        2.54938
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D1_Color.Local_f_15_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D1_Normal.Local_f_15_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D1_MR.Local_f_15_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_15_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_0d4cfc17d37f.M_Fighter_0d4cfc17d37f",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_15_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9ef5dfc0e95e.M_Fighter_9ef5dfc0e95e",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_5d9f6de20dd2.M_Fighter_5d9f6de20dd2",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-15",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7938",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7938",
+      "source_asset_signature": "7cf7b93d6dd5b8552395ac4efd018a49d003d0f7d780cb9f8c74f69c5803372a",
+      "label": "Local_f_15_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_15_D2",
+      "xyz_m": [
+        348.0,
+        260.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        260.0,
+        2.54938
+      ],
+      "extent_m": [
+        9.70615,
+        6.52846,
+        2.54938
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D2_Color.Local_f_15_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D2_Normal.Local_f_15_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_15_D2_MR.Local_f_15_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_15_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_53bf2b781e54.M_Fighter_53bf2b781e54",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_15_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9ef5dfc0e95e.M_Fighter_9ef5dfc0e95e",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_5d9f6de20dd2.M_Fighter_5d9f6de20dd2",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_15_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-35",
+      "severity": "D0",
+      "actor": "StaticMeshActor_7939",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7939",
+      "source_asset_signature": "e1a7fb8f707ca896adb0d305c1a8e6587ec770240c789399d5bb985dd5d69fed",
+      "label": "Local_f_35_D0",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_35_D0",
+      "xyz_m": [
+        280.0,
+        290.0,
+        0.0
+      ],
+      "center_m": [
+        280.0,
+        290.0,
+        2.00051
+      ],
+      "extent_m": [
+        7.86461,
+        6.57952,
+        2.00051
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D0_Color.Local_f_35_D0_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D0_Normal.Local_f_35_D0_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D0_MR.Local_f_35_D0_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_35_D0_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_7724c34770a5.M_Fighter_7724c34770a5",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D0_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e3988a898e2f.M_Fighter_e3988a898e2f",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D0_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_25ebc9da5a07.M_Fighter_25ebc9da5a07",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D0_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_1bfcd6c8fa2b.M_Fighter_1bfcd6c8fa2b",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-35",
+      "severity": "D1",
+      "actor": "StaticMeshActor_7940",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7940",
+      "source_asset_signature": "345fcc434805b66e7d3fa8dd68a968fd6b9a39b2978cfb8d2d1819b7413d1362",
+      "label": "Local_f_35_D1",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_35_D1",
+      "xyz_m": [
+        314.0,
+        290.0,
+        0.0
+      ],
+      "center_m": [
+        314.0,
+        290.0,
+        2.00051
+      ],
+      "extent_m": [
+        7.86461,
+        6.57952,
+        2.00051
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D1_Color.Local_f_35_D1_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D1_Normal.Local_f_35_D1_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D1_MR.Local_f_35_D1_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_35_D1_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d9b974881688.M_Fighter_d9b974881688",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_35_D1_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e3988a898e2f.M_Fighter_e3988a898e2f",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D1_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_25ebc9da5a07.M_Fighter_25ebc9da5a07",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D1_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_1bfcd6c8fa2b.M_Fighter_1bfcd6c8fa2b",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D1_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D1_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    },
+    {
+      "model": "f-35",
+      "severity": "D2",
+      "actor": "StaticMeshActor_7941",
+      "actor_path": "/Game/Airport/Maps/Airport.Airport:PersistentLevel.StaticMeshActor_7941",
+      "source_asset_signature": "12263c22b035977651cfff8b816eea24258910679cbf9f3dd403ffcc81b6ad11",
+      "label": "Local_f_35_D2",
+      "mesh": "/Game/Airport/LocalAircraftDamage/Local_f_35_D2",
+      "xyz_m": [
+        348.0,
+        290.0,
+        0.0
+      ],
+      "center_m": [
+        348.0,
+        290.0,
+        2.00051
+      ],
+      "extent_m": [
+        7.86461,
+        6.57952,
+        2.00051
+      ],
+      "textures": [
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D2_Color.Local_f_35_D2_Color",
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D2_Normal.Local_f_35_D2_Normal",
+        "/Game/Airport/LocalAircraftDamage/Local_f_35_D2_MR.Local_f_35_D2_MR"
+      ],
+      "materials": [
+        {
+          "slot": "Local_f_35_D2_M00",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_81139f27af2e.M_Fighter_81139f27af2e",
+          "vertex_wear": true
+        },
+        {
+          "slot": "Local_f_35_D2_M01",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_e3988a898e2f.M_Fighter_e3988a898e2f",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D2_M02",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_25ebc9da5a07.M_Fighter_25ebc9da5a07",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D2_M03",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_1bfcd6c8fa2b.M_Fighter_1bfcd6c8fa2b",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D2_ExposedEdge",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_9a090d255243.M_Fighter_9a090d255243",
+          "vertex_wear": false
+        },
+        {
+          "slot": "Local_f_35_D2_InnerLiner",
+          "asset": "/Game/Airport/LocalAircraftDamage/M_Fighter_d3a3d4aff6d9.M_Fighter_d3a3d4aff6d9",
+          "vertex_wear": false
+        }
+      ],
+      "bottom_error_m": 0.0
+    }
+  ],
+  "saved_map_sha256": "30faea5d7883578de92d6986aa03dfb9b906585faf9f0227607d2882d66142bd",
+  "appearance_review": "Technical checks passed; see experiment notes for remaining angular edge and liner artifacts.",
+  "screenshots": "/mnt/d/research-staging/aircraft-textured-20261201/results/ue-display",
+  "capture_verification": "/mnt/d/research-staging/aircraft-textured-20261201/results/capture-verification.json",
+  "screenshots_count": 41
+}

@@ -134,7 +134,7 @@ class Model:
         bpy.data.meshes.remove(mesh)
 
 
-def building(kind, variant, damaged, clear_passable_bay=False):
+def building(kind, variant, damaged, clear_passable_bay=False, failed_roof_bays=()):
     m = Model()
     w, d, h = {
         "House": (12, 9, 5),
@@ -181,6 +181,23 @@ def building(kind, variant, damaged, clear_passable_bay=False):
             x = -width * (panels - 1) / 2 + j * width
             y = side * (d + 0.95) / 4
             z = h + (d - 0.95) / 4 * math.tan(rad)
+            if (side, j) in failed_roof_bays:
+                # Remnants of the frame stay at the eave and ridge. The broken
+                # span between them opens through to the warehouse floor.
+                m.box(
+                    (x + width * 0.34, side * d * 0.41, h + 0.12),
+                    (0.19, d * 0.23, 0.22), STEEL, (-side * 32, 0, 5 * side),
+                )
+                m.box(
+                    (x + width * 0.34, side * d * 0.07, h + d * 0.12),
+                    (0.17, d * 0.18, 0.20), STEEL, (-side * 21, 0, -4 * side),
+                )
+                if j % 2:
+                    m.box(
+                        (x - width * 0.15, side * d * 0.34, 0.53),
+                        (width * 0.77, d * 0.26, 0.12), roof, (5, 2, -11 + 4 * j),
+                    )
+                continue
             if damaged and side == -1 and j in (3, 4) and kind != "Shop":
                 if j == 3:
                     # Folds grow toward the unsecured eave while the upper edge stays fastened.
