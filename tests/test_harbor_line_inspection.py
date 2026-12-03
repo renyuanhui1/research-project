@@ -33,6 +33,19 @@ def _rot_to_quat_wxyz(r: np.ndarray) -> list[float]:
 
 
 class HarborLineInspectionTests(unittest.TestCase):
+    def test_retired_profile_rejected_before_connecting_or_writing(self) -> None:
+        import asyncio
+        from tempfile import TemporaryDirectory
+        from harbor.line_inspection import run_line_inspection
+
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "not-created"
+            with self.assertRaisesRegex(ValueError, "historical line profile"):
+                asyncio.run(run_line_inspection(
+                    cfg={"current_scene_compatible": False}, address="unused",
+                    out_dir=output, vlm_client=None))
+            self.assertFalse(output.exists())
+
     def test_synthetic_line_coverage_and_boundary_localization(self) -> None:
         cfg = json.loads(DEFAULT_LINE_CONFIG.read_text(encoding="utf-8"))
         spec = cfg["line_spec"]
@@ -216,12 +229,15 @@ class LineSurfaceModeTests(unittest.TestCase):
     def test_six_airport_line_configs_have_complete_coverage_and_gt_alignment(self) -> None:
         from scipy.spatial.transform import Rotation
 
+        catalog = json.loads((ROOT / "data/metadata/scene_targets/airport_lines.json").read_text(encoding="utf-8"))
+        catalog_by_id = {entry["line_id"]: entry for entry in catalog["lines"]}
+
         expected = {
-            "airport_line_runway_main": ("runway", 200.0, 2),
-            "airport_line_runway_heldout": ("runway", 120.0, 2),
+            "airport_line_runway_main": ("runway", 200.0, 4),
+            "airport_line_runway_heldout": ("runway", 120.0, 3),
             "airport_line_runway_intact": ("runway", 100.0, 0),
             "airport_line_eave_long": ("eave", 80.0, 3),
-            "airport_line_eave_gap": ("eave", 204.0, 5),
+            "airport_line_eave_gap": ("eave", 204.0, 6),
             "airport_line_existing_hangar_13": ("eave", 97.6925, 1),
         }
         for name, (mode, length_m, n_intervals) in expected.items():
@@ -229,7 +245,11 @@ class LineSurfaceModeTests(unittest.TestCase):
                 cfg = json.loads((DEFAULT_LINE_CONFIG.parent / f"{name}.json").read_text(encoding="utf-8"))
                 spec = cfg["line_spec"]
                 gt_ivs = cfg["evaluation_gt"]["damage_intervals_m"]
+                catalog_entry = catalog_by_id[cfg["neutral_id"]]
                 self.assertEqual(cfg["scene_name"], "Airport")
+                self.assertEqual(cfg["source_revision"], catalog["revision"])
+                self.assertEqual(cfg["saved_map_sha256"], catalog["saved_map_sha256"])
+                self.assertEqual(gt_ivs, catalog_entry["evaluation_gt"]["damage_intervals_m"])
                 self.assertEqual(spec["surface_mode"], mode)
                 self.assertEqual(len(gt_ivs), n_intervals)
                 self.assertAlmostEqual(

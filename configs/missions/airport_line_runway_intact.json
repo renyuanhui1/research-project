@@ -16,10 +16,13 @@
   "target_id": "AIRPORT-RUNWAY-INTACT",
   "neutral_id": "AIRPORT-RUNWAY-INTACT",
   "source_catalog": "data/metadata/scene_targets/airport_lines.json",
-  "source_revision": "airport_lines_20261202_v8_three_buildings",
-  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
-  "draft_status": "pending_ue_flight_verification",
-  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。 跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以保证中心线居画幅中央并完整保留 0.16–0.54m 垂直隆起深度信号。",
+  "source_revision": "disaster_appearance_phase2_revision06_20261203",
+  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "draft_status": "retired_after_whole_runway_replacement",
+  "draft_notes": [
+    "由 data/metadata/scene_targets/airport_lines.json（Phase 2 Revision06）同步导出；D0 完好对照段未改动，实飞与实际深度传感器待联调验收。跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以与损伤跑道线保持一致的观测口径。",
+    "Historical short-line profile: do not run/evaluate against current whole-runway surface. The old evaluation_gt is retained as historical, not current GT."
+  ],
   "line_spec": {
     "building_origin_ue_m": [
       -605,
@@ -61,5 +64,7 @@
       }
     ],
     "damage_intervals_m": []
-  }
+  },
+  "current_scene_compatible": false,
+  "current_evaluation_gt_available": false
 }

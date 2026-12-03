@@ -327,8 +327,8 @@
     "category": "Building",
     "kind": "House",
     "inspection": true,
-    "state": "intact",
-    "visible_evidence": "intact exterior",
+    "state": "damaged",
+    "visible_evidence": "D1：右侧单坡偏中段不规则瓦面破口，约占单坡20%，裸露少量椽条与暗腔；屋脊、另一坡、烟囱和四面外墙保留。",
     "xyz_m": [
       -795.895,
       519.633,
@@ -337,7 +337,12 @@
     "model": "village-house",
     "ue_actor_name": "StaticMeshActor_1205",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1205",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Building_020",
+    "damaged_parts": [
+      "单侧局部屋面",
+      "少量椽条"
+    ]
   },
   {
     "id": "Building_021",
@@ -820,8 +825,8 @@
     "category": "Building",
     "kind": "House",
     "inspection": true,
-    "state": "intact",
-    "visible_evidence": "intact exterior",
+    "state": "damaged",
+    "visible_evidence": "D1：右侧单坡靠山墙/檐口一端撕裂缺口，约占单坡20%，局部檐边折损；屋脊、另一坡、烟囱和四面外墙保留。",
     "xyz_m": [
       318.451,
       397.7,
@@ -830,7 +835,13 @@
     "model": "village-house",
     "ue_actor_name": "StaticMeshActor_1263",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1263",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Building_049",
+    "damaged_parts": [
+      "单侧局部屋面",
+      "少量椽条",
+      "局部檐边"
+    ]
   },
   {
     "id": "Building_050",
@@ -1195,17 +1206,38 @@
     "kind": "Shop",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "单端条纹雨棚撕脱下垂，主体与立面连续。",
+    "visible_evidence": "Jagged edge-connected roof and parapet collapse with recessed dark interior; front right failure, preserved original facade UV.",
     "xyz_m": [
-      -666.882,
-      -39.855,
-      0.035
+      -666.8817832369582,
+      -39.854877104614836,
+      0.03500000000000002
     ],
     "ue_actor_name": "StaticMeshActor_479",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_479",
     "damage_status": "damaged",
-    "model": "HarborRefined_Awning",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_Awning"
+    "model": "Building_071_D1",
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Building_071",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      9.277970666560012
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "屋顶",
+      "女儿墙",
+      "顶角"
+    ],
+    "center_m": [
+      -666.8551887039494,
+      -39.135548971550136,
+      3.8699996948242186
+    ],
+    "bounds_extent_m": [
+      8.117053720320547,
+      6.2207749231409935,
+      3.834999694824219
+    ]
   },
   {
     "id": "Building_072",
@@ -1427,17 +1459,38 @@
     "kind": "Shop",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "单端条纹雨棚撕脱下垂，主体与立面连续。",
+    "visible_evidence": "Jagged edge-connected roof and parapet collapse with recessed dark interior; rear left elongated failure, preserved original facade UV.",
     "xyz_m": [
-      -410.956,
-      50.638,
-      0.166
+      -410.9555343991991,
+      50.63830493282503,
+      0.1657863577287059
     ],
     "ue_actor_name": "StaticMeshActor_485",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_485",
     "damage_status": "damaged",
-    "model": "HarborRefined_Awning",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_Awning"
+    "model": "Building_085_D1",
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Building_085",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -164.53035174481465
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "屋顶",
+      "女儿墙",
+      "顶角"
+    ],
+    "center_m": [
+      -410.7673240872888,
+      49.95823829980249,
+      4.000786052552924
+    ],
+    "bounds_extent_m": [
+      8.346492641768636,
+      6.84480279792092,
+      3.834999694824219
+    ]
   },
   {
     "id": "Building_086",
@@ -1643,7 +1696,7 @@
     "kind": "Shed",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "lifted and missing roof panels, exposed rafters",
+    "visible_evidence": "Offset 6.5m x 6.3m clear Task-2 roof entry, torn asymmetric margins and a separate opposite-slope folded/collapsed roof bay. Original floor and lower walls retained.",
     "xyz_m": [
       -781.581,
       -96.687,
@@ -1651,7 +1704,23 @@
     ],
     "ue_actor_name": "StaticMeshActor_492",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_492",
-    "damage_status": "damaged"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Building_098",
+    "damaged_parts": [
+      "屋面",
+      "屋架",
+      "翻折屋面板"
+    ],
+    "center_m": [
+      -781.5813313891185,
+      -96.68679794441863,
+      7.25656494140625
+    ],
+    "bounds_extent_m": [
+      16.226939652957515,
+      10.230044698755938,
+      7.22156494140625
+    ]
   },
   {
     "id": "Building_099",
@@ -1676,17 +1745,23 @@
     "kind": "Shed",
     "inspection": false,
     "state": "damaged",
-    "visible_evidence": "屋面 12 个板跨中连续损失 6 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+    "visible_evidence": "negative-X gable and adjoining retained end roof collapse; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
     "xyz_m": [
-      -901.22,
-      -89.71,
-      0.035
+      -901.2204446554123,
+      -89.71030746947228,
+      0.03499999999999993
     ],
-    "model": "HarborRefined_ShedRoofCollapse1",
+    "model": "Building_100_D2",
     "ue_actor_name": "StaticMeshActor_1320",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1320",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse1"
+    "mesh_asset": "/Game/HarborRepair20261203/Delivery03/Building_100_D2",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      107.151545165198
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Building_101",
@@ -1694,17 +1769,23 @@
     "kind": "Shed",
     "inspection": false,
     "state": "damaged",
-    "visible_evidence": "屋面 12 个板跨中连续损失 5 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+    "visible_evidence": "positive-Y retained two-bay slope and connected side wall collapse; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
     "xyz_m": [
-      -377.883,
-      17.229,
-      0.082
+      -377.88257128359606,
+      17.228749255773035,
+      0.08230255926969395
     ],
-    "model": "HarborRefined_ShedRoofCollapse2",
+    "model": "Building_101_D2",
     "ue_actor_name": "StaticMeshActor_1321",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1321",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse2"
+    "mesh_asset": "/Game/HarborRepair20261203/Delivery03/Building_101_D2",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -162.90285727352463
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Building_102",
@@ -1746,17 +1827,23 @@
     "kind": "Shed",
     "inspection": false,
     "state": "damaged",
-    "visible_evidence": "屋面 12 个板跨中连续损失 6 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+    "visible_evidence": "positive-X end wall breach and existing roof/frame remnants folded inward; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
     "xyz_m": [
-      -190.518,
-      -65.725,
-      0.035
+      -190.51810768661497,
+      -65.72474428785983,
+      0.03500000000000002
     ],
-    "model": "HarborRefined_ShedRoofCollapse3",
+    "model": "Building_104_D2",
     "ue_actor_name": "StaticMeshActor_1324",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1324",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse3"
+    "mesh_asset": "/Game/HarborRepair20261203/Delivery03/Building_104_D2",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -55.827909829404064
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Building_105",
@@ -1781,17 +1868,23 @@
     "kind": "Shed",
     "inspection": false,
     "state": "damaged",
-    "visible_evidence": "屋面 12 个板跨中连续损失 5 跨，残余断裂屋架和落地的屋面板可见。保留屋架端部有锚定折曲残片，邻近屋面有局部起伏。",
+    "visible_evidence": "long negative-Y eave/upper-wall strip failure with retained slope hinging at ridge; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
     "xyz_m": [
-      -614.324,
-      10.334,
-      0.049
+      -614.3239519196795,
+      10.334165597300853,
+      0.04912899476003851
     ],
-    "model": "HarborRefined_ShedRoofCollapse4",
+    "model": "Building_106_D2",
     "ue_actor_name": "StaticMeshActor_1326",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1326",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_ShedRoofCollapse4"
+    "mesh_asset": "/Game/HarborRepair20261203/Delivery03/Building_106_D2",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      14.407583356789836
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Building_107",
@@ -1884,7 +1977,7 @@
     "kind": "Civic",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "locally lifted roof edge",
+    "visible_evidence": "Office roof corner torn over a broad dark recessed cavity, adjoining roof/upper wall crushed; original textures and building base retained.",
     "xyz_m": [
       646.426,
       648.041,
@@ -1893,7 +1986,23 @@
     "model": "harbour-office_Storm",
     "ue_actor_name": "StaticMeshActor_1332",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1332",
-    "damage_status": "damaged"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Building_112",
+    "damaged_parts": [
+      "屋顶",
+      "女儿墙",
+      "顶角"
+    ],
+    "center_m": [
+      646.4261959849808,
+      648.0409193229758,
+      18.5084507293374
+    ],
+    "bounds_extent_m": [
+      11.309647115879052,
+      9.463692044414165,
+      9.313087322872034
+    ]
   },
   {
     "id": "Building_113",
@@ -2054,17 +2163,38 @@
     "kind": "Fishing",
     "inspection": true,
     "state": "afloat",
-    "visible_evidence": "局部船壳凹陷及栏杆弯折，船壳主体连续。",
+    "visible_evidence": "D1: broad front/starboard cabin roof/side crush and torn dark opening, bent connected upper frame; lower hull retained.",
     "xyz_m": [
-      -808.015,
+      -808.0150565719783,
       -333.0,
-      -3.21
+      -2.981101929553741
     ],
-    "model": "HarborRefined_SkiffMinor",
+    "model": "Vessel_002_D1",
     "ue_actor_name": "StaticMeshActor_1342",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1342",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMinor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_002",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      -13.000000000000002,
+      -89.99999999999999
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      -808.4811371711606,
+      -333.0,
+      -0.962284358089168
+    ],
+    "bounds_extent_m": [
+      2.2179711739924097,
+      4.5,
+      2.423273308612524
+    ]
   },
   {
     "id": "Vessel_003",
@@ -2122,8 +2252,8 @@
     "category": "Vessel",
     "kind": "Fishing",
     "inspection": true,
-    "state": "afloat",
-    "visible_evidence": "intact visible hull",
+    "state": "damaged",
+    "visible_evidence": "D1：尾部橙色龙门架一侧内折倾斜，后作业甲板一角撕开凹陷暗腔；船体端正，驾驶楼和主船体完整。",
     "xyz_m": [
       -646.0,
       -311.0,
@@ -2132,7 +2262,12 @@
     "model": "fishing-trawler",
     "ue_actor_name": "StaticMeshActor_1346",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1346",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Vessel_006",
+    "damaged_parts": [
+      "尾部龙门架一侧",
+      "后作业甲板一角"
+    ]
   },
   {
     "id": "Vessel_007",
@@ -2275,8 +2410,8 @@
     "category": "Vessel",
     "kind": "Fishing",
     "inspection": true,
-    "state": "afloat",
-    "visible_evidence": "intact visible hull",
+    "state": "damaged",
+    "visible_evidence": "D1：中段一侧舷墙不规则撕缺、残边翻折，邻近甲板舱口压裂凹陷；主船体端正、驾驶楼完整。",
     "xyz_m": [
       -468.0,
       -399.0,
@@ -2285,7 +2420,12 @@
     "model": "fishing-trawler",
     "ue_actor_name": "StaticMeshActor_1355",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1355",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Vessel_015",
+    "damaged_parts": [
+      "中段单侧舷墙",
+      "甲板局部舱口"
+    ]
   },
   {
     "id": "Vessel_016",
@@ -2463,17 +2603,23 @@
     "kind": "Launch",
     "inspection": true,
     "state": "afloat",
-    "visible_evidence": "局部船壳凹陷及栏杆弯折，船壳主体连续。",
+    "visible_evidence": "Long irregular missing upper starboard side with crushed adjacent cockpit and folded windshield; continuous low hull, bow and engines retained; no black artificial cavity 原有开放驾驶区不作为新增破口。",
     "xyz_m": [
-      -860.0,
-      -530.0,
-      -3.07
+      -859.9999990990292,
+      -529.9999978944994,
+      -2.942801176797621
     ],
-    "model": "HarborRefined_SpeedboatMinor",
+    "model": "Vessel_026_D1",
     "ue_actor_name": "StaticMeshActor_1366",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1366",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SpeedboatMinor"
+    "mesh_asset": "/Game/HarborRepair20261203/Delivery03/Vessel_026_D1",
+    "rotation_pitch_roll_yaw": [
+      7.951386703658792e-16,
+      -12.999999999999998,
+      159.84608459472653
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vessel_027",
@@ -2481,17 +2627,38 @@
     "kind": "Workboat",
     "inspection": false,
     "state": "afloat",
-    "visible_evidence": "驾驶室主体和其顶部设备整体压塌，低位船体仍保留。",
+    "visible_evidence": "D2: aft-port diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved.",
     "xyz_m": [
       -620.0,
       -665.0,
-      -3.77
+      -2.6051644000519785
     ],
-    "model": "HarborRefined_TugCabinMajor",
+    "model": "Vessel_027_D2",
     "ue_actor_name": "StaticMeshActor_1367",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1367",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugCabinMajor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_027",
+    "rotation_pitch_roll_yaw": [
+      -1.5902773407317584e-15,
+      -36.0,
+      42.92507553100589
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      -618.7350642003505,
+      -666.3600389045125,
+      -0.9163167636310067
+    ],
+    "bounds_extent_m": [
+      7.879795255729987,
+      7.723121046718006,
+      3.8379105563473614
+    ]
   },
   {
     "id": "Vessel_028",
@@ -2515,8 +2682,8 @@
     "category": "Vessel",
     "kind": "Workboat",
     "inspection": false,
-    "state": "afloat",
-    "visible_evidence": "intact visible hull",
+    "state": "damaged",
+    "visible_evidence": "D1：后甲板中后段局部撕裂凹口露暗腔，单侧黄色烟囱上段歪折缺口；驾驶楼主体和直立船体保留。",
     "xyz_m": [
       -140.0,
       -530.0,
@@ -2525,7 +2692,12 @@
     "model": "tugboat",
     "ue_actor_name": "StaticMeshActor_1369",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1369",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Vessel_029",
+    "damaged_parts": [
+      "后甲板局部",
+      "单侧黄色烟囱"
+    ]
   },
   {
     "id": "Vessel_030",
@@ -2567,17 +2739,38 @@
     "kind": "Offshore trawler",
     "inspection": false,
     "state": "afloat",
-    "visible_evidence": "驾驶室和上部舱面大范围塌压，低位船体仍保留。",
+    "visible_evidence": "D2: wheelhouse largely ripped out, mast and gantry fallen diagonally onto torn working deck, two broad dark exposed wreck zones and folded source remnants.",
     "xyz_m": [
       580.0,
       -530.0,
-      -4.991
+      -1.7845994220394994
     ],
-    "model": "HarborRefined_TrawlerMajor",
+    "model": "Vessel_032_D2",
     "ue_actor_name": "StaticMeshActor_1372",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1372",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TrawlerMajor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_032",
+    "rotation_pitch_roll_yaw": [
+      3.975693351829396e-16,
+      -34.00000000000001,
+      171.8032684326172
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      581.7478923519855,
+      -526.5440869769687,
+      -0.1576511257632842
+    ],
+    "bounds_extent_m": [
+      16.141091569178606,
+      9.541042704433858,
+      6.558428934048737
+    ]
   },
   {
     "id": "Vessel_033",
@@ -2602,17 +2795,38 @@
     "kind": "Fishing",
     "inspection": false,
     "state": "aground",
-    "visible_evidence": "主船壳横向断开，两段错开，断端可见。",
+    "visible_evidence": "D2: most pilothouse/roof torn away, broad dark wrecked deck cavity, folded cabin remnants, fallen arch and torn upper hull.",
     "xyz_m": [
-      205.506,
-      -236.124,
-      -2.087
+      205.505826511046,
+      -236.12384912310063,
+      -2.0950877528905156
     ],
-    "model": "HarborRefined_SkiffMajor",
+    "model": "Vessel_034_D2",
     "ue_actor_name": "StaticMeshActor_1374",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1374",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMajor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_034",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      -34.0,
+      45.292652130126974
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      206.6067335688361,
+      -237.22832432198166,
+      -1.4905289700989919
+    ],
+    "bounds_extent_m": [
+      5.1525839211989295,
+      5.164744353060087,
+      2.513190819888505
+    ]
   },
   {
     "id": "Vessel_035",
@@ -2620,17 +2834,38 @@
     "kind": "Workboat",
     "inspection": true,
     "state": "aground",
-    "visible_evidence": "独立桅杆弯折，伴随局部船壳凹陷、栏杆弯折；主船体未断裂。",
+    "visible_evidence": "D1: broad bridge roof corner ripped/crushed into a dark room, connected upper funnel visibly bent; most hull and deck intact.",
     "xyz_m": [
-      322.57,
-      -207.271,
-      -1.035
+      322.570097918055,
+      -207.2711701497732,
+      -2.262035435047725
     ],
-    "model": "HarborRefined_TugMinor",
+    "model": "Vessel_035_D1",
     "ue_actor_name": "StaticMeshActor_1375",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1375",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugMinor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_035",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      -10.999999999999995,
+      -49.064533233642564
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      322.0489271911629,
+      -207.7231873798958,
+      1.2871033330071373
+    ],
+    "bounds_extent_m": [
+      7.0953879837187745,
+      7.473516587873928,
+      4.052168692072569
+    ]
   },
   {
     "id": "Vessel_036",
@@ -2655,17 +2890,38 @@
     "kind": "Fishing",
     "inspection": true,
     "state": "aground",
-    "visible_evidence": "局部船壳凹陷及栏杆弯折，船壳主体连续。",
+    "visible_evidence": "D1: broad aft/port cabin roof/side crush and torn dark opening, bent connected upper frame; lower hull retained.",
     "xyz_m": [
-      560.291,
-      -227.919,
-      -2.099
+      560.2907457169148,
+      -227.9187436222698,
+      -2.224013632895912
     ],
-    "model": "HarborRefined_SkiffMinor",
+    "model": "Vessel_037_D1",
     "ue_actor_name": "StaticMeshActor_1377",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1377",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SkiffMinor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_037",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      -13.0,
+      35.961467742919915
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      560.5614505005346,
+      -228.29186421955572,
+      -0.22730093096966755
+    ],
+    "bounds_extent_m": [
+      4.941841308378425,
+      4.4337067322762955,
+      2.401168439074195
+    ]
   },
   {
     "id": "Vessel_038",
@@ -2673,17 +2929,38 @@
     "kind": "Workboat",
     "inspection": false,
     "state": "aground",
-    "visible_evidence": "主船壳横向断裂并错位，舱面与外板连续性中断。",
+    "visible_evidence": "D2: forward-starboard diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved.",
     "xyz_m": [
-      678.79,
-      -185.707,
-      -1.241
+      678.7903575821429,
+      -185.70655781122096,
+      -1.3898226499125326
     ],
-    "model": "HarborRefined_TugMajor",
+    "model": "Vessel_038_D2",
     "ue_actor_name": "StaticMeshActor_1378",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1378",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_TugMajor"
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vessel_038",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      -36.0,
+      -34.21222686767578
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203",
+    "damaged_parts": [
+      "舱顶",
+      "驾驶楼",
+      "上层甲板"
+    ],
+    "center_m": [
+      678.209972964249,
+      -186.5601759466085,
+      0.8985095164085259
+    ],
+    "bounds_extent_m": [
+      8.073583097251248,
+      7.263643055317625,
+      3.8379109491028953
+    ]
   },
   {
     "id": "Vessel_039",
@@ -2741,17 +3018,23 @@
     "kind": "family-sedan",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+    "visible_evidence": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk",
     "xyz_m": [
-      -718.745,
-      -202.991,
+      -718.7450153072142,
+      -202.99132477818114,
       0.18
     ],
-    "model": "HarborRefined_SedanMinor",
+    "model": "Vehicle_002_D1",
     "ue_actor_name": "StaticMeshActor_1381",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1381",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SedanMinor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_002_D1",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      86.2729949951172
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_003",
@@ -2842,8 +3125,8 @@
     "category": "Vehicle",
     "kind": "pickup-truck",
     "inspection": true,
-    "state": "intact",
-    "visible_evidence": "intact exterior",
+    "state": "damaged",
+    "visible_evidence": "D1：后货斗一侧栏板和尾板局部撕裂砸凹，货斗轮廓不对称；驾驶室顶棚、风挡和四轮底面保留。",
     "xyz_m": [
       -676.3,
       -203.0,
@@ -2852,7 +3135,12 @@
     "model": "pickup-truck",
     "ue_actor_name": "StaticMeshActor_1386",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1386",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Vehicle_008",
+    "damaged_parts": [
+      "后货斗单侧栏板",
+      "尾板局部"
+    ]
   },
   {
     "id": "Vehicle_009",
@@ -2994,17 +3282,23 @@
     "kind": "family-sedan",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+    "visible_evidence": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk",
     "xyz_m": [
-      -697.8,
-      -194.032,
+      -697.8000170398592,
+      -194.03235035877506,
       0.18
     ],
-    "model": "HarborRefined_SedanMinor",
+    "model": "Vehicle_017_D1",
     "ue_actor_name": "StaticMeshActor_1393",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1393",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_SedanMinor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_017_D1",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      85.97891235351562
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_018",
@@ -3145,8 +3439,8 @@
     "category": "Vehicle",
     "kind": "family-sedan",
     "inspection": true,
-    "state": "intact",
-    "visible_evidence": "intact exterior",
+    "state": "damaged",
+    "visible_evidence": "D1：前机盖大部掀翘压凹，局部撕裂露暗腔；乘员舱车顶、前后窗和四轮完整。",
     "xyz_m": [
       -718.9,
       -185.0,
@@ -3155,7 +3449,12 @@
     "model": "family-sedan",
     "ue_actor_name": "StaticMeshActor_1400",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1400",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Vehicle_026",
+    "damaged_parts": [
+      "前机盖",
+      "局部发动机暗腔"
+    ]
   },
   {
     "id": "Vehicle_027",
@@ -3364,7 +3663,7 @@
     "kind": "family-sedan",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "local roof and upper body indentation",
+    "visible_evidence": "D1: broad roof and bonnet crushed/opened into recessed dark cavities, buckled original rim and glazing, preserved wheels/base contact.",
     "xyz_m": [
       -711.795,
       -175.981,
@@ -3373,7 +3672,22 @@
     "model": "family-sedan_Storm",
     "ue_actor_name": "StaticMeshActor_1410",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1410",
-    "damage_status": "damaged"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/OverheadPolish20261203/Harbor/Polish_Vehicle_039",
+    "damaged_parts": [
+      "车顶",
+      "前机盖"
+    ],
+    "center_m": [
+      -711.8,
+      -175.981,
+      0.7156275795516859
+    ],
+    "bounds_extent_m": [
+      1.055173145962035,
+      2.3724807680108277,
+      0.5356275795516859
+    ]
   },
   {
     "id": "Vehicle_040",
@@ -3867,17 +4181,23 @@
     "kind": "delivery-van",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+    "visible_evidence": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
     "xyz_m": [
-      -273.134,
-      307.454,
-      3.63
+      -273.13437709873267,
+      307.45372977621906,
+      3.6304652476196595
     ],
-    "model": "HarborRefined_VanMinor",
+    "model": "Vehicle_069_D1",
     "ue_actor_name": "StaticMeshActor_1433",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1433",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMinor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_069_D1",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -121.32873570535244
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_070",
@@ -3902,17 +4222,23 @@
     "kind": "delivery-van",
     "inspection": false,
     "state": "damaged",
-    "visible_evidence": "上部车身大范围压塌，破裂车顶可见折痕和缺口。",
+    "visible_evidence": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk",
     "xyz_m": [
-      689.812,
-      -5.651,
-      0.107
+      689.8122524840629,
+      -5.651341276499006,
+      0.10700000000000003
     ],
-    "model": "HarborRefined_VanMajor",
+    "model": "Vehicle_071_D2",
     "ue_actor_name": "StaticMeshActor_1435",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1435",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMajor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_071_D2",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -68.96854157971221
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_072",
@@ -4124,17 +4450,23 @@
     "kind": "delivery-van",
     "inspection": true,
     "state": "damaged",
-    "visible_evidence": "车顶或上车身局部凹陷，整车仍直立且主体连续。",
+    "visible_evidence": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
     "xyz_m": [
-      -109.824,
-      226.966,
-      4.048
+      -109.82352170839745,
+      226.96576038446662,
+      4.048056327450514
     ],
-    "model": "HarborRefined_VanMinor",
+    "model": "Vehicle_084_D1",
     "ue_actor_name": "StaticMeshActor_1448",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1448",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_VanMinor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_084_D1",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -110.66298354983762
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_085",
@@ -4227,17 +4559,23 @@
     "kind": "pickup-truck",
     "inspection": false,
     "state": "damaged",
-    "visible_evidence": "驾驶舱上部明显偏折和压塌，车顶外板出现破口。",
+    "visible_evidence": "Source body crushed with broken dark glass, twisted bed/hood, small original-building UV-mapped roof remnants; no trunk",
     "xyz_m": [
-      -676.327,
-      150.474,
-      0.593
+      -676.326857890127,
+      150.47358233830542,
+      0.5930049073252031
     ],
-    "model": "HarborRefined_PickupMajor",
+    "model": "Vehicle_090_D2",
     "ue_actor_name": "StaticMeshActor_1454",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1454",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_PickupMajor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_090_D2",
+    "rotation_pitch_roll_yaw": [
+      0.0,
+      0.0,
+      -166.90098199615232
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_091",
@@ -4262,17 +4600,23 @@
     "kind": "dump-truck",
     "inspection": true,
     "state": "overturned",
-    "visible_evidence": "整车侧翻且局部车身变形，按当前评估规则属于整体失稳。",
+    "visible_evidence": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
     "xyz_m": [
-      -675.816,
-      331.676,
-      1.964
+      -675.8160324429023,
+      331.675677290632,
+      1.9644525491519402
     ],
-    "model": "HarborRefined_DumpMajor",
+    "model": "Vehicle_092_D2",
     "ue_actor_name": "StaticMeshActor_1456",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1456",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_DumpMajor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_092_D2",
+    "rotation_pitch_roll_yaw": [
+      3.1805546814635168e-15,
+      82.99999999999996,
+      -22.089068100797252
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_093",
@@ -4382,17 +4726,23 @@
     "kind": "dump-truck",
     "inspection": true,
     "state": "overturned",
-    "visible_evidence": "整车侧翻且局部车身变形，按当前评估规则属于整体失稳。",
+    "visible_evidence": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
     "xyz_m": [
-      -781.172,
-      131.991,
-      2.089
+      -781.1717104392842,
+      131.99113852002495,
+      2.089450828470207
     ],
-    "model": "HarborRefined_DumpMajor",
+    "model": "Vehicle_099_D2",
     "ue_actor_name": "StaticMeshActor_1463",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1463",
     "damage_status": "damaged",
-    "mesh_asset": "/Game/CoastalHarbor/ModelRefinement/HarborRefined_DumpMajor"
+    "mesh_asset": "/Game/DisasterOverhaul20261202/Phase02Revision06/Vehicle_099_D2",
+    "rotation_pitch_roll_yaw": [
+      -7.951386703658792e-16,
+      82.99999999999987,
+      -166.72989104072929
+    ],
+    "appearance_revision": "disaster_appearance_phase2_revision06_20261203"
   },
   {
     "id": "Vehicle_100",
@@ -4620,8 +4970,8 @@
     "category": "Vehicle",
     "kind": "forklift",
     "inspection": true,
-    "state": "intact",
-    "visible_evidence": "intact exterior",
+    "state": "damaged",
+    "visible_evidence": "D1：顶部黑色护顶架一角折塌，后部黄色机罩局部撕裂凹陷露暗腔；底盘直立、前门架主体完整。",
     "xyz_m": [
       -459.0,
       -166.0,
@@ -4630,7 +4980,12 @@
     "model": "forklift",
     "ue_actor_name": "StaticMeshActor_1477",
     "ue_actor_path": "/Game/CoastalHarbor/Maps/CoastalHarbor.CoastalHarbor:PersistentLevel.StaticMeshActor_1477",
-    "damage_status": "intact"
+    "damage_status": "damaged",
+    "mesh_asset": "/Game/D0ToD1Balance20261203/Harbor/Balance_Vehicle_113",
+    "damaged_parts": [
+      "护顶架一角",
+      "后部配重机罩盖"
+    ]
   },
   {
     "id": "Vehicle_114",

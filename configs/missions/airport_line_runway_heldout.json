@@ -16,10 +16,13 @@
   "target_id": "AIRPORT-RUNWAY-HELDOUT",
   "neutral_id": "AIRPORT-RUNWAY-HELDOUT",
   "source_catalog": "data/metadata/scene_targets/airport_lines.json",
-  "source_revision": "airport_lines_20261202_v8_three_buildings",
-  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
-  "draft_status": "pending_ue_flight_verification",
-  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。 跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以保证中心线居画幅中央并完整保留 0.16–0.54m 垂直隆起深度信号。",
+  "source_revision": "disaster_appearance_phase2_revision06_20261203",
+  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "draft_status": "retired_after_whole_runway_replacement",
+  "draft_notes": [
+    "由 data/metadata/scene_targets/airport_lines.json（Phase 2 Revision06）同步导出；已完成有限采样碰撞核验（continuous_swept_clearance_validated=false），实飞与实际深度传感器待联调验收。跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以保证中心线居画幅中央并完整保留 3 处弹坑（0.05–0.60m 实测高程起伏）的垂直深度信号。",
+    "Historical short-line profile: do not run/evaluate against current whole-runway surface. The old evaluation_gt is retained as historical, not current GT."
+  ],
   "line_spec": {
     "building_origin_ue_m": [
       -605,
@@ -48,7 +51,7 @@
     "sample_spacing_m": 2.5,
     "coverage_bin_m": 0.5,
     "surface_mode": "runway",
-    "description": "机场跑道留出线 120m（D1 轻损 + D2 重损，20m 正俯视）",
+    "description": "机场跑道留出线 120m（3 弹坑：2 D1 轻损 + 1 D2 重损，20m 正俯视）",
     "max_gsd_cm_per_px": 3.0,
     "residual_thresh_m": 0.1
   },
@@ -56,51 +59,76 @@
     "segments": [
       {
         "state": "intact",
-        "s_start_m": 0,
-        "s_end_m": 27.44204306602478
+        "s_start_m": 0.0,
+        "s_end_m": 17.8
       },
       {
         "state": "damaged",
         "severity": "D1",
-        "s_start_m": 27.44204306602478,
-        "s_end_m": 32.952718019485474,
-        "asset": "Runway_D1_Heldout",
+        "s_start_m": 17.8,
+        "s_end_m": 26.7,
+        "asset": "Line_StaticMeshActor_7901_D1",
+        "crater_index": 0,
         "measured_height_range_m": [
-          0.00800000037997961,
-          0.1795049011707306
+          0.04600000008940697,
+          0.3051823675632477
         ]
       },
       {
         "state": "intact",
-        "s_start_m": 32.952718019485474,
-        "s_end_m": 80.63588523864746
+        "s_start_m": 26.7,
+        "s_end_m": 52.9
       },
       {
         "state": "damaged",
         "severity": "D2",
-        "s_start_m": 80.63588523864746,
-        "s_end_m": 89.54542398452759,
-        "asset": "Runway_D2_Heldout",
+        "s_start_m": 52.9,
+        "s_end_m": 66.1,
+        "asset": "Line_StaticMeshActor_7902_D2",
+        "crater_index": 0,
         "measured_height_range_m": [
-          0.00800000037997961,
-          0.489909827709198
+          0.04600000008940697,
+          0.601370632648468
         ]
       },
       {
         "state": "intact",
-        "s_start_m": 89.54542398452759,
+        "s_start_m": 66.1,
+        "s_end_m": 93.7
+      },
+      {
+        "state": "damaged",
+        "severity": "D1",
+        "s_start_m": 93.7,
+        "s_end_m": 102.2,
+        "asset": "Line_StaticMeshActor_7901_D1",
+        "crater_index": 1,
+        "measured_height_range_m": [
+          0.04600000008940697,
+          0.3051823675632477
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 102.2,
         "s_end_m": 120
       }
     ],
     "damage_intervals_m": [
       [
-        27.44204306602478,
-        32.952718019485474
+        17.8,
+        26.7
       ],
       [
-        80.63588523864746,
-        89.54542398452759
+        52.9,
+        66.1
+      ],
+      [
+        93.7,
+        102.2
       ]
     ]
-  }
+  },
+  "current_scene_compatible": false,
+  "current_evaluation_gt_available": false
 }

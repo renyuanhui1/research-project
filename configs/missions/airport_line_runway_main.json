@@ -16,10 +16,13 @@
   "target_id": "AIRPORT-RUNWAY-MAIN",
   "neutral_id": "AIRPORT-RUNWAY-MAIN",
   "source_catalog": "data/metadata/scene_targets/airport_lines.json",
-  "source_revision": "airport_lines_20261202_v8_three_buildings",
-  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
-  "draft_status": "pending_ue_flight_verification",
-  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。 跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以保证中心线居画幅中央并完整保留 0.16–0.54m 垂直隆起深度信号。",
+  "source_revision": "disaster_appearance_phase2_revision06_20261203",
+  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "draft_status": "retired_after_whole_runway_replacement",
+  "draft_notes": [
+    "由 data/metadata/scene_targets/airport_lines.json（Phase 2 Revision06）同步导出；已完成有限采样碰撞核验（continuous_swept_clearance_validated=false），实飞与实际深度传感器待联调验收。跑道中线（standoff=0）采用 20m 正俯视（pitch=-90°，理论 RGB GSD 2.08 cm/px）以保证中心线居画幅中央并完整保留 4 处弹坑（0.05–0.60m 实测高程起伏）的垂直深度信号。",
+    "Historical short-line profile: do not run/evaluate against current whole-runway surface. The old evaluation_gt is retained as historical, not current GT."
+  ],
   "line_spec": {
     "building_origin_ue_m": [
       -605,
@@ -48,7 +51,7 @@
     "sample_spacing_m": 2.5,
     "coverage_bin_m": 0.5,
     "surface_mode": "runway",
-    "description": "机场跑道主线 200m（D1 轻损 + D2 重损，20m 正俯视）",
+    "description": "机场跑道主线 200m（4 弹坑：2 D1 轻损 + 2 D2 重损，20m 正俯视）",
     "max_gsd_cm_per_px": 3.0,
     "residual_thresh_m": 0.1
   },
@@ -56,51 +59,97 @@
     "segments": [
       {
         "state": "intact",
-        "s_start_m": 0,
-        "s_end_m": 51.93175029754639
+        "s_start_m": 0.0,
+        "s_end_m": 28.1
       },
       {
         "state": "damaged",
         "severity": "D1",
-        "s_start_m": 51.93175029754639,
-        "s_end_m": 58.066437005996704,
-        "asset": "Runway_D1_Main",
+        "s_start_m": 28.1,
+        "s_end_m": 36.1,
+        "asset": "Line_StaticMeshActor_7899_D1",
+        "crater_index": 0,
         "measured_height_range_m": [
-          0.00800000037997961,
-          0.15973730385303497
+          0.04600000008940697,
+          0.3051823675632477
         ]
       },
       {
         "state": "intact",
-        "s_start_m": 58.066437005996704,
-        "s_end_m": 135.22206830978394
+        "s_start_m": 36.1,
+        "s_end_m": 70.7
       },
       {
         "state": "damaged",
         "severity": "D2",
-        "s_start_m": 135.22206830978394,
-        "s_end_m": 144.78424644470215,
-        "asset": "Runway_D2_Main",
+        "s_start_m": 70.7,
+        "s_end_m": 83.9,
+        "asset": "Line_StaticMeshActor_7900_D2",
+        "crater_index": 0,
         "measured_height_range_m": [
-          0.00800000037997961,
-          0.5399979948997498
+          0.04600000008940697,
+          0.601370632648468
         ]
       },
       {
         "state": "intact",
-        "s_start_m": 144.78424644470215,
+        "s_start_m": 83.9,
+        "s_end_m": 121.4
+      },
+      {
+        "state": "damaged",
+        "severity": "D1",
+        "s_start_m": 121.4,
+        "s_end_m": 128.8,
+        "asset": "Line_StaticMeshActor_7899_D1",
+        "crater_index": 1,
+        "measured_height_range_m": [
+          0.04600000008940697,
+          0.3051823675632477
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 128.8,
+        "s_end_m": 168.1
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 168.1,
+        "s_end_m": 181.7,
+        "asset": "Line_StaticMeshActor_7900_D2",
+        "crater_index": 1,
+        "measured_height_range_m": [
+          0.04600000008940697,
+          0.601370632648468
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 181.7,
         "s_end_m": 200
       }
     ],
     "damage_intervals_m": [
       [
-        51.93175029754639,
-        58.066437005996704
+        28.1,
+        36.1
       ],
       [
-        135.22206830978394,
-        144.78424644470215
+        70.7,
+        83.9
+      ],
+      [
+        121.4,
+        128.8
+      ],
+      [
+        168.1,
+        181.7
       ]
     ]
-  }
+  },
+  "current_scene_compatible": false,
+  "current_evaluation_gt_available": false
 }

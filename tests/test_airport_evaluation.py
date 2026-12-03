@@ -22,7 +22,7 @@ class AirportEvaluationTests(unittest.TestCase):
         for key in ('target_id','actor','actor_path','actor_label','collection_id'):
             self.assertEqual(len({r[key] for r in self.rows}), 53, key)
         self.assertEqual(Counter(r['category'] for r in self.rows),dict(aircraft=32,hangar=15,tower=6))
-        self.assertEqual(Counter(r['severity'] for r in self.rows),dict(D0=17,D1=18,D2=18))
+        self.assertEqual(Counter(r['severity'] for r in self.rows),dict(D0=12,D1=18,D2=23))
         self.assertFalse(any(r['target_id'].startswith('Survey_Aircraft_') for r in self.rows))
         self.assertEqual(self.catalog['evaluation_tag'],'ResearchTarget')
 
@@ -43,12 +43,16 @@ class AirportEvaluationTests(unittest.TestCase):
 
     def test_distributed_aircraft_and_explicit_pending_flight(self):
         self.assertEqual(len(self.local),24)
-        self.assertEqual(Counter(r['severity'] for r in self.local),dict(D0=8,D1=8,D2=8))
+        self.assertEqual(Counter(r['severity'] for r in self.local),dict(D0=3,D1=9,D2=12))
         self.assertEqual(len({r['appearance_family'] for r in self.local}),8)
         zones={r['zone'] for r in self.local}
         self.assertEqual(len(zones),8)
         for zone in zones:
-            self.assertEqual(Counter(r['severity'] for r in self.local if r['zone']==zone),dict(D0=1,D1=1,D2=1))
+            self.assertEqual(
+                Counter(r.get('geometry_grade_before_reclassification',r.get('d0_to_d1_balance',{}).get('previous_severity',r['severity']))
+                        for r in self.local if r['zone']==zone),
+                dict(D0=1,D1=1,D2=1),
+            )
         for family in {r['appearance_family'] for r in self.local}:
             selected=[r for r in self.local if r['appearance_family']==family]
             self.assertEqual(len({r['zone'] for r in selected}),3)
@@ -74,8 +78,8 @@ class AirportEvaluationTests(unittest.TestCase):
             self.skipTest('Visibility revision has not been applied')
         damaged=[r for r in self.rows if r['category']=='aircraft' and r['severity']!='D0']
         controls=[r for r in self.rows if r['category']=='aircraft' and r['severity']=='D0']
-        self.assertEqual(len(damaged),22)
-        self.assertEqual(len(controls),10)
+        self.assertEqual(len(damaged),27)
+        self.assertEqual(len(controls),5)
         revision=self.catalog['aircraft_visibility_revision']
         self.assertEqual(revision['modified_aircraft'],22)
         self.assertEqual(revision['intact_aircraft_preserved'],10)
@@ -86,28 +90,78 @@ class AirportEvaluationTests(unittest.TestCase):
         self.assertFalse(revision['flight_validated'])
         self.assertFalse(revision['physical_validation'])
         self.assertEqual(len(self.catalog['saved_map_sha256']),64)
-        for row in damaged:
-            self.assertEqual(row['geometry_revision'],'aircraft_visibility_20261202')
-            self.assertTrue(row['mesh_assets'][0].startswith('/Game/Airport/AircraftVisibility/'))
+        added=[r for r in damaged if r.get('d0_to_d1_balance')]
+        historical=[r for r in damaged if not r.get('d0_to_d1_balance')]
+        self.assertEqual(len(historical),22)
+        self.assertEqual({r['target_id'] for r in added},
+                         {'Local_f_22_D0','Local_f_16_D0','Local_mig_29_D0',
+                          'Local_su_57_D0','Local_f_35_D0'})
+        for row in added:
+            self.assertEqual(row['geometry_revision'],'d0_to_d1_balance_20261203')
+            self.assertEqual(row['severity'],'D1')
+            self.assertNotIn('pre_upgrade_visibility_record',row)
+            self.assertNotIn('geometry_revision',row['pre_delivery_geometry_record'])
+            self.assertNotIn('visibility_assessment',row)
+            self.assertNotIn('concrete_surface_samples',row)
+            self.assertFalse(row['d0_to_d1_balance']['historical_aircraft_visibility_record'])
+            self.assertEqual(len(row['appearance_upgrade']['screenshots']),3)
+            self.assertTrue(row['damaged_parts'])
+            self.assertEqual(row['visibility_validation'],'editor_views_only_not_UAV_or_depth_test')
+            self.assertFalse(row['physical_validation'])
+            self.assertFalse(row['flight_validated'])
+        for row in historical:
+            appearance=row.get('appearance_upgrade')
+            delivered=bool(appearance and appearance.get('delivery_batch'))
+            geometry=row['pre_delivery_geometry_record'] if delivered else row
+            self.assertEqual(geometry['geometry_revision'],'aircraft_visibility_20261202')
+            if delivered:
+                delivery=next(d for d in self.catalog['appearance_deliveries'] if d['batch']==appearance['delivery_batch'])
+                self.assertEqual(row['geometry_revision'],delivery['revision'])
+                self.assertTrue(row['mesh_assets'][0].startswith(delivery['namespace']+'/'))
+                self.assertFalse(appearance['geometry_identical_to_dec02_baseline'])
+                self.assertTrue(appearance['assistant_visual_acceptance'])
+                self.assertFalse(appearance['user_appearance_approval'])
+                if row.get('overhead_polish'):
+                    self.assertEqual(len(appearance['screenshots']),3)
+                else:
+                    self.assertGreaterEqual(len(appearance['screenshots']),4)
+                self.assertEqual(row['visibility_review'],delivery['visual_review'])
+                self.assertTrue(row['appearance_history'])
+            elif appearance:
+                self.assertTrue(appearance['source_mesh_before_upgrade'].startswith('/Game/Airport/AircraftVisibility/'))
+                self.assertTrue(row['mesh_assets'][0].startswith('/Game/DisasterOverhaul20261202/Phase02Revision06/'))
+                self.assertTrue(appearance['geometry_identical_to_dec02_baseline'])
+                self.assertTrue(appearance['geometry_verification']['original_geometry_verified'])
+                self.assertEqual(appearance['added_geometry'],0)
+                self.assertEqual(len(appearance['screenshots']),3)
+                self.assertEqual(row['visibility_validation'],'editor_views_only_not_UAV_or_depth_test')
+                self.assertEqual(row['visibility_review'],self.catalog['appearance_revision']['visual_review'])
+                self.assertTrue(row['appearance_review_limits'])
+            else:
+                self.assertTrue(row['mesh_assets'][0].startswith('/Game/Airport/AircraftVisibility/'))
             self.assertEqual(len(row['geometry_fbx_sha256']),64)
             self.assertTrue(row['damaged_parts'])
             self.assertEqual(row['task_setup'],'pending')
             self.assertFalse(row['flight_validated'])
             self.assertFalse(row['physical_validation'])
             self.assertEqual(len(row['inspection_point_m']),3)
-            self.assertEqual(row['visibility_validation'],'editor_multiview_reviewed')
-            self.assertEqual(row['visibility_review'],revision['visual_review'])
-            assessment=row['visibility_assessment']
+            # The original seven-view geometry evidence remains historical;
+            # the appearance-only revision has separate three-view evidence.
+            visibility=row['pre_upgrade_visibility_record'] if appearance else row
+            self.assertEqual(visibility['visibility_validation'],'editor_multiview_reviewed')
+            self.assertEqual(visibility['visibility_review'],revision['visual_review'])
+            assessment=visibility['visibility_assessment']
             self.assertEqual(assessment['target_id'],row['target_id'])
             self.assertEqual(assessment['reviewed_view_count'],7)
             self.assertTrue(assessment['visible_evidence'])
             self.assertTrue(assessment['limitations'])
             if row.get('source')=='local_textured_aircraft':
-                evidence=row['geometry_evidence']
-                self.assertGreater(evidence['max_displacement_m'],.6 if row['severity']=='D1' else 2.)
+                evidence=geometry['geometry_evidence']
+                original_grade=row.get('geometry_grade_before_reclassification',row['severity'])
+                self.assertGreater(evidence['max_displacement_m'],.6 if original_grade=='D1' else 2.)
                 self.assertGreater(min(evidence['opening_envelope_m'][0]),1.4)
-                self.assertEqual(len(row['concrete_surface_samples']),25)
-                for sample in row['concrete_surface_samples']:
+                self.assertEqual(len(geometry['concrete_surface_samples']),25)
+                for sample in geometry['concrete_surface_samples']:
                     hit=sample['hit']
                     if sample['rule']=='direct_concrete':
                         self.assertIn('boden_beton_',hit['material'])

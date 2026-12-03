@@ -16,10 +16,10 @@
   "target_id": "AIRPORT-EAVE-LONG",
   "neutral_id": "AIRPORT-EAVE-LONG",
   "source_catalog": "data/metadata/scene_targets/airport_lines.json",
-  "source_revision": "airport_lines_20261202_v8_three_buildings",
-  "saved_map_sha256": "b3c56d128f297901a75d1bb7f9b46ac4485d8fc1373b17e4f38a024fd69f3340",
+  "source_revision": "disaster_appearance_phase2_revision06_20261203",
+  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
   "draft_status": "pending_ue_flight_verification",
-  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json 导出，UE 几何碰撞已冷验，实飞与实际深度传感器待联调验收。",
+  "draft_notes": "由 data/metadata/scene_targets/airport_lines.json（Phase 2 Revision06）同步导出；已完成有限采样碰撞核验（continuous_swept_clearance_validated=false），实飞与实际深度传感器待联调验收。",
   "line_spec": {
     "building_origin_ue_m": [
       -190.178,
@@ -48,59 +48,59 @@
     "sample_spacing_m": 2.5,
     "coverage_bin_m": 0.5,
     "surface_mode": "eave",
-    "description": "机场新建 80m 单栋双破口长檐线",
+    "description": "机场新建 80m 单栋爆破长檐线（实测 3 段破口）",
     "max_gsd_cm_per_px": 3.0
   },
   "evaluation_gt": {
     "segments": [
       {
         "state": "intact",
-        "s_start_m": 0,
-        "s_end_m": 24.9
+        "s_start_m": 0.0,
+        "s_end_m": 14.0
       },
       {
         "state": "damaged",
-        "s_start_m": 24.9,
-        "s_end_m": 32.4
+        "s_start_m": 14.0,
+        "s_end_m": 36.6
       },
       {
         "state": "intact",
-        "s_start_m": 32.4,
-        "s_end_m": 32.6
+        "s_start_m": 36.6,
+        "s_end_m": 40.7
       },
       {
         "state": "damaged",
-        "s_start_m": 32.6,
-        "s_end_m": 32.7
+        "s_start_m": 40.7,
+        "s_end_m": 41.1
       },
       {
         "state": "intact",
-        "s_start_m": 32.7,
-        "s_end_m": 55.7
+        "s_start_m": 41.1,
+        "s_end_m": 41.3
       },
       {
         "state": "damaged",
-        "s_start_m": 55.7,
-        "s_end_m": 63.6
+        "s_start_m": 41.3,
+        "s_end_m": 64.5
       },
       {
         "state": "intact",
-        "s_start_m": 63.6,
+        "s_start_m": 64.5,
         "s_end_m": 80.0
       }
     ],
     "damage_intervals_m": [
       [
-        24.9,
-        32.4
+        14.0,
+        36.6
       ],
       [
-        32.6,
-        32.7
+        40.7,
+        41.1
       ],
       [
-        55.7,
-        63.6
+        41.3,
+        64.5
       ]
     ],
     "building_spans_m": [

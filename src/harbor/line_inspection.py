@@ -498,6 +498,8 @@ async def run_line_inspection(
     replay_from: Path | None = None,
     record_video: bool = False,
 ) -> dict[str, Any]:
+    if replay_from is None and cfg.get("current_scene_compatible") is False:
+        raise ValueError("This historical line profile is retired for the current scene; use the current runway catalog.")
     spec = dict(cfg["line_spec"])
     mode = _surface_mode(spec.get("surface_mode", cfg.get("surface_mode", "eave")))
     spec["surface_mode"] = mode
