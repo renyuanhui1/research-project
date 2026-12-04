@@ -19,6 +19,7 @@ class AirportEvaluationTests(unittest.TestCase):
 
     def test_current_identities_and_counts(self):
         self.assertEqual(len(self.rows), 53)
+        self.assertFalse(any(r['target_id'].endswith(('_D0','_D1','_D2','-D0','-D1','-D2')) for r in self.rows))
         for key in ('target_id','actor','actor_path','actor_label','collection_id'):
             self.assertEqual(len({r[key] for r in self.rows}), 53, key)
         self.assertEqual(Counter(r['category'] for r in self.rows),dict(aircraft=32,hangar=15,tower=6))
@@ -94,8 +95,7 @@ class AirportEvaluationTests(unittest.TestCase):
         historical=[r for r in damaged if not r.get('d0_to_d1_balance')]
         self.assertEqual(len(historical),22)
         self.assertEqual({r['target_id'] for r in added},
-                         {'Local_f_22_D0','Local_f_16_D0','Local_mig_29_D0',
-                          'Local_su_57_D0','Local_f_35_D0'})
+                         {'Aircraft_009','Aircraft_014','Aircraft_018','Aircraft_025','Aircraft_032'})
         for row in added:
             self.assertEqual(row['geometry_revision'],'d0_to_d1_balance_20261203')
             self.assertEqual(row['severity'],'D1')
@@ -151,7 +151,7 @@ class AirportEvaluationTests(unittest.TestCase):
             self.assertEqual(visibility['visibility_validation'],'editor_multiview_reviewed')
             self.assertEqual(visibility['visibility_review'],revision['visual_review'])
             assessment=visibility['visibility_assessment']
-            self.assertEqual(assessment['target_id'],row['target_id'])
+            self.assertEqual(assessment['target_id'],row.get('legacy_target_id',row['target_id']))
             self.assertEqual(assessment['reviewed_view_count'],7)
             self.assertTrue(assessment['visible_evidence'])
             self.assertTrue(assessment['limitations'])

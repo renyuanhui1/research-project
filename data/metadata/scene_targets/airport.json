@@ -3171,7 +3171,7 @@
       }
     },
     {
-      "target_id": "Local_f_22_D0",
+      "target_id": "Aircraft_009",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -3371,10 +3371,11 @@
       },
       "appearance_review_limits": [
         "Editor RGB near and overhead 30m/45m only; no flight, RGB-D or calibrated physical-damage validation."
-      ]
+      ],
+      "legacy_target_id": "Local_f_22_D0"
     },
     {
-      "target_id": "Local_mig_29_D1",
+      "target_id": "Aircraft_010",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -4073,10 +4074,11 @@
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
       ],
       "grade_before_regrading_20261203": "D1",
-      "geometry_grade_before_reclassification": "D1"
+      "geometry_grade_before_reclassification": "D1",
+      "legacy_target_id": "Local_mig_29_D1"
     },
     {
-      "target_id": "Local_f_15_D2",
+      "target_id": "Aircraft_011",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -4845,10 +4847,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_f_15_D2"
     },
     {
-      "target_id": "Local_su_35_D1",
+      "target_id": "Aircraft_012",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -5617,10 +5620,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_su_35_D1"
     },
     {
-      "target_id": "Local_f_35_D2",
+      "target_id": "Aircraft_013",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -6318,10 +6322,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_f_35_D2"
     },
     {
-      "target_id": "Local_f_16_D0",
+      "target_id": "Aircraft_014",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -6517,10 +6522,11 @@
       },
       "appearance_review_limits": [
         "Editor RGB near and overhead 30m/45m only; no flight, RGB-D or calibrated physical-damage validation."
-      ]
+      ],
+      "legacy_target_id": "Local_f_16_D0"
     },
     {
-      "target_id": "Local_f_22_D2",
+      "target_id": "Aircraft_015",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -7217,10 +7223,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_f_22_D2"
     },
     {
-      "target_id": "Local_a_10_D0",
+      "target_id": "Aircraft_016",
       "category": "aircraft",
       "severity": "D0",
       "damage_severity": "intact",
@@ -7302,10 +7309,11 @@
           ]
         }
       },
-      "collection_id": "采集_飞机_016"
+      "collection_id": "采集_飞机_016",
+      "legacy_target_id": "Local_a_10_D0"
     },
     {
-      "target_id": "Local_su_57_D1",
+      "target_id": "Aircraft_017",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -8658,10 +8666,11 @@
         ]
       },
       "grade_before_regrading_20261203": "D1",
-      "geometry_grade_before_reclassification": "D1"
+      "geometry_grade_before_reclassification": "D1",
+      "legacy_target_id": "Local_su_57_D1"
     },
     {
-      "target_id": "Local_mig_29_D0",
+      "target_id": "Aircraft_018",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -8857,10 +8866,11 @@
       },
       "appearance_review_limits": [
         "Editor RGB near and overhead 30m/45m only; no flight, RGB-D or calibrated physical-damage validation."
-      ]
+      ],
+      "legacy_target_id": "Local_mig_29_D0"
     },
     {
-      "target_id": "Local_f_15_D1",
+      "target_id": "Aircraft_019",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -9557,10 +9567,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_f_15_D1"
     },
     {
-      "target_id": "Local_f_16_D2",
+      "target_id": "Aircraft_020",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -10911,10 +10922,11 @@
             "rule": "direct_concrete"
           }
         ]
-      }
+      },
+      "legacy_target_id": "Local_f_16_D2"
     },
     {
-      "target_id": "Local_f_35_D1",
+      "target_id": "Aircraft_021",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -12263,10 +12275,11 @@
         ]
       },
       "grade_before_regrading_20261203": "D1",
-      "geometry_grade_before_reclassification": "D1"
+      "geometry_grade_before_reclassification": "D1",
+      "legacy_target_id": "Local_f_35_D1"
     },
     {
-      "target_id": "Local_a_10_D2",
+      "target_id": "Aircraft_022",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -12963,10 +12976,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_a_10_D2"
     },
     {
-      "target_id": "Local_su_35_D0",
+      "target_id": "Aircraft_023",
       "category": "aircraft",
       "severity": "D0",
       "damage_severity": "intact",
@@ -13048,10 +13062,11 @@
           ]
         }
       },
-      "collection_id": "采集_飞机_023"
+      "collection_id": "采集_飞机_023",
+      "legacy_target_id": "Local_su_35_D0"
     },
     {
-      "target_id": "Local_mig_29_D2",
+      "target_id": "Aircraft_024",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -14396,10 +14411,11 @@
             "rule": "direct_concrete"
           }
         ]
-      }
+      },
+      "legacy_target_id": "Local_mig_29_D2"
     },
     {
-      "target_id": "Local_su_57_D0",
+      "target_id": "Aircraft_025",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -14604,10 +14620,11 @@
       },
       "appearance_review_limits": [
         "Editor RGB near and overhead 30m/45m only; no flight, RGB-D or calibrated physical-damage validation."
-      ]
+      ],
+      "legacy_target_id": "Local_su_57_D0"
     },
     {
-      "target_id": "Local_f_22_D1",
+      "target_id": "Aircraft_026",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -15955,10 +15972,11 @@
         ]
       },
       "grade_before_regrading_20261203": "D1",
-      "geometry_grade_before_reclassification": "D1"
+      "geometry_grade_before_reclassification": "D1",
+      "legacy_target_id": "Local_f_22_D1"
     },
     {
-      "target_id": "Local_f_15_D0",
+      "target_id": "Aircraft_027",
       "category": "aircraft",
       "severity": "D0",
       "damage_severity": "intact",
@@ -16040,10 +16058,11 @@
           ]
         }
       },
-      "collection_id": "采集_飞机_027"
+      "collection_id": "采集_飞机_027",
+      "legacy_target_id": "Local_f_15_D0"
     },
     {
-      "target_id": "Local_f_16_D1",
+      "target_id": "Aircraft_028",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -16747,10 +16766,11 @@
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
       ],
-      "geometry_grade_before_reclassification": "D1"
+      "geometry_grade_before_reclassification": "D1",
+      "legacy_target_id": "Local_f_16_D1"
     },
     {
-      "target_id": "Local_su_35_D2",
+      "target_id": "Aircraft_029",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -18098,10 +18118,11 @@
           "overhead_45m"
         ]
       },
-      "geometry_grade_before_reclassification": "D2"
+      "geometry_grade_before_reclassification": "D2",
+      "legacy_target_id": "Local_su_35_D2"
     },
     {
-      "target_id": "Local_a_10_D1",
+      "target_id": "Aircraft_030",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -19446,10 +19467,11 @@
           "overhead_30m",
           "overhead_45m"
         ]
-      }
+      },
+      "legacy_target_id": "Local_a_10_D1"
     },
     {
-      "target_id": "Local_su_57_D2",
+      "target_id": "Aircraft_031",
       "category": "aircraft",
       "severity": "D2",
       "damage_severity": "severe",
@@ -20152,10 +20174,11 @@
       "appearance_review_limits": [
         "Editor-view acceptance only; no all-direction visibility, photorealism, depth-sensor or flight certification.",
         "Some D1 cues remain weak at 45 m or away from the damaged side; December-02 geometry is unchanged."
-      ]
+      ],
+      "legacy_target_id": "Local_su_57_D2"
     },
     {
-      "target_id": "Local_f_35_D0",
+      "target_id": "Aircraft_032",
       "category": "aircraft",
       "severity": "D1",
       "damage_severity": "minor",
@@ -20356,7 +20379,8 @@
       },
       "appearance_review_limits": [
         "Editor RGB near and overhead 30m/45m only; no flight, RGB-D or calibrated physical-damage validation."
-      ]
+      ],
+      "legacy_target_id": "Local_f_35_D0"
     }
   ],
   "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
@@ -20415,27 +20439,27 @@
     "geometry_frozen_map_sha256": "3082bc6d617f1d6e82edc9790e2bf7896acfb1d472c92c5e975277e53711014d",
     "current_appearance_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
     "new_geometry_target_ids": [
-      "Local_a_10_D1",
-      "Local_f_16_D2",
-      "Local_f_22_D1",
-      "Local_f_35_D1",
-      "Local_mig_29_D2",
-      "Local_su_35_D2",
-      "Local_su_57_D1",
+      "Aircraft_030",
+      "Aircraft_020",
+      "Aircraft_026",
+      "Aircraft_021",
+      "Aircraft_024",
+      "Aircraft_029",
+      "Aircraft_017",
       "04-aircraft-a-horizontal-tail",
-      "Local_f_16_D0",
-      "Local_mig_29_D0",
-      "Local_su_57_D0",
-      "Local_f_22_D0",
-      "Local_f_35_D0"
+      "Aircraft_014",
+      "Aircraft_018",
+      "Aircraft_025",
+      "Aircraft_009",
+      "Aircraft_032"
     ],
     "note": "December-02 evidence is historical for delivery targets; current geometry and RGB review are recorded per target.",
     "d0_to_d1_balance_target_ids": [
-      "Local_f_16_D0",
-      "Local_mig_29_D0",
-      "Local_su_57_D0",
-      "Local_f_22_D0",
-      "Local_f_35_D0"
+      "Aircraft_014",
+      "Aircraft_018",
+      "Aircraft_025",
+      "Aircraft_009",
+      "Aircraft_032"
     ],
     "d0_to_d1_balance_historical_visibility_record": false
   },
@@ -20457,13 +20481,13 @@
       "batch": "airport-delivery02",
       "modified_targets": 7,
       "target_ids": [
-        "Local_a_10_D1",
-        "Local_f_16_D2",
-        "Local_f_22_D1",
-        "Local_f_35_D1",
-        "Local_mig_29_D2",
-        "Local_su_35_D2",
-        "Local_su_57_D1"
+        "Aircraft_030",
+        "Aircraft_020",
+        "Aircraft_026",
+        "Aircraft_021",
+        "Aircraft_024",
+        "Aircraft_029",
+        "Aircraft_017"
       ],
       "before_map_sha256": "da0aab1751f75a2e70c7dda5052b26fdee5471e588dbe0343895450e9621e7fc",
       "map_sha256": "7425a6172f25e4b390ef31d27f7263602035d91294f5d5ae5a62be5743db42e7",
@@ -20538,11 +20562,11 @@
       "batch": "overhead-polish-20261203",
       "modified_targets": 6,
       "target_ids": [
-        "Local_su_57_D1",
-        "Local_f_35_D1",
-        "Local_f_22_D1",
-        "Local_a_10_D1",
-        "Local_su_35_D2",
+        "Aircraft_017",
+        "Aircraft_021",
+        "Aircraft_026",
+        "Aircraft_030",
+        "Aircraft_029",
         "04-aircraft-a-horizontal-tail"
       ],
       "before_map_sha256": "1999dfacefd6e707320fcb1cdf9c7a6fecee7e34377db793e486d26f5715fa56",
@@ -20567,11 +20591,11 @@
       "batch": "d0-to-d1-balance-20261203",
       "modified_targets": 5,
       "target_ids": [
-        "Local_f_16_D0",
-        "Local_mig_29_D0",
-        "Local_su_57_D0",
-        "Local_f_22_D0",
-        "Local_f_35_D0"
+        "Aircraft_014",
+        "Aircraft_018",
+        "Aircraft_025",
+        "Aircraft_009",
+        "Aircraft_032"
       ],
       "before_map_sha256": "4754920ae4fed64076bd0470501c2795b5778c135f57f5a9bcc0aebfa5915e6b",
       "map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
@@ -20604,10 +20628,10 @@
     "scheme": "scheme_b_balanced",
     "upgraded_d1_to_d2": [
       "07-aircraft-b-collapsed-cockpit",
-      "Local_mig_29_D1",
-      "Local_su_57_D1",
-      "Local_f_35_D1",
-      "Local_f_22_D1"
+      "Aircraft_010",
+      "Aircraft_017",
+      "Aircraft_021",
+      "Aircraft_026"
     ],
     "severity_counts": {
       "D0": 17,
@@ -20621,11 +20645,11 @@
   "d0_to_d1_balance_revision": {
     "revision": "d0_to_d1_balance_20261203",
     "target_ids": [
-      "Local_f_16_D0",
-      "Local_mig_29_D0",
-      "Local_su_57_D0",
-      "Local_f_22_D0",
-      "Local_f_35_D0"
+      "Aircraft_014",
+      "Aircraft_018",
+      "Aircraft_025",
+      "Aircraft_009",
+      "Aircraft_032"
     ],
     "severity_counts": {
       "D0": 12,

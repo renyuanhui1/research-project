@@ -480,3 +480,8 @@ SIFT分支使用RootSIFT描述子、双向比值匹配和二维仿射RANSAC；�
 - `harbor/part_recheck.py`：面向 `CoastalHarbor` 与 `Airport` 双场景的任务 1（指定部位二次抵近与主动换位）统一入口，按场景自动切换视角规划与定损提示词，提供通用的 `_load_runtime_scene` 场景加载（保留 `_load_harbor_runtime_scene` 兼容别名）并接入 `capture_quality` 门控。
 - `harbor/line_inspection.py`：任务 3 沿线连续巡检统一入口，支持 `surface_mode` ∈ `{"eave", "runway", "residential_row"}`（`ground` 自动归一为 `runway`），针对不同巡检面自动切换 VLM 提示词与机载 RGB-D 残差检测器（`eave` 平面基线、`runway` Theil-Sen 稳健线性去趋势残差、`residential_row` 屋间空档过滤），并按沿线长度自适应加密采样点密度以覆盖 80–204 m 机场长沿线与跑道任务；配置位于 `configs/missions/coastal_harbor_line_*.json` 与 `configs/missions/airport_line_*.json`。
 - `harbor/generate_candidate_starts.py`：只读扫描 `data/metadata/scene_targets/{coastal_harbor,airport}.json` 中 `task_setup == "pending"` 的目标，生成正面/背面候选起点草稿并显式隔离机场 5 座 D0 完好机库（`Survey_Hangar_10..14`）为外部完好对照。
+
+## 冻结双场景基线采集与感知/VLM 评测
+
+- `capture/collect_scene_eval_views.py`：依次以 UE 5.2 `-game` 独立窗口拉起 `CoastalHarbor` 与 `Airport`，沿用各自 `FrontCamera` 原曝光与 1920×1080 / 640×360 / 90° FOV 配置并切换 `non-physics` 相机消除重力下坠与碰撞排斥，按 R1（远景/俯视整目标）+ R2（近景复查）采集全部 104 个冻结目标的同步 RGB-D，输出 3D 包围盒投影参考框 `projected_bbox_xyxy` 至 `manifest.json` 及 4 张缩略拼图（当跑道焦点被停放飞机占用时自动沿道路轴线平移避障）。
+- `evaluation/eval_frozen_scene_baseline.py`：面向 237 服务器的分阶段离线评测入口（`--stage gdino_sam3 | vlm_hf | vlm_ollama | summarize`），按 98 六类主体统计 GroundingDINO（基座 vs 12/2 六类微调 `best`）的 Top-1 与目标匹配框命中/IoU、SAM3 掩膜覆盖与叠加拼图，并按同一 `basis` 提示词统一评测 `Qwen3.5-9B-hf` 基座、2026-12-01 微调 LoRA 与 `qwen3.5:27b` Ollama 在 R1/R2 单图及多种融合策略下的三档分级与二分类受损表现（同时报 98 主体与全 104 目标含 6 道路零样本口径）。

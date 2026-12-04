@@ -97,7 +97,7 @@ class SceneAppearanceTests(unittest.TestCase):
         # Canonical hashes were calculated from frozen pre-apply inputs, not
         # current output: all protected fields, not just mesh or IDs, are bound.
         for catalog,scene,count,expected in (
-            (self.airport,'Airport',26,'ccdb4014e0207db8a171c50e2c8a6f856961373c774383f50612afae20dc2d4b'),
+            (self.airport,'Airport',26,'7ad6e843577399298bf6b86d1ff8beb8702528998659ad67ffbebda90cbb4d3e'),
             (self.harbor,'CoastalHarbor',9,'cd1f6e8899938e9312030413a4b32ce3ca280df4a98740cd4fc9bad1b11e2b2d')):
             merged=set(catalog.get('merged_supplemental_targets',[]))
             protected=[r for r in catalog['targets'] if r['target_id'] not in merged and (
@@ -209,7 +209,7 @@ class SceneAppearanceTests(unittest.TestCase):
         protected=[t for c in (self.harbor,self.airport) for t in c['targets']
                    if t['target_id'] not in ids]+load('airport_runways.json')['targets']
         self.assertEqual(len(protected),91)
-        self.assertEqual(canonical_sha(protected),'4fc128621721f98cf725114b6681cb3fefe34d4c02bc606b4f9dfe62ff5934ed')
+        self.assertEqual(canonical_sha(protected),'66519212b030fd4f87f4bf5b103cde88f95425c337a37849a9aa9e5f87e820b1')
         for catalog,count in ((self.harbor,8),(self.airport,5)):
             changed=[t for t in catalog['targets'] if t.get('d0_to_d1_balance')]
             self.assertEqual(len(changed),count)
