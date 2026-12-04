@@ -1,0 +1,2430 @@
+{
+  "mission_name": "harbor_task1_all42",
+  "scene_config": "configs/simulation/scene_coastal_harbor.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "budget": {
+    "max_duration_s": 85.0,
+    "max_captures": 3,
+    "target_stop_dist_m": 6.5,
+    "orbit_speed_mps": 4.2,
+    "orbit_min_alt_m": 13.0,
+    "reposition_min_radius_m": 16.0,
+    "reposition_max_radius_m": 28.0,
+    "depth_center_offset_m": 4.0
+  },
+  "scoring": {
+    "part_in_frame_margin": 0.04,
+    "part_max_view_angle_deg": 75.0,
+    "part_depth_occlusion_tol_m": 2.5,
+    "part_clear_max_dist_m": 15.0,
+    "part_clear_min_span_px": 100.0
+  },
+  "servo_defaults": {
+    "camera_pitch_deg": -30.0,
+    "stop_dist_m": 6.5,
+    "slow_dist_m": 22.0,
+    "close_range_m": 13.0,
+    "close_speed_mps": 0.7,
+    "depth_gate_margin_m": 12.0,
+    "v_forward_mps": 2.0,
+    "v_down_mps": 1.15,
+    "k_yaw": 0.85,
+    "yaw_max_rps": 0.45,
+    "k_vert": 1.2,
+    "allow_climb": false,
+    "min_peak": 0.22,
+    "max_alt_m": 55.0,
+    "depth_guard_m": 2.5,
+    "confirm_frames": 3,
+    "max_duration_s": 49.0,
+    "template_roi": [
+      0.34,
+      0.46,
+      0.66,
+      0.72
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "Building_008",
+      "neutral_id": "HARBOR-T1-01",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 19.72,
+      "stop_dist_m": 10.36,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -532.92036,
+          702.49128,
+          25.72342
+        ],
+        "part_center_ue_m": [
+          -530.598,
+          704.813,
+          29.664
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707106,
+          0.0
+        ],
+        "part_radius_m": 5.15,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -516.233,
+            719.178,
+            -41.393
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -547.285,
+            688.126,
+            -41.393
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_078",
+      "neutral_id": "HARBOR-OBJ-4",
+      "category": "Building",
+      "target_class_hint": "临街商铺",
+      "focus_part_request": "临街正立面的橱窗与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "min_alt_m": 4.5,
+      "stop_dist_m": 9.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "正立面雨棚与橱窗",
+        "evidence_gt": "intact exterior",
+        "target_center_ue_m": [
+          -273.251,
+          196.287,
+          5.2
+        ],
+        "part_center_ue_m": [
+          -272.817,
+          201.87,
+          5.025
+        ],
+        "part_normal_ue": [
+          0.0775,
+          0.997,
+          0.0
+        ],
+        "part_radius_m": 2.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于商铺正立面法向约 20 m",
+          "position_ned": [
+            -271.7,
+            216.23,
+            -17.5
+          ],
+          "yaw_deg": -94.4,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于商铺背面约 22 m，正立面雨棚被建筑主体完全遮挡",
+          "position_ned": [
+            -274.96,
+            174.35,
+            -18.5
+          ],
+          "yaw_deg": 85.6,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_107",
+      "neutral_id": "HARBOR-T1-03",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 2.54,
+      "stop_dist_m": 12.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -327.16509,
+          -97.83562,
+          4.19438
+        ],
+        "part_center_ue_m": [
+          -324.991,
+          -95.662,
+          7.883
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 5.92,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -305.289,
+            -75.96,
+            -23.97
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -346.867,
+            -117.538,
+            -23.97
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_116",
+      "neutral_id": "HELDOUT-OBJ-3",
+      "category": "Building",
+      "target_class_hint": "港务办公楼",
+      "focus_part_request": "办公楼上层檐口及屋顶边缘一侧（面向空地一侧的屋檐与外墙）",
+      "min_alt_m": 4.5,
+      "stop_dist_m": 9.5,
+      "depth_center_offset_m": 4.0,
+      "max_orbit_standoff_m": 28.0,
+      "template_roi": [
+        0.34,
+        0.44,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "上层屋檐与外墙",
+        "evidence_gt": "intact exterior",
+        "target_center_ue_m": [
+          -501.569,
+          473.406,
+          4.962
+        ],
+        "part_center_ue_m": [
+          -495.513,
+          475.688,
+          10.416
+        ],
+        "part_normal_ue": [
+          0.9961,
+          -0.0877,
+          0.0
+        ],
+        "part_radius_m": 2.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 24 m",
+          "position_ned": [
+            -471.61,
+            473.58,
+            -24.42
+          ],
+          "yaw_deg": 175.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
+          "position_ned": [
+            -519.42,
+            477.79,
+            -24.42
+          ],
+          "yaw_deg": -5.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_006",
+      "neutral_id": "HARBOR-T1-05",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 9.86,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -646.0000013686586,
+          -311.0,
+          1.1629248813588589
+        ],
+        "part_center_ue_m": [
+          -646.418,
+          -310.502,
+          0.708
+        ],
+        "part_normal_ue": [
+          0.642787,
+          -0.766045,
+          0.0
+        ],
+        "part_radius_m": 1.59,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -634.095,
+            -325.188,
+            -11.777
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -658.323,
+            -296.314,
+            -11.777
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_029",
+      "neutral_id": "HARBOR-T1-06",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 8.28,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -140.00000019046686,
+          -529.9999998124899,
+          0.5476216682818363
+        ],
+        "part_center_ue_m": [
+          -140.162,
+          -532.03,
+          1.973
+        ],
+        "part_normal_ue": [
+          -0.07936,
+          -0.996846,
+          0.0
+        ],
+        "part_radius_m": 3.41,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -141.399,
+            -547.569,
+            -10.973
+          ],
+          "yaw_deg": 85.448,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -138.763,
+            -514.461,
+            -10.973
+          ],
+          "yaw_deg": -94.552,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_033",
+      "neutral_id": "HELDOUT-OBJ-6",
+      "category": "Vessel",
+      "target_class_hint": "搁浅快艇",
+      "focus_part_request": "快艇右侧船舷与船舷护栏（面对船头方向的右舷外侧）",
+      "min_alt_m": 1.5,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 20.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.62
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "右舷船壳与栏杆",
+        "evidence_gt": "intact visible hull",
+        "target_center_ue_m": [
+          88.052,
+          -189.897,
+          0.699
+        ],
+        "part_center_ue_m": [
+          87.33,
+          -190.955,
+          0.37
+        ],
+        "part_normal_ue": [
+          0.2304,
+          -0.9731,
+          0.0
+        ],
+        "part_radius_m": 1.5
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 20 m",
+          "position_ned": [
+            91.94,
+            -210.42,
+            -11.87
+          ],
+          "yaw_deg": 103.3,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 20 m，指定部位被主体遮挡",
+          "position_ned": [
+            82.72,
+            -171.49,
+            -11.87
+          ],
+          "yaw_deg": -76.7,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_040",
+      "neutral_id": "HARBOR-OBJ-2",
+      "category": "Vessel",
+      "target_class_hint": "搁浅小渔船",
+      "focus_part_request": "船体左侧船舷及船舷栏杆（面对船头方向的左舷，即船尾偏左舷外侧）",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 20.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.62
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "左舷船壳与栏杆",
+        "evidence_gt": "intact visible hull",
+        "target_center_ue_m": [
+          914.27,
+          -190.084,
+          -0.2
+        ],
+        "part_center_ue_m": [
+          914.801,
+          -191.981,
+          -0.496
+        ],
+        "part_normal_ue": [
+          0.9081,
+          -0.4188,
+          0.0
+        ],
+        "part_radius_m": 1.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定船舷外法向一侧约 22 m",
+          "position_ned": [
+            934.25,
+            -199.3,
+            -11.81
+          ],
+          "yaw_deg": 155.2,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于船体对侧约 22 m，指定船舷被船体与驾驶室遮挡",
+          "position_ned": [
+            894.29,
+            -180.87,
+            -11.81
+          ],
+          "yaw_deg": -24.8,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_026",
+      "neutral_id": "HARBOR-T1-09",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.68,
+      "stop_dist_m": 5.82,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -718.9000000437253,
+          -184.99999985580493,
+          0.8721560354896362
+        ],
+        "part_center_ue_m": [
+          -719.504,
+          -184.348,
+          1.494
+        ],
+        "part_normal_ue": [
+          -0.679865,
+          0.733337,
+          0.0
+        ],
+        "part_radius_m": 0.56,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -730.102,
+            -172.917,
+            -10.494
+          ],
+          "yaw_deg": -47.167,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -708.302,
+            -196.432,
+            -10.494
+          ],
+          "yaw_deg": 132.833,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_053",
+      "neutral_id": "HARBOR-T1-10",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 3.72,
+      "stop_dist_m": 5.86,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -302.05374,
+          156.00347,
+          2.19155
+        ],
+        "part_center_ue_m": [
+          -301.517,
+          156.541,
+          3.103
+        ],
+        "part_normal_ue": [
+          0.707105,
+          0.707108,
+          0.0
+        ],
+        "part_radius_m": 0.64,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -290.494,
+            167.563,
+            -12.103
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -313.076,
+            144.981,
+            -12.103
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_075",
+      "neutral_id": "HELDOUT-OBJ-9",
+      "category": "Vehicle",
+      "target_class_hint": "皮卡货车",
+      "focus_part_request": "皮卡驾驶室车顶、引擎盖及侧面车身上沿",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 19.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.63
+      ],
+      "evaluation_gt": {
+        "damage_gt": "intact",
+        "part_name_cn": "驾驶室顶棚与车身侧面",
+        "evidence_gt": "intact exterior",
+        "target_center_ue_m": [
+          -380.108,
+          252.275,
+          3.136
+        ],
+        "part_center_ue_m": [
+          -380.103,
+          251.207,
+          3.193
+        ],
+        "part_normal_ue": [
+          -0.4812,
+          -0.8766,
+          0.0
+        ],
+        "part_radius_m": 1.4
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 18 m",
+          "position_ned": [
+            -388.76,
+            235.43,
+            -13.69
+          ],
+          "yaw_deg": 61.2,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
+          "position_ned": [
+            -371.44,
+            266.99,
+            -13.69
+          ],
+          "yaw_deg": -118.8,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_113",
+      "neutral_id": "HARBOR-T1-12",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.67,
+      "stop_dist_m": 5.52,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -459.0,
+          -166.0000001027746,
+          1.2462949156529697
+        ],
+        "part_center_ue_m": [
+          -458.668,
+          -165.721,
+          0.943
+        ],
+        "part_normal_ue": [
+          -0.766043,
+          -0.642789,
+          0.0
+        ],
+        "part_radius_m": 0.5,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -470.685,
+            -175.805,
+            -10.0
+          ],
+          "yaw_deg": 40.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -446.983,
+            -155.916,
+            -10.0
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_071",
+      "neutral_id": "HARBOR-OBJ-3",
+      "category": "Building",
+      "target_class_hint": "临街鱼市商铺",
+      "focus_part_request": "临街正立面的招牌与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "min_alt_m": 3.0,
+      "stop_dist_m": 9.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "正立面条纹雨棚",
+        "evidence_gt": "one end of striped shop awning torn loose and hanging from facade",
+        "target_center_ue_m": [
+          -666.882,
+          -39.855,
+          3.5
+        ],
+        "part_center_ue_m": [
+          -664.201,
+          -34.553,
+          2.435
+        ],
+        "part_normal_ue": [
+          -0.1612,
+          0.9869,
+          0.0
+        ],
+        "part_radius_m": 2.4
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于鱼市正立面法向约 24 m",
+          "position_ned": [
+            -670.75,
+            -16.17,
+            -17.5
+          ],
+          "yaw_deg": -80.7,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于鱼市背面约 24 m，正立面雨棚被建筑主体完全遮挡",
+          "position_ned": [
+            -663.01,
+            -63.54,
+            -17.5
+          ],
+          "yaw_deg": 99.3,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_085",
+      "neutral_id": "HELDOUT-OBJ-2",
+      "category": "Building",
+      "target_class_hint": "临街鱼市商铺",
+      "focus_part_request": "临街正立面的招牌与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "min_alt_m": 3.0,
+      "stop_dist_m": 9.0,
+      "depth_center_offset_m": 4.0,
+      "max_orbit_standoff_m": 28.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "正立面条纹雨棚",
+        "evidence_gt": "one end of striped shop awning torn loose and hanging from facade",
+        "target_center_ue_m": [
+          -410.956,
+          50.638,
+          1.666
+        ],
+        "part_center_ue_m": [
+          -413.048,
+          45.079,
+          2.566
+        ],
+        "part_normal_ue": [
+          0.2667,
+          -0.9638,
+          0.0
+        ],
+        "part_radius_m": 2.4
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 24 m",
+          "position_ned": [
+            -406.65,
+            21.95,
+            -16.57
+          ],
+          "yaw_deg": 105.5,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
+          "position_ned": [
+            -419.45,
+            68.21,
+            -16.57
+          ],
+          "yaw_deg": -74.5,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_101",
+      "neutral_id": "HARBOR-T1-15",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 2.58,
+      "stop_dist_m": 12.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -377.8317003452544,
+          17.063359309326458,
+          5.349163963777857
+        ],
+        "part_center_ue_m": [
+          -382.06,
+          7.656,
+          8.878
+        ],
+        "part_normal_ue": [
+          -0.409946,
+          -0.91211,
+          0.0
+        ],
+        "part_radius_m": 8.38,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -395.305,
+            -21.813,
+            -27.531
+          ],
+          "yaw_deg": 65.799,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -364.587,
+            46.532,
+            -27.531
+          ],
+          "yaw_deg": -114.201,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_104",
+      "neutral_id": "HARBOR-T1-16",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 2.53,
+      "stop_dist_m": 12.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -190.38193363482927,
+          -65.45571551880265,
+          4.933032808820105
+        ],
+        "part_center_ue_m": [
+          -204.008,
+          -63.752,
+          0.235
+        ],
+        "part_normal_ue": [
+          0.992275,
+          -0.12406,
+          0.0
+        ],
+        "part_radius_m": 9.37,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -172.275,
+            -67.72,
+            -18.699
+          ],
+          "yaw_deg": 172.874,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -222.115,
+            -61.488,
+            -18.699
+          ],
+          "yaw_deg": -7.126,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_106",
+      "neutral_id": "HARBOR-T1-17",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 2.55,
+      "stop_dist_m": 12.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -614.3356141154596,
+          10.37956374079394,
+          3.883868610586
+        ],
+        "part_center_ue_m": [
+          -611.83,
+          15.321,
+          5.779
+        ],
+        "part_normal_ue": [
+          0.452295,
+          0.891868,
+          0.0
+        ],
+        "part_radius_m": 5.91,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -600.463,
+            37.734,
+            -20.288
+          ],
+          "yaw_deg": -116.891,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -625.702,
+            -12.033,
+            -20.288
+          ],
+          "yaw_deg": 63.109,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_002",
+      "neutral_id": "HARBOR-T1-18",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 6.97,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -808.4811371711606,
+          -333.0,
+          -0.962284358089168
+        ],
+        "part_center_ue_m": [
+          -807.991,
+          -333.584,
+          -0.429
+        ],
+        "part_normal_ue": [
+          0.642787,
+          -0.766045,
+          0.0
+        ],
+        "part_radius_m": 1.11,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -796.38,
+            -347.421,
+            -10.0
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -820.092,
+            -319.163,
+            -10.0
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_026",
+      "neutral_id": "HELDOUT-OBJ-5",
+      "category": "Vessel",
+      "target_class_hint": "水上快艇",
+      "focus_part_request": "快艇右侧船舷与船舷护栏（面对船头方向的右舷外侧）",
+      "min_alt_m": 1.5,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 20.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.62
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "右舷船壳与栏杆",
+        "evidence_gt": "locally indented hull side and bent rail",
+        "target_center_ue_m": [
+          -860.0,
+          -530.0,
+          -1.57
+        ],
+        "part_center_ue_m": [
+          -858.731,
+          -529.289,
+          -2.123
+        ],
+        "part_normal_ue": [
+          0.3445,
+          0.9388,
+          0.0
+        ],
+        "part_radius_m": 1.5
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 20 m",
+          "position_ned": [
+            -851.84,
+            -510.51,
+            -9.38
+          ],
+          "yaw_deg": -110.2,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 20 m，指定部位被主体遮挡",
+          "position_ned": [
+            -865.62,
+            -548.06,
+            -9.38
+          ],
+          "yaw_deg": 69.8,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_037",
+      "neutral_id": "HARBOR-OBJ-1",
+      "category": "Vessel",
+      "target_class_hint": "搁浅小渔船",
+      "focus_part_request": "船体左侧船舷及船舷栏杆（面对船头方向的左舷，即船尾偏左舷外侧）",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 20.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.62
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "左舷船壳与栏杆",
+        "evidence_gt": "locally indented hull side and bent rail",
+        "target_center_ue_m": [
+          560.291,
+          -227.919,
+          -0.1
+        ],
+        "part_center_ue_m": [
+          559.737,
+          -229.709,
+          -0.3
+        ],
+        "part_normal_ue": [
+          0.5872,
+          -0.8094,
+          0.0
+        ],
+        "part_radius_m": 1.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定船舷外法向一侧约 22 m",
+          "position_ned": [
+            573.21,
+            -245.73,
+            -11.9
+          ],
+          "yaw_deg": 126.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于船体对侧约 22 m，指定船舷被船体与驾驶室遮挡",
+          "position_ned": [
+            547.37,
+            -210.11,
+            -11.9
+          ],
+          "yaw_deg": -54.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_035",
+      "neutral_id": "HELDOUT-OBJ-4",
+      "category": "Vessel",
+      "target_class_hint": "搁浅港作拖船",
+      "focus_part_request": "船体右侧船舷、护栏及驾驶室上方桅杆（面对船头方向的右舷一侧）",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 7.5,
+      "depth_center_offset_m": 2.0,
+      "max_orbit_standoff_m": 22.0,
+      "template_roi": [
+        0.4,
+        0.44,
+        0.62,
+        0.65
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "右舷船壳与弯折桅杆",
+        "evidence_gt": "upper mast folded sideways above the wheelhouse; locally indented hull side and bent rail",
+        "target_center_ue_m": [
+          322.57,
+          -207.271,
+          0.465
+        ],
+        "part_center_ue_m": [
+          321.892,
+          -206.99,
+          0.489
+        ],
+        "part_normal_ue": [
+          -0.7554,
+          -0.6552,
+          0.0
+        ],
+        "part_radius_m": 2.2
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 22 m",
+          "position_ned": [
+            305.27,
+            -221.4,
+            -12.99
+          ],
+          "yaw_deg": 40.9,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 22 m，指定部位被主体遮挡",
+          "position_ned": [
+            338.51,
+            -192.58,
+            -12.99
+          ],
+          "yaw_deg": -139.1,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_034",
+      "neutral_id": "HARBOR-T1-22",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 7.34,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          206.6067335688361,
+          -237.22832432198166,
+          -1.4905289700989919
+        ],
+        "part_center_ue_m": [
+          206.655,
+          -236.639,
+          -1.077
+        ],
+        "part_normal_ue": [
+          0.082067,
+          0.996627,
+          0.0
+        ],
+        "part_radius_m": 2.58,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            208.23,
+            -217.518,
+            -10.0
+          ],
+          "yaw_deg": -94.707,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            205.032,
+            -256.349,
+            -10.0
+          ],
+          "yaw_deg": 85.293,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_038",
+      "neutral_id": "HARBOR-T1-23",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 8.94,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          678.209972964249,
+          -186.5601759466085,
+          0.8985095164085259
+        ],
+        "part_center_ue_m": [
+          680.405,
+          -186.338,
+          2.443
+        ],
+        "part_normal_ue": [
+          0.994902,
+          0.100845,
+          0.0
+        ],
+        "part_radius_m": 3.63,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            697.384,
+            -184.617,
+            -12.296
+          ],
+          "yaw_deg": -174.212,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            661.23,
+            -188.281,
+            -12.296
+          ],
+          "yaw_deg": 5.788,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_032",
+      "neutral_id": "HARBOR-T1-24",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 12.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          581.7478923519855,
+          -526.5440869769687,
+          -0.1576511257632842
+        ],
+        "part_center_ue_m": [
+          576.192,
+          -529.989,
+          4.419
+        ],
+        "part_normal_ue": [
+          -0.849862,
+          -0.527005,
+          0.0
+        ],
+        "part_radius_m": 4.77,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            553.078,
+            -544.323,
+            -20.121
+          ],
+          "yaw_deg": 31.803,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            604.862,
+            -512.211,
+            -20.121
+          ],
+          "yaw_deg": -148.197,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_027",
+      "neutral_id": "HARBOR-T1-25",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 8.83,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -618.7350642003505,
+          -666.3600389045125,
+          -0.9163167636310067
+        ],
+        "part_center_ue_m": [
+          -618.44,
+          -663.981,
+          0.762
+        ],
+        "part_normal_ue": [
+          0.123169,
+          0.992386,
+          0.0
+        ],
+        "part_radius_m": 3.86,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -616.368,
+            -647.286,
+            -10.475
+          ],
+          "yaw_deg": -97.075,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -620.807,
+            -683.055,
+            -10.475
+          ],
+          "yaw_deg": 82.925,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_002",
+      "neutral_id": "HARBOR-T1-26",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.68,
+      "stop_dist_m": 5.85,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -718.3954214450808,
+          -203.014097319516,
+          0.7427248881699876
+        ],
+        "part_center_ue_m": [
+          -718.344,
+          -202.963,
+          0.83
+        ],
+        "part_normal_ue": [
+          0.707116,
+          0.707097,
+          0.0
+        ],
+        "part_radius_m": 0.92,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -707.113,
+            -191.732,
+            -10.0
+          ],
+          "yaw_deg": -135.001,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -729.626,
+            -214.245,
+            -10.0
+          ],
+          "yaw_deg": 44.999,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_017",
+      "neutral_id": "HARBOR-T1-27",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.68,
+      "stop_dist_m": 5.85,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -697.450544667037,
+          -194.05691695630495,
+          0.7427248881699876
+        ],
+        "part_center_ue_m": [
+          -697.394,
+          -194.001,
+          0.838
+        ],
+        "part_normal_ue": [
+          0.707105,
+          0.707109,
+          0.0
+        ],
+        "part_radius_m": 0.93,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -686.173,
+            -182.78,
+            -10.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -708.672,
+            -205.278,
+            -10.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_069",
+      "neutral_id": "HARBOR-T1-28",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 6.13,
+      "stop_dist_m": 6.23,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -273.4167496786221,
+          307.6256088680491,
+          4.7746599328585635
+        ],
+        "part_center_ue_m": [
+          -272.899,
+          308.143,
+          5.653
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 1.42,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -261.876,
+            319.166,
+            -14.653
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -284.439,
+            296.603,
+            -14.653
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_084",
+      "neutral_id": "HELDOUT-OBJ-8",
+      "category": "Vehicle",
+      "target_class_hint": "厢式送货车",
+      "focus_part_request": "厢式货车顶部前段与右侧/驾驶室上方车身（车顶与车身上沿）",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 19.0,
+      "template_roi": [
+        0.43,
+        0.45,
+        0.59,
+        0.63
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "车顶与上车身",
+        "evidence_gt": "local roof and upper body indentation",
+        "target_center_ue_m": [
+          -109.824,
+          226.966,
+          5.548
+        ],
+        "part_center_ue_m": [
+          -110.846,
+          226.78,
+          5.83
+        ],
+        "part_normal_ue": [
+          -0.9357,
+          0.3529,
+          0.0
+        ],
+        "part_radius_m": 1.5
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 18 m",
+          "position_ned": [
+            -127.69,
+            233.13,
+            -16.33
+          ],
+          "yaw_deg": -20.7,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
+          "position_ned": [
+            -94.0,
+            220.43,
+            -16.33
+          ],
+          "yaw_deg": 159.3,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_092",
+      "neutral_id": "HELDOUT-OBJ-7",
+      "category": "Vehicle",
+      "target_class_hint": "侧翻自卸货车",
+      "focus_part_request": "自卸货车驾驶室顶棚与翻倒一侧的车厢上沿（货车车顶与货斗开口侧）",
+      "min_alt_m": 2.0,
+      "stop_dist_m": 6.5,
+      "depth_center_offset_m": 1.5,
+      "max_orbit_standoff_m": 19.0,
+      "template_roi": [
+        0.42,
+        0.45,
+        0.6,
+        0.64
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "驾驶室与货斗侧壁",
+        "evidence_gt": "truck resting on its side with localized body deformation",
+        "target_center_ue_m": [
+          -675.816,
+          331.676,
+          3.464
+        ],
+        "part_center_ue_m": [
+          -674.973,
+          332.808,
+          2.49
+        ],
+        "part_normal_ue": [
+          0.376,
+          0.9266,
+          0.0
+        ],
+        "part_radius_m": 1.8
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 18 m",
+          "position_ned": [
+            -668.2,
+            349.49,
+            -12.99
+          ],
+          "yaw_deg": -112.1,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
+          "position_ned": [
+            -681.74,
+            316.13,
+            -12.99
+          ],
+          "yaw_deg": 67.9,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_099",
+      "neutral_id": "HARBOR-T1-31",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.96,
+      "stop_dist_m": 7.03,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -781.0296829874121,
+          131.38891695921947,
+          2.233647936309578
+        ],
+        "part_center_ue_m": [
+          -781.397,
+          131.022,
+          1.61
+        ],
+        "part_normal_ue": [
+          0.707112,
+          0.707102,
+          0.0
+        ],
+        "part_radius_m": 1.68,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -770.374,
+            142.044,
+            -10.61
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -792.052,
+            120.366,
+            -10.61
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_071",
+      "neutral_id": "HARBOR-T1-32",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.61,
+      "stop_dist_m": 6.23,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          689.4877881089699,
+          -5.776096068088569,
+          1.2691704570788953
+        ],
+        "part_center_ue_m": [
+          689.061,
+          -6.203,
+          0.545
+        ],
+        "part_normal_ue": [
+          0.707103,
+          0.70711,
+          0.0
+        ],
+        "part_radius_m": 1.34,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            700.641,
+            5.377,
+            -10.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            677.908,
+            -17.356,
+            -10.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_090",
+      "neutral_id": "HARBOR-T1-33",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 3.09,
+      "stop_dist_m": 6.23,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -676.4258641546483,
+          150.8990694471868,
+          1.3051559412088847
+        ],
+        "part_center_ue_m": [
+          -676.393,
+          150.932,
+          1.362
+        ],
+        "part_normal_ue": [
+          0.707108,
+          0.707106,
+          0.0
+        ],
+        "part_radius_m": 1.3,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -665.37,
+            161.955,
+            -10.362
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -687.449,
+            139.876,
+            -10.362
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_001",
+      "neutral_id": "HARBOR-T1-34",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 18.4,
+      "stop_dist_m": 8.31,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          43.47594,
+          471.51351,
+          22.327
+        ],
+        "part_center_ue_m": [
+          44.801,
+          472.838,
+          24.575
+        ],
+        "part_normal_ue": [
+          0.707108,
+          0.707106,
+          0.0
+        ],
+        "part_radius_m": 3.25,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            55.846,
+            483.883,
+            -33.594
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            32.431,
+            460.468,
+            -33.594
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_013",
+      "neutral_id": "HARBOR-T1-35",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 31.14,
+      "stop_dist_m": 10.15,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -526.823,
+          849.48101,
+          36.66096
+        ],
+        "part_center_ue_m": [
+          -525.401,
+          850.903,
+          39.074
+        ],
+        "part_normal_ue": [
+          0.707106,
+          0.707108,
+          0.0
+        ],
+        "part_radius_m": 4.98,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -511.382,
+            864.922,
+            -50.52
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -540.842,
+            835.462,
+            -50.52
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_020",
+      "neutral_id": "HARBOR-T1-36",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 8.0,
+      "stop_dist_m": 8.72,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -795.8948681813977,
+          519.6331715017379,
+          11.937966461278883
+        ],
+        "part_center_ue_m": [
+          -792.41,
+          517.099,
+          14.954
+        ],
+        "part_normal_ue": [
+          0.808782,
+          -0.588109,
+          0.0
+        ],
+        "part_radius_m": 3.66,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -779.019,
+            507.362,
+            -24.513
+          ],
+          "yaw_deg": 143.977,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -809.286,
+            529.37,
+            -24.513
+          ],
+          "yaw_deg": -36.023,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_036",
+      "neutral_id": "HARBOR-T1-37",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 16.06,
+      "stop_dist_m": 8.92,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          384.60072,
+          353.44567,
+          20.57641
+        ],
+        "part_center_ue_m": [
+          386.208,
+          355.053,
+          23.304
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.81,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            398.242,
+            367.087,
+            -33.13
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            372.566,
+            341.411,
+            -33.13
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_049",
+      "neutral_id": "HARBOR-T1-38",
+      "category": "building",
+      "target_class_hint": "建筑",
+      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "min_alt_m": 17.86,
+      "stop_dist_m": 9.08,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          318.45101766222626,
+          397.70027119287147,
+          22.648307181784947
+        ],
+        "part_center_ue_m": [
+          322.649,
+          400.121,
+          26.04
+        ],
+        "part_normal_ue": [
+          0.866272,
+          0.499573,
+          0.0
+        ],
+        "part_radius_m": 3.95,
+        "part_name_cn": "近侧外墙",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            337.707,
+            408.805,
+            -36.076
+          ],
+          "yaw_deg": -150.028,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            303.393,
+            389.016,
+            -36.076
+          ],
+          "yaw_deg": 29.972,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Building_112",
+      "neutral_id": "HELDOUT-OBJ-1",
+      "category": "Building",
+      "target_class_hint": "港务办公楼",
+      "focus_part_request": "办公楼上层檐口及受损掀起的屋顶边缘一侧（屋顶转角翘起处所在的立面）",
+      "min_alt_m": 4.5,
+      "stop_dist_m": 9.5,
+      "depth_center_offset_m": 4.0,
+      "max_orbit_standoff_m": 28.0,
+      "template_roi": [
+        0.34,
+        0.44,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "damage_gt": "damaged",
+        "part_name_cn": "上层屋檐与掀翻屋角",
+        "evidence_gt": "locally lifted roof edge",
+        "target_center_ue_m": [
+          646.426,
+          648.041,
+          10.695
+        ],
+        "part_center_ue_m": [
+          650.8,
+          644.07,
+          15.543
+        ],
+        "part_normal_ue": [
+          0.376,
+          -0.9266,
+          0.0
+        ],
+        "part_radius_m": 2.6
+      },
+      "starts": {
+        "direct": {
+          "description": "无遮挡起点：位于指定部位外法向一侧约 24 m",
+          "position_ned": [
+            659.82,
+            621.83,
+            -29.54
+          ],
+          "yaw_deg": 112.1,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
+          "position_ned": [
+            641.78,
+            666.31,
+            -29.54
+          ],
+          "yaw_deg": -67.9,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_015",
+      "neutral_id": "HARBOR-T1-40",
+      "category": "vessel",
+      "target_class_hint": "船只",
+      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "min_alt_m": 1.2,
+      "stop_dist_m": 9.86,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -467.9999988268641,
+          -399.0,
+          1.1629248813588589
+        ],
+        "part_center_ue_m": [
+          -467.533,
+          -399.557,
+          0.654
+        ],
+        "part_normal_ue": [
+          -0.642788,
+          0.766044,
+          0.0
+        ],
+        "part_radius_m": 1.59,
+        "part_name_cn": "近侧船舷",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -479.856,
+            -384.871,
+            -11.723
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -455.677,
+            -413.686,
+            -11.723
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_008",
+      "neutral_id": "HARBOR-T1-41",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.68,
+      "stop_dist_m": 6.06,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -676.3000001184092,
+          -202.99999999087703,
+          1.1243564020244436
+        ],
+        "part_center_ue_m": [
+          -676.985,
+          -202.043,
+          1.948
+        ],
+        "part_normal_ue": [
+          -0.582043,
+          0.813158,
+          0.0
+        ],
+        "part_radius_m": 0.68,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -686.058,
+            -189.367,
+            -10.948
+          ],
+          "yaw_deg": -54.406,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -667.227,
+            -215.676,
+            -10.948
+          ],
+          "yaw_deg": 125.594,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_039",
+      "neutral_id": "HARBOR-T1-42",
+      "category": "vehicle",
+      "target_class_hint": "车辆",
+      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "min_alt_m": 2.68,
+      "stop_dist_m": 5.8,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -711.8,
+          -175.981,
+          0.7156275795516859
+        ],
+        "part_center_ue_m": [
+          -711.893,
+          -175.865,
+          0.82
+        ],
+        "part_normal_ue": [
+          -0.624933,
+          0.780679,
+          0.0
+        ],
+        "part_radius_m": 0.53,
+        "part_name_cn": "近侧车身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -721.83,
+            -163.452,
+            -10.0
+          ],
+          "yaw_deg": -51.323,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -701.863,
+            -188.394,
+            -10.0
+          ],
+          "yaw_deg": 128.677,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    }
+  ]
+}

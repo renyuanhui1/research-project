@@ -1,0 +1,841 @@
+{
+  "task_counts": {
+    "1": 80,
+    "2": 17,
+    "3": 7
+  },
+  "targets": [
+    {
+      "target_id": "Building_008",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_078",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_107",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_116",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_006",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_029",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_033",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_040",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_026",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_053",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_075",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_113",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_071",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_085",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_095",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D1",
+      "task": 2,
+      "config": "configs/missions/full104/harbor_task2_all2.json"
+    },
+    {
+      "target_id": "Building_098",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 2,
+      "config": "configs/missions/full104/harbor_task2_all2.json"
+    },
+    {
+      "target_id": "Building_100",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 3,
+      "config": "configs/missions/coastal_harbor_line_d2_warehouse_100.json"
+    },
+    {
+      "target_id": "Building_101",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_104",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_106",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_002",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_026",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_037",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_035",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_034",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_038",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_032",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_027",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_002",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_017",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_069",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_084",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_092",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_099",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_071",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_090",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_001",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_013",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_020",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_036",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_049",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Building_112",
+      "scene": "harbor",
+      "category": "building",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vessel_015",
+      "scene": "harbor",
+      "category": "vessel",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_008",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "Vehicle_039",
+      "scene": "harbor",
+      "category": "vehicle",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/harbor_task1_all42.json"
+    },
+    {
+      "target_id": "01-aircraft-a-intact",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "02-aircraft-a-wing-curl",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "03-aircraft-a-nose-damage",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "04-aircraft-a-horizontal-tail",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "05-aircraft-b-intact",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "06-aircraft-b-folded-wing",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "07-aircraft-b-collapsed-cockpit",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "08-aircraft-b-tail-back",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "09-hangar-910",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D1",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "10-hangar-209",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D1",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "11-hangar-2019",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D1",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "12-hangar-3955",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D2",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "13-hangar-4321",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D2",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "14-hangar-7894",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D1",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "15-hangar-7907",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D1",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "16-hangar-7920",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D2",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "17-hangar-7933",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D2",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "18-tower-7889",
+      "scene": "airport",
+      "category": "tower",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "19-tower-7892",
+      "scene": "airport",
+      "category": "tower",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Survey_Hangar_15",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D2",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "Survey_Tower_05",
+      "scene": "airport",
+      "category": "tower",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Survey_Tower_06",
+      "scene": "airport",
+      "category": "tower",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Survey_Hangar_10",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D0",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "Survey_Hangar_11",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D0",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "Survey_Hangar_12",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D0",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "Survey_Hangar_13",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D0",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "Survey_Hangar_14",
+      "scene": "airport",
+      "category": "hangar",
+      "severity": "D0",
+      "task": 2,
+      "config": "configs/missions/full104/airport_task2_all15.json"
+    },
+    {
+      "target_id": "Survey_Tower_03",
+      "scene": "airport",
+      "category": "tower",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Survey_Tower_04",
+      "scene": "airport",
+      "category": "tower",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_009",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_010",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_011",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_012",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_013",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_014",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_015",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_016",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_017",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_018",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_019",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_020",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_021",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_022",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_023",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_024",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_025",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_026",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_027",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D0",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_028",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_029",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_030",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_031",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D2",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "Aircraft_032",
+      "scene": "airport",
+      "category": "aircraft",
+      "severity": "D1",
+      "task": 1,
+      "config": "configs/missions/full104/airport_task1_all38.json"
+    },
+    {
+      "target_id": "RUNWAY-14L-32R",
+      "scene": "airport",
+      "category": "paved_road",
+      "severity": "D2",
+      "task": 3,
+      "config": "configs/missions/airport_road_runway_d2.json"
+    },
+    {
+      "target_id": "RUNWAY-14R-32L",
+      "scene": "airport",
+      "category": "paved_road",
+      "severity": "D0",
+      "task": 3,
+      "config": "configs/missions/full104/airport_road_runway_d0.json"
+    },
+    {
+      "target_id": "RUNWAY-06-24",
+      "scene": "airport",
+      "category": "paved_road",
+      "severity": "D1",
+      "task": 3,
+      "config": "configs/missions/airport_road_runway_d1.json"
+    },
+    {
+      "target_id": "ROAD-TAXI-01",
+      "scene": "airport",
+      "category": "paved_road",
+      "severity": "D2",
+      "task": 3,
+      "config": "configs/missions/airport_road_taxi_d2.json"
+    },
+    {
+      "target_id": "ROAD-TAXI-02",
+      "scene": "airport",
+      "category": "paved_road",
+      "severity": "D1",
+      "task": 3,
+      "config": "configs/missions/airport_road_taxi_d1.json"
+    },
+    {
+      "target_id": "ROAD-TAXI-03",
+      "scene": "airport",
+      "category": "paved_road",
+      "severity": "D0",
+      "task": 3,
+      "config": "configs/missions/full104/airport_road_taxi_d0.json"
+    }
+  ]
+}

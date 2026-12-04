@@ -199,6 +199,7 @@ def evaluate_line_coverage_and_damage(
         cam_rot = quat_wxyz_to_rot(*fr["capture"]["cam_rot_wxyz"])
         vlm_res = fr.get("vlm_result") or {}
         has_dmg = bool(vlm_res.get("has_roof_damage", False))
+        damage_s = vlm_res.get("damage_s_intervals_m")
         u0 = float(vlm_res.get("damage_u_start", 0.0))
         u1 = float(vlm_res.get("damage_u_end", 0.0))
         if u1 < u0:
@@ -208,7 +209,9 @@ def evaluate_line_coverage_and_damage(
             proj = project_line_point(pt_ue=pt_ue, cam_pos_ned=cam_p, cam_rot=cam_rot, rgb_wh=rgb_wh, fov_deg=fov_deg)
             if proj["in_frame"] and proj["gsd_cm_px"] is not None and proj["gsd_cm_px"] <= max_gsd:
                 seen_counts[idx] += 1
-                if has_dmg and proj["u_norm"] is not None and (u0 <= proj["u_norm"] <= u1):
+                if damage_s is not None:
+                    dmg_votes[idx] += any(a <= centers[idx] <= b for a, b in damage_s)
+                elif has_dmg and proj["u_norm"] is not None and (u0 <= proj["u_norm"] <= u1):
                     dmg_votes[idx] += 1
 
     covered = seen_counts > 0
@@ -321,9 +324,15 @@ def analyze_line_frame_rgbd(
     samples: list[tuple[float, float]] = []  # (u_norm, residual_m)
     sample_positions = []
     sample_indices = []
+    building_spans = line_spec.get("building_spans_m") if mode == "eave" else None
+    inset = float(line_spec.get("depth_sample_inset_m", 0.0))
+    outward = np.asarray(line_spec["axis_y_ue"], dtype=float)
+    inward = -inset * outward / np.linalg.norm(outward)
     n_samples = max(97, int(math.ceil((s_max - s_min) / 0.35)) + 1)
     for sample_index, s in enumerate(np.linspace(s_min, s_max, n_samples)):
-        pt_ue = line_point_ue(line_spec, float(s))
+        if building_spans and not any(a <= s <= b for a, b in building_spans):
+            continue
+        pt_ue = line_point_ue(line_spec, float(s)) + inward
         pr = project_line_point(pt_ue=pt_ue, cam_pos_ned=cam_p, cam_rot=cam_rot, rgb_wh=rgb_wh, fov_deg=fov_deg)
         if not pr["in_frame"] or pr["u_norm"] is None or pr["v_norm"] is None:
             continue
@@ -354,8 +363,11 @@ def analyze_line_frame_rgbd(
     positions = np.asarray(sample_positions)
     valid_roof = np.ones(len(samples), dtype=bool)
     if mode == "eave":
-        normal_like = residuals[np.abs(residuals) < 0.55]
-        baseline = float(np.median(normal_like)) if normal_like.size >= 3 else float(np.median(residuals))
+        nominal = float(line_spec.get("nominal_depth_residual_m", 0.0))
+        normal_like = residuals[np.abs(residuals - nominal) < 0.55]
+        baseline = float(np.median(normal_like)) if normal_like.size >= 3 else (
+            nominal if building_spans else float(np.median(residuals))
+        )
         deviations = residuals - baseline
     elif mode == "runway":
         trend = _robust_linear_trend(positions, residuals)
@@ -382,7 +394,7 @@ def analyze_line_frame_rgbd(
     runs: list[tuple[int, int]] = []
     start_idx: int | None = None
     for i, flg in enumerate(flags):
-        if mode != "eave" and i > 0 and sample_indices[i] != sample_indices[i - 1] + 1 and start_idx is not None:
+        if (mode != "eave" or building_spans) and i > 0 and sample_indices[i] != sample_indices[i - 1] + 1 and start_idx is not None:
             if i - start_idx >= 3:
                 runs.append((start_idx, i - 1))
             start_idx = None
@@ -417,9 +429,99 @@ def analyze_line_frame_rgbd(
             "damage_u_start": round(float(u0), 3),
             "damage_u_end": round(float(u1), 3),
             "damage_description": desc,
+            **({"damage_s_intervals_m": [[float(positions[a]), float(positions[b])] for a, b in runs]} if building_spans else {}),
         },
         lat,
     )
+
+
+def analyze_line_frame_hybrid(
+    *, capture: dict[str, Any], line_spec: dict[str, Any],
+    rgb_wh: tuple[int, int] = (1920, 1080), fov_deg: float = 90.0,
+) -> tuple[dict[str, Any], float]:
+    if _surface_mode(line_spec.get("surface_mode", "eave")) != "runway":
+        return analyze_line_frame_rgbd(capture=capture, line_spec=line_spec, rgb_wh=rgb_wh, fov_deg=fov_deg)
+
+    t0 = time.perf_counter()
+    rgb = cv2.imread(str(capture["jpg_path"]))
+    if rgb is None:
+        raise FileNotFoundError(capture["jpg_path"])
+    with np.load(capture["npz_path"]) as depth_file:
+        depth = depth_file["depth_m"].astype(np.float32).squeeze()
+
+    # Rectify the road onto its reference plane so filters have a fixed size in meters.
+    start = float(line_spec["s_min_m"])
+    end = float(line_spec["s_max_m"])
+    origin = ue_to_ned(line_point_ue(line_spec, start))
+    cam_p = np.asarray(capture["cam_pos_ned"], dtype=float)
+    cam_rot = quat_wxyz_to_rot(*capture["cam_rot_wxyz"])
+    along = ue_to_ned(line_spec["axis_x_ue"])
+    side = ue_to_ned(line_spec["axis_y_ue"])
+    along /= np.linalg.norm(along)
+    side /= np.linalg.norm(side)
+    focal = 0.5 / math.tan(math.radians(fov_deg) / 2.0)
+    aspect = rgb_wh[0] / rgb_wh[1]
+    rays = np.array([[1, u / focal, v / (focal * aspect)] for u in (-0.5, 0.5) for v in (-0.5, 0.5)]) @ cam_rot.T
+    floor_rays = rays[rays[:, 2] > 0.1]
+    spans = []
+    visible = False
+    if floor_rays.size:
+        corners = cam_p + floor_rays * ((origin[2] - cam_p[2]) / floor_rays[:, 2:3])
+        corner_s = start + (corners - origin) @ along
+        spacing = 0.045
+        samples_s = np.arange(max(start, corner_s.min()), min(end, corner_s.max()), spacing)
+        if samples_s.size >= 3:
+            half_width = min(10.0, float(line_spec.get("road_width_m", 22.0)) * 0.46)
+            offsets = np.arange(-half_width, half_width + spacing, spacing)
+            base = (origin - cam_p) @ cam_rot
+            plane = (base + (samples_s[None, :, None] - start) * (along @ cam_rot)
+                     + offsets[:, None, None] * (side @ cam_rot)).astype(np.float32)
+            u = (0.5 + focal * plane[..., 1] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
+            v = (0.5 + focal * aspect * plane[..., 2] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
+            in_frame = (plane[..., 0] > 0.1) & (u > 0.04) & (u < 0.96) & (v > 0.04) & (v < 0.96)
+            dh, dw = depth.shape
+            measured = cv2.remap(depth, u * dw - 0.5, v * dh - 0.5, cv2.INTER_LINEAR)
+            residual = measured - np.linalg.norm(plane, axis=2)
+            ground = in_frame & np.isfinite(residual) & (np.abs(residual) < 1.5)
+            visible = bool(ground.any())
+            if visible:
+                delta = np.abs(residual - np.median(residual[ground]))
+                rgb_h, rgb_w = rgb.shape[:2]
+                colors = cv2.remap(rgb, u * rgb_w - 0.5, v * rgb_h - 0.5, cv2.INTER_LINEAR)
+                pavement = cv2.cvtColor(colors, cv2.COLOR_BGR2GRAY)
+                narrow = cv2.morphologyEx(pavement, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+                # Remove bright paint before measuring crater-scale contrast. The gray core and
+                # its depth deviation seed the nearby thin cracks, suppressing unrelated joints.
+                pavement = cv2.GaussianBlur(pavement, (0, 0), 3)
+                pavement = cv2.morphologyEx(pavement, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+                broad = cv2.morphologyEx(pavement, cv2.MORPH_BLACKHAT, np.ones((101, 101), np.uint8))
+                neutral = np.ptp(colors, axis=2) <= np.maximum(10, 0.12 * pavement)
+                seed = ground & neutral & ((broad >= 23) | ((broad >= 12) & (delta >= 0.035)))
+                seed = cv2.morphologyEx(seed.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+                _, labels, stats, _ = cv2.connectedComponentsWithStats(seed)
+                cracks = ground & (narrow >= 24)
+                for label, (x, y, width, height, area) in enumerate(stats[1:], start=1):
+                    if area * spacing**2 < 0.5 or max(width, height) > 3 * min(width, height):
+                        continue
+                    component = labels[y:y + height, x:x + width] == label
+                    if np.percentile(delta[y:y + height, x:x + width][component], 65) < 0.012:
+                        continue
+                    a, b = max(0, x - width), min(len(samples_s), x + 2 * width)
+                    r0, r1 = max(0, y - height), min(len(offsets), y + 2 * height)
+                    columns = np.flatnonzero(cracks[r0:r1, a:b].sum(axis=0) >= 2) + a
+                    left = min(x, int(columns[0])) if columns.size else x
+                    right = max(x + width - 1, int(columns[-1])) if columns.size else x + width - 1
+                    spans.append([float(samples_s[left]), float(samples_s[right])])
+
+    endpoints = [project_line_point(pt_ue=line_point_ue(line_spec, s), cam_pos_ned=cam_p, cam_rot=cam_rot,
+                                    rgb_wh=rgb_wh, fov_deg=fov_deg)["u_norm"] for span in spans for s in span]
+    us = [u for u in endpoints if u is not None]
+    return {
+        "roof_visible": visible, "has_roof_damage": bool(spans), "damage_s_intervals_m": spans,
+        "damage_u_start": round(max(0.0, min(us)), 3) if us else 0.0,
+        "damage_u_end": round(min(1.0, max(us)), 3) if us else 0.0,
+        "damage_description": f"RGB 与深度道面异常（{len(spans)} 段）" if spans else "道面无连续异常",
+    }, (time.perf_counter() - t0) * 1000.0
 
 
 def analyze_line_frame(
@@ -503,6 +605,13 @@ async def run_line_inspection(
     spec = dict(cfg["line_spec"])
     mode = _surface_mode(spec.get("surface_mode", cfg.get("surface_mode", "eave")))
     spec["surface_mode"] = mode
+    onboard_detector = {"rgbd": analyze_line_frame_rgbd, "hybrid": analyze_line_frame_hybrid}.get(detector)
+    if detector == "hybrid" and mode == "runway" and cfg.get("source_catalog"):
+        catalog = json.loads(project_path(cfg["source_catalog"]).read_text(encoding="utf-8"))
+        for target in catalog.get("targets", []):
+            if target["target_id"] == cfg["target_id"] and "width_m" in target:
+                spec.setdefault("road_width_m", target["width_m"])
+                break
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
     video_info: dict[str, Any] | None = None
@@ -518,6 +627,12 @@ async def run_line_inspection(
             }
             for fr in prev["frames"]
         ]
+        for frame in frames:
+            for key in ("jpg_path", "npz_path"):
+                if key in frame["capture"]:
+                    old_path = Path(frame["capture"][key])
+                    if not old_path.is_file():
+                        frame["capture"][key] = str((replay_from / "frames" / old_path.name).resolve())
         flight_duration_s = float(prev.get("flight_duration_s", 0.0))
         col_delta = int(prev.get("collisions", 0))
     else:
@@ -605,8 +720,8 @@ async def run_line_inspection(
                         "t_s": round(time.monotonic() - t_fly, 2),
                         "capture": cap_clean,
                     }
-                    if detector == "rgbd":
-                        live_res, live_lat = analyze_line_frame_rgbd(
+                    if onboard_detector is not None:
+                        live_res, live_lat = onboard_detector(
                             capture=cap_clean,
                             line_spec=spec,
                             rgb_wh=tuple(cfg["rgb_resolution"]),
@@ -631,28 +746,19 @@ async def run_line_inspection(
         finally:
             client.disconnect()
 
-    # Run per-frame damage-span detection (skip frames already analyzed live in rgbd mode)
+    # Run per-frame damage-span detection for replayed frames and VLM mode.
     for fr in frames:
-        if "vlm_result" in fr and detector == "rgbd":
+        if onboard_detector is not None:
+            if "vlm_result" not in fr:
+                res, lat_ms = onboard_detector(capture=fr["capture"], line_spec=spec,
+                                              rgb_wh=tuple(cfg["rgb_resolution"]), fov_deg=float(cfg["camera_fov_deg"]))
+                fr["vlm_latency_ms"] = round(lat_ms, 1)
+                fr["vlm_result"] = res
             res = fr["vlm_result"]
-            lat_ms = float(fr.get("vlm_latency_ms", 0.0))
+            lat_ms = fr["vlm_latency_ms"]
+            label = "RGB-D" if detector == "rgbd" else "HYBRID"
             print(
-                f"  [RGB-D F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "
-                f"dmg={res['has_roof_damage']} span=[{res['damage_u_start']}, {res['damage_u_end']}] ({lat_ms:.1f}ms)",
-                flush=True,
-            )
-            continue
-        if detector == "rgbd":
-            res, lat_ms = analyze_line_frame_rgbd(
-                capture=fr["capture"],
-                line_spec=spec,
-                rgb_wh=tuple(cfg["rgb_resolution"]),
-                fov_deg=float(cfg["camera_fov_deg"]),
-            )
-            fr["vlm_latency_ms"] = round(lat_ms, 1)
-            fr["vlm_result"] = res
-            print(
-                f"  [RGB-D F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "
+                f"  [{label} F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "
                 f"dmg={res['has_roof_damage']} span=[{res['damage_u_start']}, {res['damage_u_end']}] ({lat_ms:.1f}ms)",
                 flush=True,
             )
@@ -688,7 +794,7 @@ async def run_line_inspection(
         "target_id": cfg["target_id"],
         "surface_mode": mode,
         "detector": detector,
-        "vlm_model": "none (onboard_rgbd)" if detector == "rgbd" else (vlm_client.model_name if vlm_client else "mock"),
+        "vlm_model": f"none (onboard_{detector})" if onboard_detector else (vlm_client.model_name if vlm_client else "mock"),
         "flight_duration_s": flight_duration_s,
         "total_wall_time_s": round(time.monotonic() - t0, 2),
         "num_frames": len(frames),
@@ -723,9 +829,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument(
         "--detector",
-        choices=("rgbd", "vlm"),
+        choices=("rgbd", "hybrid", "vlm"),
         default="rgbd",
-        help="Per-frame damage span detector: 'rgbd' (standalone onboard depth residual, zero server) or 'vlm'.",
+        help="Per-frame detector: 'rgbd' for onboard depth, 'hybrid' for onboard road RGB and depth, or 'vlm'.",
     )
     p.add_argument(
         "--replay-from",

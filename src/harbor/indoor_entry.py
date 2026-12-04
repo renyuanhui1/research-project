@@ -134,7 +134,9 @@ def measure_breach_from_nadir_depth(
     }
 
 
-def score_breach_measurement(meas: dict[str, Any], gt: dict[str, Any]) -> dict[str, Any]:
+def score_breach_measurement(meas: dict[str, Any], gt: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not gt or gt.get("open_bay_width_m") is None or gt.get("open_bay_area_m2") is None:
+        return None
     w_gt = float(gt["open_bay_width_m"])
     a_gt = float(gt["open_bay_area_m2"])
     w_err = abs(float(meas["measured_width_m"]) - w_gt)
@@ -147,6 +149,10 @@ def score_breach_measurement(meas: dict[str, Any], gt: dict[str, Any]) -> dict[s
         "area_abs_error_m2": round(a_err, 2),
         "area_rel_error_pct": round(a_err / max(a_gt, 1e-6) * 100.0, 2),
     }
+
+
+def _vertical_exit_timeout_s(exit_alt: float, interior_alt: float) -> float:
+    return max(35.0, (exit_alt - interior_alt) / 1.4 + 25.0)
 
 
 async def run_indoor_task(
@@ -240,17 +246,19 @@ async def run_indoor_task(
                     blended = cv2.addWeighted(rgb_vis, 0.65, overlay, 0.35, 0)
                     cv2.imwrite(str(tdir / "nadir_breach_overlay.jpg"), blended, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
 
-            err = score_breach_measurement(meas, tgt["evaluation_gt"])
+            err = score_breach_measurement(meas, tgt.get("evaluation_gt"))
+            error_text = f" | err_w={err['width_abs_error_m']}m err_a={err['area_abs_error_m2']}m2" if err is not None else ""
             print(
                 f"  measured: w={meas['measured_width_m']}m l={meas['measured_length_m']}m "
                 f"area={meas['measured_area_m2']}m2 max_clr={meas['max_clearance_radius_m']}m "
-                f"cells={meas['num_sub_cells']} passable={meas['passable']} | "
-                f"err_w={err['width_abs_error_m']}m err_a={err['area_abs_error_m2']}m2",
+                f"cells={meas['num_sub_cells']} passable={meas['passable']}{error_text}",
                 flush=True,
             )
 
             entry_log: dict[str, Any] = {"attempted": False, "entered": False, "exited": False}
             if mode == "enter":
+                interior_alt = float(tgt.get("target_interior_alt_ue_m", edef["target_interior_alt_ue_m"]))
+                exit_alt = float(tgt.get("exit_alt_ue_m", edef["exit_alt_ue_m"]))
                 if not meas["passable"]:
                     entry_log = {
                         "attempted": False,
@@ -283,7 +291,7 @@ async def run_indoor_task(
                             "gain_xy": float(edef["gain_xy"]),
                             "max_xy_mps": float(edef["max_xy_mps"]),
                             "descend_mps": float(edef["descend_mps"]),
-                            "target_interior_alt_m": float(edef["target_interior_alt_ue_m"]),
+                            "target_interior_alt_m": interior_alt,
                             "min_floor_guard_m": float(edef["min_floor_guard_m"]),
                             "max_duration_s": float(edef["max_duration_s"]),
                             "controller": controller,
@@ -307,7 +315,7 @@ async def run_indoor_task(
                         exit_summary: dict[str, Any] | None = None
                         actually_inside = bool(
                             sres["entered_interior"]
-                            and float(sres["final_alt_m"]) <= float(edef["target_interior_alt_ue_m"]) + 2.5
+                            and float(sres["final_alt_m"]) <= interior_alt + 2.5
                         )
                         if actually_inside:
                             cbf_sum = sres.get("cbf_summary") or {}
@@ -354,14 +362,15 @@ async def run_indoor_task(
                             if rec is not None:
                                 rec.set_status(tgt["neutral_id"], "垂直原路退出")
                             drone.set_camera_pose(cfg["camera_id"], _camera_pose(-90.0))
+                            exit_max_s = _vertical_exit_timeout_s(exit_alt, interior_alt)
                             if use_dob_handoff:
                                 exit_res = await run_dob_assisted_vertical_exit(
                                     drone,
-                                    target_alt_m=float(edef["exit_alt_ue_m"]),
+                                    target_alt_m=exit_alt,
                                     init_dob_ned_mps=dob_seed,
                                     anchor_xy_ned=shaft_anchor_xy,
                                     ascend_mps=1.4,
-                                    max_duration_s=35.0,
+                                    max_duration_s=exit_max_s,
                                     collision_flags=collision_flags,
                                     drone_id=drone_id,
                                     recorder=rec,
@@ -374,15 +383,15 @@ async def run_indoor_task(
                                 exit_summary = {k: v for k, v in exit_res.items() if k != "trace"}
                             else:
                                 cur_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
-                                exit_z = -float(edef["exit_alt_ue_m"])
+                                exit_z = -exit_alt
                                 await _await_task(
                                     lambda cb, x=float(cur_pos["x"]), y=float(cur_pos["y"]), z=exit_z: drone.move_to_position_async(
-                                        x, y, z, 1.4, timeout_sec=35.0, callback=cb
+                                        x, y, z, 1.4, timeout_sec=exit_max_s, callback=cb
                                     ),
-                                    timeout_s=45.0,
+                                    timeout_s=exit_max_s + 10.0,
                                 )
                                 after_exit = drone.get_ground_truth_kinematics()["pose"]["position"]
-                                exited = (-float(after_exit["z"])) >= float(edef["exit_alt_ue_m"]) - 1.5
+                                exited = (-float(after_exit["z"])) >= exit_alt - 1.5
                     finally:
                         if rec is not None:
                             video_info = rec.stop()

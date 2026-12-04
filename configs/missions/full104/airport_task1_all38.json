@@ -1,0 +1,2149 @@
+{
+  "mission_name": "airport_task1_all38",
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "budget": {
+    "max_duration_s": 100.0,
+    "max_captures": 3,
+    "target_stop_dist_m": 6.5,
+    "orbit_speed_mps": 4.2,
+    "orbit_min_alt_m": 13.0,
+    "reposition_min_radius_m": 16.0,
+    "reposition_max_radius_m": 28.0,
+    "depth_center_offset_m": 4.0
+  },
+  "scoring": {
+    "part_in_frame_margin": 0.04,
+    "part_max_view_angle_deg": 75.0,
+    "part_depth_occlusion_tol_m": 2.5,
+    "part_clear_max_dist_m": 15.0,
+    "part_clear_min_span_px": 100.0
+  },
+  "servo_defaults": {
+    "camera_pitch_deg": -30.0,
+    "stop_dist_m": 6.5,
+    "slow_dist_m": 22.0,
+    "close_range_m": 13.0,
+    "close_speed_mps": 0.7,
+    "depth_gate_margin_m": 12.0,
+    "v_forward_mps": 2.0,
+    "v_down_mps": 1.15,
+    "k_yaw": 0.85,
+    "yaw_max_rps": 0.45,
+    "k_vert": 1.2,
+    "allow_climb": false,
+    "min_peak": 0.22,
+    "max_alt_m": 62,
+    "depth_guard_m": 2.5,
+    "confirm_frames": 3,
+    "max_duration_s": 65.0,
+    "template_roi": [
+      0.34,
+      0.46,
+      0.66,
+      0.72
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "01-aircraft-a-intact",
+      "neutral_id": "AIRPORT-T1-01",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.67,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          556.80294,
+          138.88071,
+          3.06436
+        ],
+        "part_center_ue_m": [
+          557.279,
+          139.357,
+          3.873
+        ],
+        "part_normal_ue": [
+          0.707106,
+          0.707108,
+          0.0
+        ],
+        "part_radius_m": 4.06,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            572.139,
+            154.217,
+            -16.006
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            541.943,
+            124.021,
+            -16.006
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "02-aircraft-a-wing-curl",
+      "neutral_id": "AIRPORT-T1-02",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.67,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          377.18070948989254,
+          231.7835376739502,
+          3.632123232701606
+        ],
+        "part_center_ue_m": [
+          377.245,
+          231.72,
+          3.705
+        ],
+        "part_normal_ue": [
+          0.707106,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.17,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            392.105,
+            216.86,
+            -15.838
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            362.321,
+            246.644,
+            -15.838
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "03-aircraft-a-nose-damage",
+      "neutral_id": "AIRPORT-T1-03",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 12.0,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          1001.914521297974,
+          660.9638009056267,
+          3.064359704954161
+        ],
+        "part_center_ue_m": [
+          1002.443,
+          660.435,
+          3.668
+        ],
+        "part_normal_ue": [
+          0.707107,
+          -0.707106,
+          0.0
+        ],
+        "part_radius_m": 6.14,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            1019.454,
+            643.424,
+            -17.558
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            984.903,
+            677.975,
+            -17.558
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "04-aircraft-a-horizontal-tail",
+      "neutral_id": "AIRPORT-T1-04",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.86,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          238.16882054461271,
+          220.70293960571288,
+          3.064359704954161
+        ],
+        "part_center_ue_m": [
+          237.556,
+          221.434,
+          3.732
+        ],
+        "part_normal_ue": [
+          -0.642788,
+          0.766045,
+          0.0
+        ],
+        "part_radius_m": 4.06,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            223.765,
+            237.869,
+            -16.119
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            251.959,
+            204.268,
+            -16.119
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "05-aircraft-b-intact",
+      "neutral_id": "AIRPORT-T1-05",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 11.5,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          120.08641,
+          -237.30843,
+          3.06031
+        ],
+        "part_center_ue_m": [
+          120.269,
+          -237.126,
+          3.37
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 5.19,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            136.464,
+            -220.931,
+            -16.593
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            103.891,
+            -253.504,
+            -16.593
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "06-aircraft-b-folded-wing",
+      "neutral_id": "AIRPORT-T1-06",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.54,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          377.7357601573432,
+          481.0272001266479,
+          3.0812445277955876
+        ],
+        "part_center_ue_m": [
+          377.979,
+          480.784,
+          3.359
+        ],
+        "part_normal_ue": [
+          0.707106,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.08,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            392.627,
+            466.136,
+            -15.32
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            363.087,
+            495.676,
+            -15.32
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "07-aircraft-b-collapsed-cockpit",
+      "neutral_id": "AIRPORT-T1-07",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 11.67,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          922.4414767651012,
+          801.2343320980127,
+          3.060309659624747
+        ],
+        "part_center_ue_m": [
+          922.702,
+          800.974,
+          3.358
+        ],
+        "part_normal_ue": [
+          0.707106,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 5.68,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            939.181,
+            784.495,
+            -16.813
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            905.962,
+            817.713,
+            -16.813
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "08-aircraft-b-tail-back",
+      "neutral_id": "AIRPORT-T1-08",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.34,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          236.8953601374531,
+          510.0686176300049,
+          2.8689545237166727
+        ],
+        "part_center_ue_m": [
+          237.31,
+          509.654,
+          3.343
+        ],
+        "part_normal_ue": [
+          0.707106,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.62,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            251.631,
+            495.333,
+            -15.036
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            222.574,
+            524.39,
+            -15.036
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "18-tower-7889",
+      "neutral_id": "AIRPORT-T1-09",
+      "category": "tower",
+      "target_class_hint": "塔台",
+      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "min_alt_m": 2.6,
+      "stop_dist_m": 8.74,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          47.76033,
+          493.88606,
+          28.68351
+        ],
+        "part_center_ue_m": [
+          51.731,
+          497.857,
+          35.422
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.85,
+        "part_name_cn": "近侧塔身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            81.548,
+            527.673,
+            -59.767
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            17.944,
+            464.069,
+            -59.767
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "19-tower-7892",
+      "neutral_id": "AIRPORT-T1-10",
+      "category": "tower",
+      "target_class_hint": "塔台",
+      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "min_alt_m": 2.6,
+      "stop_dist_m": 9.26,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          47.76033,
+          308.88544,
+          28.68351
+        ],
+        "part_center_ue_m": [
+          49.872,
+          310.997,
+          32.267
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707106,
+          0.0
+        ],
+        "part_radius_m": 3.85,
+        "part_name_cn": "近侧塔身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            83.552,
+            344.677,
+            -59.767
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            14.08,
+            275.205,
+            -59.767
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_05",
+      "neutral_id": "AIRPORT-T1-11",
+      "category": "tower",
+      "target_class_hint": "塔台",
+      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "min_alt_m": 2.6,
+      "stop_dist_m": 9.93,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          -183.99044,
+          1220.01448,
+          28.68351
+        ],
+        "part_center_ue_m": [
+          -179.827,
+          1224.178,
+          35.748
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 4.94,
+        "part_name_cn": "近侧塔身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -150.411,
+            1253.594,
+            -59.767
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            -213.407,
+            1190.598,
+            -59.767
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_06",
+      "neutral_id": "AIRPORT-T1-12",
+      "category": "tower",
+      "target_class_hint": "塔台",
+      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "min_alt_m": 2.6,
+      "stop_dist_m": 9.26,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          59.06456,
+          1287.01033,
+          28.68351
+        ],
+        "part_center_ue_m": [
+          63.411,
+          1291.357,
+          36.06
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.85,
+        "part_name_cn": "近侧塔身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            92.446,
+            1320.392,
+            -59.767
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            30.03,
+            1257.975,
+            -59.767
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_03",
+      "neutral_id": "AIRPORT-T1-13",
+      "category": "tower",
+      "target_class_hint": "塔台",
+      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.64,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          1305.34493,
+          226.80702,
+          28.58351
+        ],
+        "part_center_ue_m": [
+          1309.433,
+          230.895,
+          35.521
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 4.67,
+        "part_name_cn": "近侧塔身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            1339.006,
+            260.468,
+            -59.667
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            1275.772,
+            197.234,
+            -59.667
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_04",
+      "neutral_id": "AIRPORT-T1-14",
+      "category": "tower",
+      "target_class_hint": "塔台",
+      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.74,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          44.22914,
+          739.74984,
+          28.58351
+        ],
+        "part_center_ue_m": [
+          48.2,
+          743.72,
+          35.322
+        ],
+        "part_normal_ue": [
+          0.707107,
+          0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.85,
+        "part_name_cn": "近侧塔身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            78.016,
+            773.537,
+            -59.667
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            14.413,
+            709.933,
+            -59.667
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_009",
+      "neutral_id": "AIRPORT-T1-15",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.72,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          376.9999990844727,
+          125.0,
+          2.031905670166034
+        ],
+        "part_center_ue_m": [
+          377.352,
+          124.58,
+          1.649
+        ],
+        "part_normal_ue": [
+          -0.642788,
+          0.766044,
+          0.0
+        ],
+        "part_radius_m": 3.39,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            365.232,
+            139.024,
+            -12.534
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            389.12,
+            110.556,
+            -12.534
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_010",
+      "neutral_id": "AIRPORT-T1-16",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.36,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          378.05005615234376,
+          177.99999969482423,
+          1.9469378662109558
+        ],
+        "part_center_ue_m": [
+          378.014,
+          178.036,
+          1.906
+        ],
+        "part_normal_ue": [
+          0.707106,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 2.81,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            390.759,
+            165.291,
+            -12.312
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            365.305,
+            190.745,
+            -12.312
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_011",
+      "neutral_id": "AIRPORT-T1-17",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.84,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          371.8369784545898,
+          79.99999969482423,
+          2.786669311523474
+        ],
+        "part_center_ue_m": [
+          371.324,
+          80.513,
+          2.201
+        ],
+        "part_normal_ue": [
+          0.707107,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.18,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            384.842,
+            66.995,
+            -13.238
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            358.32,
+            93.517,
+            -13.238
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_012",
+      "neutral_id": "AIRPORT-T1-18",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.51,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          293.9972766113281,
+          614.1940179443359,
+          2.3265029907226746
+        ],
+        "part_center_ue_m": [
+          293.993,
+          614.198,
+          2.322
+        ],
+        "part_normal_ue": [
+          0.707107,
+          -0.707106,
+          0.0
+        ],
+        "part_radius_m": 3.77,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            308.602,
+            599.589,
+            -14.25
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            279.388,
+            628.803,
+            -14.25
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_013",
+      "neutral_id": "AIRPORT-T1-19",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.83,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          355.0,
+          596.4740524291992,
+          2.611126708984393
+        ],
+        "part_center_ue_m": [
+          354.141,
+          597.333,
+          1.629
+        ],
+        "part_normal_ue": [
+          0.707105,
+          -0.707108,
+          0.0
+        ],
+        "part_radius_m": 3.05,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            366.023,
+            585.451,
+            -11.331
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            343.118,
+            608.356,
+            -11.331
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_014",
+      "neutral_id": "AIRPORT-T1-20",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.65,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          349.0,
+          648.9999993896485,
+          2.5902932739258175
+        ],
+        "part_center_ue_m": [
+          348.94,
+          648.95,
+          2.645
+        ],
+        "part_normal_ue": [
+          -0.766043,
+          -0.642789,
+          0.0
+        ],
+        "part_radius_m": 2.35,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            336.374,
+            638.405,
+            -12.116
+          ],
+          "yaw_deg": 40.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            361.566,
+            659.544,
+            -12.116
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_015",
+      "neutral_id": "AIRPORT-T1-21",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.72,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          302.1861470031738,
+          402.99999938964845,
+          2.422971801757831
+        ],
+        "part_center_ue_m": [
+          301.513,
+          403.674,
+          1.653
+        ],
+        "part_normal_ue": [
+          0.707107,
+          -0.707106,
+          0.0
+        ],
+        "part_radius_m": 2.8,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            314.845,
+            390.341,
+            -12.539
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            288.854,
+            416.332,
+            -12.539
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_016",
+      "neutral_id": "AIRPORT-T1-22",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.35,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          275.0,
+          365.0,
+          1.77262
+        ],
+        "part_center_ue_m": [
+          275.288,
+          365.324,
+          2.169
+        ],
+        "part_normal_ue": [
+          0.664365,
+          0.747409,
+          0.0
+        ],
+        "part_radius_m": 4.05,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            287.242,
+            378.772,
+            -12.557
+          ],
+          "yaw_deg": -131.634,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            263.047,
+            351.553,
+            -12.557
+          ],
+          "yaw_deg": 48.366,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_017",
+      "neutral_id": "AIRPORT-T1-23",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.89,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          355.9999996948242,
+          367.0,
+          2.283662261962927
+        ],
+        "part_center_ue_m": [
+          356.278,
+          366.669,
+          1.981
+        ],
+        "part_normal_ue": [
+          -0.642788,
+          0.766044,
+          0.0
+        ],
+        "part_radius_m": 3.54,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            343.918,
+            381.399,
+            -13.083
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            368.359,
+            352.271,
+            -13.083
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_018",
+      "neutral_id": "AIRPORT-T1-24",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.36,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          347.9999996948242,
+          831.0000006103515,
+          1.9469378662109558
+        ],
+        "part_center_ue_m": [
+          347.947,
+          830.955,
+          1.898
+        ],
+        "part_normal_ue": [
+          0.766046,
+          0.642786,
+          0.0
+        ],
+        "part_radius_m": 2.84,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            361.754,
+            842.541,
+            -12.304
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            334.193,
+            819.415,
+            -12.304
+          ],
+          "yaw_deg": 40.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_019",
+      "neutral_id": "AIRPORT-T1-25",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.84,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          321.9999996948242,
+          883.891842956543,
+          2.549379119873065
+        ],
+        "part_center_ue_m": [
+          321.855,
+          884.037,
+          2.384
+        ],
+        "part_normal_ue": [
+          0.707105,
+          -0.707109,
+          0.0
+        ],
+        "part_radius_m": 3.21,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            335.372,
+            870.519,
+            -13.421
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            308.483,
+            897.409,
+            -13.421
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_020",
+      "neutral_id": "AIRPORT-T1-26",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.23,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          361.94656463623045,
+          866.0000003051758,
+          2.2098472595215024
+        ],
+        "part_center_ue_m": [
+          362.349,
+          866.458,
+          2.418
+        ],
+        "part_normal_ue": [
+          0.659982,
+          0.751281,
+          0.0
+        ],
+        "part_radius_m": 2.35,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            374.048,
+            879.776,
+            -12.653
+          ],
+          "yaw_deg": -131.299,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            350.247,
+            852.682,
+            -12.653
+          ],
+          "yaw_deg": 48.701,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_021",
+      "neutral_id": "AIRPORT-T1-27",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.66,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          998.2980899047851,
+          629.9999996948242,
+          2.0005085754395076
+        ],
+        "part_center_ue_m": [
+          998.146,
+          629.873,
+          2.139
+        ],
+        "part_normal_ue": [
+          -0.766046,
+          -0.642785,
+          0.0
+        ],
+        "part_radius_m": 3.29,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            985.561,
+            619.312,
+            -11.625
+          ],
+          "yaw_deg": 40.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            1010.884,
+            640.561,
+            -11.625
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_022",
+      "neutral_id": "AIRPORT-T1-28",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.99,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          1039.0,
+          612.6542864990234,
+          3.3141635131836664
+        ],
+        "part_center_ue_m": [
+          1036.14,
+          615.515,
+          0.045
+        ],
+        "part_normal_ue": [
+          0.707107,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 4.05,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            1048.332,
+            603.323,
+            -10.0
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            1026.808,
+            624.846,
+            -10.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_023",
+      "neutral_id": "AIRPORT-T1-29",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.52,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          1033.0,
+          574.0,
+          2.43114
+        ],
+        "part_center_ue_m": [
+          1033.106,
+          573.906,
+          2.301
+        ],
+        "part_normal_ue": [
+          -0.747409,
+          0.664364,
+          0.0
+        ],
+        "part_radius_m": 3.7,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            1017.662,
+            587.634,
+            -14.232
+          ],
+          "yaw_deg": -41.634,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            1048.444,
+            560.272,
+            -14.232
+          ],
+          "yaw_deg": 138.366,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_024",
+      "neutral_id": "AIRPORT-T1-30",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.21,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          985.0000003051758,
+          729.5463916015625,
+          2.338935394287164
+        ],
+        "part_center_ue_m": [
+          982.426,
+          731.808,
+          1.167
+        ],
+        "part_normal_ue": [
+          0.751281,
+          -0.659983,
+          0.0
+        ],
+        "part_radius_m": 2.84,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            997.426,
+            718.631,
+            -12.694
+          ],
+          "yaw_deg": 138.701,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            970.0,
+            742.723,
+            -12.694
+          ],
+          "yaw_deg": -41.299,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_025",
+      "neutral_id": "AIRPORT-T1-31",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.89,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          946.0000006103515,
+          761.0,
+          2.283662261962945
+        ],
+        "part_center_ue_m": [
+          946.743,
+          760.115,
+          3.092
+        ],
+        "part_normal_ue": [
+          0.642786,
+          -0.766046,
+          0.0
+        ],
+        "part_radius_m": 3.54,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            959.102,
+            745.385,
+            -14.194
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            933.641,
+            775.729,
+            -14.194
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_026",
+      "neutral_id": "AIRPORT-T1-32",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.72,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          920.0000003051758,
+          843.0000006103515,
+          2.0319056701660703
+        ],
+        "part_center_ue_m": [
+          919.648,
+          843.42,
+          1.649
+        ],
+        "part_normal_ue": [
+          0.642786,
+          -0.766045,
+          0.0
+        ],
+        "part_radius_m": 3.39,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            931.767,
+            828.976,
+            -12.534
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            907.88,
+            857.444,
+            -12.534
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_027",
+      "neutral_id": "AIRPORT-T1-33",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.84,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          742.0,
+          1007.0,
+          2.54938
+        ],
+        "part_center_ue_m": [
+          741.93,
+          1007.062,
+          2.464
+        ],
+        "part_normal_ue": [
+          0.747407,
+          -0.664366,
+          0.0
+        ],
+        "part_radius_m": 3.26,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "intact"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            756.218,
+            994.362,
+            -13.501
+          ],
+          "yaw_deg": 138.366,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            727.712,
+            1019.7,
+            -13.501
+          ],
+          "yaw_deg": -41.634,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_028",
+      "neutral_id": "AIRPORT-T1-34",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.65,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          796.0,
+          1009.0000006103515,
+          2.590293273925854
+        ],
+        "part_center_ue_m": [
+          795.207,
+          1009.793,
+          1.684
+        ],
+        "part_normal_ue": [
+          0.707105,
+          -0.707109,
+          0.0
+        ],
+        "part_radius_m": 2.35,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            806.806,
+            998.194,
+            -11.155
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            784.401,
+            1020.599,
+            -11.155
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_029",
+      "neutral_id": "AIRPORT-T1-35",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 10.52,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          777.0,
+          962.0000006103515,
+          2.4311405944824402
+        ],
+        "part_center_ue_m": [
+          776.964,
+          961.97,
+          2.398
+        ],
+        "part_normal_ue": [
+          0.766045,
+          0.642787,
+          0.0
+        ],
+        "part_radius_m": 3.7,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            792.793,
+            975.252,
+            -14.328
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            761.171,
+            948.718,
+            -14.328
+          ],
+          "yaw_deg": 40.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_030",
+      "neutral_id": "AIRPORT-T1-36",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.35,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          299.0,
+          1176.0,
+          1.7726170349121275
+        ],
+        "part_center_ue_m": [
+          298.656,
+          1176.41,
+          2.147
+        ],
+        "part_normal_ue": [
+          -0.642792,
+          0.766041,
+          0.0
+        ],
+        "part_radius_m": 4.05,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            287.091,
+            1190.193,
+            -12.535
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            310.565,
+            1162.217,
+            -12.535
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_031",
+      "neutral_id": "AIRPORT-T1-37",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 9.89,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          212.5613638305664,
+          1218.0,
+          3.2088040161132994
+        ],
+        "part_center_ue_m": [
+          212.459,
+          1218.102,
+          3.092
+        ],
+        "part_normal_ue": [
+          0.707107,
+          -0.707107,
+          0.0
+        ],
+        "part_radius_m": 3.32,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            226.055,
+            1204.506,
+            -14.193
+          ],
+          "yaw_deg": 135.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            198.965,
+            1231.596,
+            -14.193
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_032",
+      "neutral_id": "AIRPORT-T1-38",
+      "category": "aircraft",
+      "target_class_hint": "飞机",
+      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "min_alt_m": 2.5,
+      "stop_dist_m": 8.83,
+      "template_roi": [
+        0.34,
+        0.46,
+        0.66,
+        0.72
+      ],
+      "evaluation_gt": {
+        "target_center_ue_m": [
+          166.99999908447265,
+          1260.0,
+          2.0005085754394893
+        ],
+        "part_center_ue_m": [
+          166.816,
+          1260.219,
+          2.201
+        ],
+        "part_normal_ue": [
+          -0.642788,
+          0.766044,
+          0.0
+        ],
+        "part_radius_m": 3.29,
+        "part_name_cn": "近侧机身",
+        "damage_gt": "damaged"
+      },
+      "starts": {
+        "direct": {
+          "position_ned": [
+            156.015,
+            1273.092,
+            -11.903
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -30.0
+        },
+        "occluded": {
+          "position_ned": [
+            177.801,
+            1247.127,
+            -11.903
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -30.0
+        }
+      }
+    }
+  ]
+}

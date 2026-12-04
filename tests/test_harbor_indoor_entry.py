@@ -12,10 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from harbor.indoor_entry import measure_breach_from_nadir_depth, score_breach_measurement
+from harbor.indoor_entry import _vertical_exit_timeout_s, measure_breach_from_nadir_depth, score_breach_measurement
 
 
 class HarborIndoorEntryTests(unittest.TestCase):
+    def test_vertical_exit_timeout_scales_with_climb_height(self) -> None:
+        self.assertEqual(_vertical_exit_timeout_s(exit_alt=15.0, interior_alt=6.0), 35.0)
+        self.assertAlmostEqual(_vertical_exit_timeout_s(exit_alt=59.0, interior_alt=6.0), 62.857142857)
+
+    def test_breach_measurement_without_complete_ground_truth(self) -> None:
+        for gt in (None, {}, {"open_bay_width_m": 5.0}, {"open_bay_area_m2": 40.0}):
+            with self.subTest(gt=gt):
+                self.assertIsNone(score_breach_measurement({}, gt))
+
     def test_passable_open_breach_and_beam_obstructed_breach(self) -> None:
         # Nadir perspective range map 640x360 at 20 m above roof (focal = 320 px -> 1 px = 0.0625 m)
         # Create a 5.0 m x 8.0 m opening (80 px x 128 px) with floor at 30 m

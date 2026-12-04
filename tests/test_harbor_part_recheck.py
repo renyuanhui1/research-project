@@ -17,6 +17,7 @@ if str(ROOT / "src") not in sys.path:
 from harbor.part_recheck import (
     DEFAULT_CONFIG,
     HarborPartVLM,
+    _needs_sim_reset,
     camera_rot_from_yaw_pitch,
     estimate_target_center_from_depth,
     evaluate_capture_geometry,
@@ -33,6 +34,28 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.cfg = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
         self.scoring = self.cfg["scoring"]
         self.fish_gt = next(t["evaluation_gt"] for t in self.cfg["targets"] if t["target_id"] == "Building_071")
+
+    def test_sim_reset_checks_camera_and_expected_positions(self) -> None:
+        expected = [0.0, 0.0, -12.0]
+        cap = {
+            "cam_pos_ned": [0.0, 0.0, -11.7],
+            "drone_pos_ned": expected,
+            "capture_quality": {"metrics": {}},
+        }
+        self.assertFalse(_needs_sim_reset(cap, expected))
+        cap["drone_pos_ned"] = [416.0, 0.0, -11.7]
+        self.assertTrue(_needs_sim_reset(cap, expected))
+        cap["cam_pos_ned"] = [416.0, 0.0, -11.7]
+        self.assertTrue(_needs_sim_reset(cap, expected))
+
+    def test_sim_reset_checks_near_obstacle(self) -> None:
+        expected = [0.0, 0.0, -12.0]
+        cap = {
+            "cam_pos_ned": [0.0, 0.0, -11.7],
+            "drone_pos_ned": expected,
+            "capture_quality": {"metrics": {"min_depth_m": 0.19}},
+        }
+        self.assertTrue(_needs_sim_reset(cap, expected))
 
     def test_front_close_view_is_visible_and_clear(self) -> None:
         # Place camera 8 m in front of Building_071 awning normal, elevated 3 m, pitched -20 deg

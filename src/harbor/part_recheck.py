@@ -757,10 +757,20 @@ async def _stage_drone_at_start(
     position_ned: list[float],
     yaw_deg: float,
     camera_pitch_deg: float,
-    transit_alt_m: float = 65.0,
+    transit_alt_m: float = 80.0,
 ) -> dict[str, Any]:
     """Safely move drone to an episode start pose via elevated transit, then stabilize hover."""
     from projectairsim.types import Pose, Quaternion, Vector3
+
+    if hasattr(drone, "cancel_last_task"):
+        try:
+            drone.cancel_last_task()
+        except Exception:
+            pass
+    try:
+        await _await_task(lambda cb: drone.hover_async(callback=cb), timeout_s=5.0)
+    except Exception:
+        pass
 
     yaw_rad = math.radians(yaw_deg)
     rot = Quaternion({"w": math.cos(yaw_rad / 2.0), "x": 0.0, "y": 0.0, "z": math.sin(yaw_rad / 2.0)})
@@ -776,7 +786,7 @@ async def _stage_drone_at_start(
         )
         if not drone.set_pose(elev, reset_kinematics=True):
             raise RuntimeError(f"Elevated transit pose rejected at {xy}")
-        await asyncio.sleep(0.35)
+        await asyncio.sleep(0.8)
 
     start_pose = Pose(
         {
@@ -789,7 +799,7 @@ async def _stage_drone_at_start(
     )
     if not drone.set_pose(start_pose, reset_kinematics=True):
         raise RuntimeError(f"Start pose rejected at {position_ned}")
-    await asyncio.sleep(0.45)
+    await asyncio.sleep(0.6)
 
     # Stabilize SimpleFlight controller at the exact start position & yaw
     drone.enable_api_control()
@@ -884,6 +894,22 @@ def _capture_rgbd(
             "encoding": info.get("encoding"),
         }
     raise RuntimeError(f"Failed to capture RGB-D within {timeout_s}s: {last_err}")
+
+
+def _needs_sim_reset(
+    cap: dict[str, Any],
+    expected_pos_ned: list[float],
+    *,
+    max_cam_gap_m: float = 2.5,
+    max_target_gap_m: float = 4.0,
+    min_depth_m: float = 2.0,
+) -> bool:
+    depth = cap["capture_quality"]["metrics"].get("min_depth_m")
+    return (
+        math.dist(cap["drone_pos_ned"], cap["cam_pos_ned"]) > max_cam_gap_m
+        or math.dist(cap["cam_pos_ned"], expected_pos_ned) > max_target_gap_m
+        or (depth is not None and depth < min_depth_m)
+    )
 
 
 def _strip_runtime_arrays(cap: dict[str, Any]) -> dict[str, Any]:
@@ -1184,6 +1210,7 @@ async def run_benchmark(
     wind_profile: str = "constant",
     wind_gust_amp_mps: float = 0.0,
     wind_gust_period_s: float = 10.0,
+    dino_device: str = "auto",
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -1203,24 +1230,31 @@ async def run_benchmark(
     max_captures = int(budget["max_captures"])
     stop_dist_m = float(budget["target_stop_dist_m"])
 
-    print("Loading shared DINOv2 ViT-S/14 matcher on local GPU...", flush=True)
-    matcher = SharedDinoMatcher()
+    print(f"Loading shared DINOv2 ViT-S/14 matcher (device={dino_device})...", flush=True)
+    matcher = SharedDinoMatcher(device=None if dino_device == "auto" else dino_device)
     print(f"DINOv2 ready on device={matcher.device}", flush=True)
     tmpl_planner = TemplateViewpointPlanner(matcher) if planner_mode == "template" else None
 
     client = ProjectAirSimClient(address)
-    collision_flags: dict[str, int] = {cfg["drone_id"]: 0}
+    drone_id = cfg["drone_id"]
+    collision_flags: dict[str, int] = {drone_id: 0}
     trials: list[dict[str, Any]] = []
     collage_items: list[tuple[str, Path]] = []
     wind_driver: NativeWindDriver | None = None
+    wind_samples: list[dict[str, Any]] = []
+    pending_reset = False
+    sim_reset_count = 0
 
-    try:
-        client.connect()
-        client.socket_services.recv_timeout = 60000
-        client.socket_topics.recv_buffer_size = 24
-        world = World.__new__(World)
-        world.client = client
-        world.sim_instance_idx = -1
+    def _on_col(_t: str, _m: dict[str, Any]) -> None:
+        collision_flags[drone_id] += 1
+
+    async def _reset_drone_session() -> Drone:
+        nonlocal wind_driver, pending_reset, sim_reset_count
+        if wind_driver is not None:
+            await wind_driver.stop()
+            wind_samples.extend(wind_driver.samples)
+            sim_reset_count += 1
+            print(f"  [Sim reset {sim_reset_count}] Reloading scene", flush=True)
         world.load_scene(runtime_scene, delay_after_load_sec=2)
         wind_driver = NativeWindDriver(
             world,
@@ -1231,19 +1265,23 @@ async def run_benchmark(
         )
         wind_driver.start()
 
-        drone_id = cfg["drone_id"]
-        drone = Drone(client, world, drone_id)
-        if "collision_info" in drone.robot_info:
-            def _on_col(_t: str, _m: dict[str, Any]) -> None:
-                collision_flags[drone_id] = collision_flags.get(drone_id, 0) + 1
-            client.subscribe(drone.robot_info["collision_info"], _on_col)
+        new_drone = Drone(client, world, drone_id)
+        if "collision_info" in new_drone.robot_info:
+            client.subscribe(new_drone.robot_info["collision_info"], _on_col)
+        new_drone.enable_api_control()
+        new_drone.arm()
+        await _await_task(lambda cb: new_drone.takeoff_async(timeout_sec=20, callback=cb), timeout_s=28.0)
+        pending_reset = False
+        return new_drone
 
-        drone.enable_api_control()
-        drone.arm()
-        try:
-            await _await_task(lambda cb: drone.takeoff_async(timeout_sec=20, callback=cb), timeout_s=28.0)
-        except Exception:
-            pass
+    try:
+        client.connect()
+        client.socket_services.recv_timeout = 60000
+        client.socket_topics.recv_buffer_size = 24
+        world = World.__new__(World)
+        world.client = client
+        world.sim_instance_idx = -1
+        drone = await _reset_drone_session()
 
         for tgt in cfg["targets"]:
             tid = tgt["target_id"]
@@ -1262,6 +1300,12 @@ async def run_benchmark(
                     drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
                 )
                 r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
+                if pending_reset or _needs_sim_reset(r1_cap, scfg["position_ned"]):
+                    drone = await _reset_drone_session()
+                    await _stage_drone_at_start(
+                        drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
+                    )
+                    r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
                 r1_geom = evaluate_capture_geometry(
                     cam_pos_ned=r1_cap["cam_pos_ned"],
                     cam_rot=r1_cap["cam_rot_matrix"],
@@ -1292,6 +1336,12 @@ async def run_benchmark(
                     servo_summary: dict[str, Any] | None = None
                     vlm_plan_log: list[dict[str, Any]] = []
                     video_info: dict[str, Any] | None = None
+                    if cond != "far_only":
+                        if pending_reset:
+                            drone = await _reset_drone_session()
+                        staged = await _stage_drone_at_start(
+                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
+                        )
 
                     if cond == "far_only":
                         # Condition A: No flight, assess Round-1 image only
@@ -1299,9 +1349,6 @@ async def run_benchmark(
 
                     elif cond == "preset_recheck":
                         # Condition B: Same start pose -> direct DINO visual servo along initial ray (no active viewpoint switch)
-                        await _stage_drone_at_start(
-                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
-                        )
                         col_before = collision_flags.get(drone_id, 0)
                         t_fly = time.monotonic()
                         rec: HarborVideoRecorder | None = None
@@ -1386,9 +1433,6 @@ async def run_benchmark(
 
                     elif cond == "active_viewpoint":
                         # Condition C: Active planner inspects Round-1 -> repositions if occluded (depth-only center) -> DINO servo
-                        await _stage_drone_at_start(
-                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
-                        )
                         col_before = collision_flags.get(drone_id, 0)
                         t_fly = time.monotonic()
                         deadline = t_fly + max_duration_s
@@ -1613,6 +1657,13 @@ async def run_benchmark(
                         flight_time_s = round(time.monotonic() - t_fly, 2)
                         col_delta = collision_flags.get(drone_id, 0) - col_before
 
+                    if col_delta > 0 or (
+                        servo_summary is not None
+                        and servo_summary["stop_reason"] == "duration_limit"
+                        and math.dist(staged["position_ned"], servo_summary["final_pose_ned"]) < 0.2
+                    ):
+                        pending_reset = True
+
                     # Final VLM assessment on collected images for this condition
                     assess = vlm.assess_damage(
                         neutral_id=tgt["neutral_id"],
@@ -1679,11 +1730,12 @@ async def run_benchmark(
     finally:
         if wind_driver is not None:
             await wind_driver.stop()
+            wind_samples.extend(wind_driver.samples)
         client.disconnect()
 
-    if wind_driver is not None and len(wind_driver.samples) > 1:
+    if len(wind_samples) > 1:
         (out_dir / "wind_history.json").write_text(
-            json.dumps(wind_driver.samples, indent=2, ensure_ascii=False), encoding="utf-8"
+            json.dumps(wind_samples, indent=2, ensure_ascii=False), encoding="utf-8"
         )
     summary = summarize_trials(trials, target_stop_dist_m=stop_dist_m)
     meta = {
@@ -1691,6 +1743,7 @@ async def run_benchmark(
         "finished_at": datetime.now().isoformat(),
         "address": address,
         "controller": controller,
+        "sim_reset_count": sim_reset_count,
         "cbf_overrides": dict(cbf_overrides or {}),
         "wind_ned_mps": list(wind_ned_mps),
         "wind_config": wind_driver.metadata() if wind_driver is not None else None,
@@ -1740,6 +1793,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--think", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--controller", choices=("baseline_p", "cbf_qp"), default="baseline_p")
+    p.add_argument("--dino-device", choices=("auto", "cpu", "cuda"), default="auto")
     p.add_argument("--cbf-fov", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--cbf-depth", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
@@ -1802,6 +1856,7 @@ def main(argv: list[str] | None = None) -> None:
                 wind_profile=str(args.wind_profile),
                 wind_gust_amp_mps=float(args.wind_gust_amp_mps),
                 wind_gust_period_s=float(args.wind_gust_period_s),
+                dino_device=args.dino_device,
             )
         )
 

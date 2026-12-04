@@ -477,8 +477,10 @@ SIFT分支使用RootSIFT描述子、双向比值匹配和二维仿射RANSAC；�
 
 ## 双场景三类巡检闭环（`src/harbor/`）
 
-- `harbor/part_recheck.py`：面向 `CoastalHarbor` 与 `Airport` 双场景的任务 1（指定部位二次抵近与主动换位）统一入口，按场景自动切换视角规划与定损提示词，提供通用的 `_load_runtime_scene` 场景加载（保留 `_load_harbor_runtime_scene` 兼容别名）并接入 `capture_quality` 门控。
-- `harbor/line_inspection.py`：任务 3 沿线连续巡检统一入口，支持 `surface_mode` ∈ `{"eave", "runway", "residential_row"}`（`ground` 自动归一为 `runway`），针对不同巡检面自动切换 VLM 提示词与机载 RGB-D 残差检测器（`eave` 平面基线、`runway` Theil-Sen 稳健线性去趋势残差、`residential_row` 屋间空档过滤），并按沿线长度自适应加密采样点密度以覆盖 80–300 m 机场长沿线与跑道段；配置位于 `configs/missions/coastal_harbor_line_*.json`、`configs/missions/airport_line_*.json` 与 `configs/missions/airport_road_*.json`。
+- `harbor/part_recheck.py`：面向 `CoastalHarbor` 与 `Airport` 双场景的任务 1（指定部位二次抵近与主动换位）统一入口，按场景自动切换视角规划与定损提示词，提供通用的 `_load_runtime_scene` 场景加载（保留 `_load_harbor_runtime_scene` 兼容别名）并接入 `capture_quality` 门控。`_stage_drone_at_start` 支持先取消残留任务并悬停，再经 `80 m` 高空过渡点完成长距离安全切点；`_needs_sim_reset` 在相机与机体脱节、落位偏差过大或深度贴脸时自动重建场景并重新起飞，并通过 `--dino-device` 控制 DINOv2 运行设备。
+- `harbor/indoor_entry.py`：面向双场景仓库与机库的任务 2（顶视破口测量与穿顶入室退出）统一入口，支持 `--mode measure | enter`，在俯视 RGB-D 分割出候选开口与净空半径后，对达到 `min_passable_clearance_radius_m` 阈值的目标按逐目标 `target_interior_alt_ue_m` 垂直进场取证，并依据实际高度差动态计算退出超时完成原路垂直退出；当配置未提供人工测量 `evaluation_gt` 时，`score_breach_measurement` 自动跳过误差评分。
+- `harbor/line_inspection.py`：任务 3 沿线连续巡检统一入口，支持 `surface_mode` ∈ `{"eave", "runway", "residential_row"}`（`ground` 自动归一为 `runway`），提供 `rgbd`、`hybrid`（仅对 `runway` 生效，先将道面投影矫正至等距平面再联合形态学黑帽与深度残差识别小尺度坑裂）和 `vlm` 三种逐帧检测器及 `--replay-from` 离线重算入口；`eave` 模式支持 `building_spans_m` 与 `depth_sample_inset_m` 过滤跨栋空档；配置位于 `configs/missions/coastal_harbor_line_*.json`、`configs/missions/airport_line_*.json`、`configs/missions/airport_road_*.json` 及 `configs/missions/full104/`。
+- `harbor/build_full104_missions.py`：读取 `data/metadata/scene_targets/{coastal_harbor,airport,airport_runways}.json` 与实采 `manifest.json`，按“部位抵近（80）/ 破口入室（17）/ 沿线道路（7）”无遗漏无重复分流全部 104 个目标，按最长初始斜距与垂直降落高度动态设定 `max_duration_s`，生成 `configs/missions/full104/` 全套运行配置与路由表 `routing_104.json`。
 - `harbor/generate_candidate_starts.py`：只读扫描 `data/metadata/scene_targets/{coastal_harbor,airport}.json` 中 `task_setup == "pending"` 的目标，生成正面/背面候选起点草稿并显式隔离机场 5 座 D0 完好机库（`Survey_Hangar_10..14`）为外部完好对照。
 
 ## 冻结双场景基线采集与感知/VLM 评测

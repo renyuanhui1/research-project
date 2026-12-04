@@ -48,6 +48,10 @@
     "sample_spacing_m": 2.5,
     "coverage_bin_m": 0.5,
     "surface_mode": "eave",
+    "building_spans_m": [[0, 60], [72, 132], [146, 204]],
+    "depth_sample_inset_m": 2.5,
+    "nominal_depth_residual_m": -0.7,
+    "residual_thresh_m": 0.55,
     "description": "机场新建 204m 三栋跨空档长檐线（60m损-12m空-60m完-14m空-58m损，实测 6 段破口）",
     "max_gsd_cm_per_px": 3.0
   },

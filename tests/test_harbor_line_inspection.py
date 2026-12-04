@@ -113,7 +113,7 @@ class LineSurfaceModeTests(unittest.TestCase):
         )
         self.assertIn("跑道", response.result["damage_description"])
 
-    def _analyze_profile(self, mode, profile):
+    def _analyze_profile(self, mode, profile, **line_options):
         from tempfile import TemporaryDirectory
         from harbor.line_inspection import analyze_line_frame_rgbd
 
@@ -122,6 +122,7 @@ class LineSurfaceModeTests(unittest.TestCase):
             "axis_x_ue": [1.0, 0.0, 0.0], "axis_y_ue": [0.0, 1.0, 0.0],
             "eave_y_offset_m": 0.0, "eave_z_ue_m": 0.0, "local_x_at_s0_m": -5.0,
             "s_min_m": 0.0, "s_max_m": 10.0, "gap_drop_thresh_m": 2.5,
+            **line_options,
         }
         camera = [0.0, 12.0, -6.0]
         rotation = camera_rot_from_yaw_pitch(-math.pi / 2, -math.degrees(math.atan2(6, 12)))
@@ -159,6 +160,49 @@ class LineSurfaceModeTests(unittest.TestCase):
         self.assertFalse(intact["has_roof_damage"])
         damage = self._analyze_profile("residential_row", lambda s: roof(s) - 0.9 * ((s > 1.25) & (s < 2.25)))
         self.assertTrue(damage["has_roof_damage"])
+
+    def test_multi_building_eave_masks_gap_and_keeps_breaches(self) -> None:
+        gap = lambda s: 12.0 * ((s > 4) & (s < 6))
+        spans = [[0, 4], [6, 10]]
+        intact = self._analyze_profile("eave", gap, building_spans_m=spans)
+        self.assertFalse(intact["has_roof_damage"])
+        damaged = self._analyze_profile(
+            "eave", lambda s: gap(s) + 8.0 * (((s > 1) & (s < 2)) | ((s > 7) & (s < 8))),
+            building_spans_m=spans,
+        )
+        first, second = damaged["damage_s_intervals_m"]
+        self.assertLess(first[1], 4)
+        self.assertGreater(second[0], 6)
+
+    def test_hybrid_detects_dark_shallow_road_damage(self) -> None:
+        from tempfile import TemporaryDirectory
+
+        import cv2
+        from scipy.spatial.transform import Rotation
+        from harbor.line_inspection import analyze_line_frame_hybrid, analyze_line_frame_rgbd
+
+        spec = json.loads((DEFAULT_LINE_CONFIG.parent / "airport_road_runway_d1.json").read_text())["line_spec"]
+        s = 90.0
+        camera, yaw = flight_point_ned(spec, s)
+        qx, qy, qz, qw = Rotation.from_matrix(camera_rot_from_yaw_pitch(math.radians(yaw), -90)).as_quat()
+        yy, xx = np.mgrid[:360, :640]
+        depth = 20 * np.sqrt(1 + ((xx + 0.5 - 320) / 320) ** 2 + ((yy + 0.5 - 180) / 320) ** 2)
+        depth[(abs(xx - 320) < 20) & (abs(yy - 180) < 20)] += 0.06
+        pavement = np.full((360, 640), 128, dtype=np.uint8)
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            np.savez_compressed(path / "depth.npz", depth_m=depth)
+            capture = {"npz_path": path / "depth.npz", "jpg_path": path / "road.jpg",
+                       "cam_pos_ned": camera, "cam_rot_wxyz": [qw, qx, qy, qz]}
+            cv2.imwrite(str(capture["jpg_path"]), pavement)
+            self.assertFalse(analyze_line_frame_hybrid(capture=capture, line_spec=spec)[0]["has_roof_damage"])
+            cv2.line(pavement, (290, 167), (350, 192), 30, 3)
+            cv2.circle(pavement, (320, 180), 17, 65, -1)
+            cv2.imwrite(str(capture["jpg_path"]), pavement)
+            self.assertFalse(analyze_line_frame_rgbd(capture=capture, line_spec=spec)[0]["has_roof_damage"])
+            hybrid, _ = analyze_line_frame_hybrid(capture=capture, line_spec=spec)
+        self.assertTrue(hybrid["has_roof_damage"])
+        self.assertTrue(any(a < s < b for a, b in hybrid["damage_s_intervals_m"]))
 
     def test_four_draft_configs_have_complete_line_coverage(self) -> None:
         from scipy.spatial.transform import Rotation

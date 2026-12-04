@@ -888,6 +888,7 @@ async def run_dino_visual_servo(
                 df = sc.ema_update(df, raw_dist, ema_alpha_d)
             cur_dist = df if (locked and raw_dist is not None) else None
             guard_d, guard_valid_ratio = _central_guard_depth(depth_arr, with_valid_ratio=True)
+            eff_dist = cur_dist if guard_d is None else guard_d if cur_dist is None else min(cur_dist, guard_d)
 
             kin = drone.get_ground_truth_kinematics()
             pos = kin["pose"]["position"]
@@ -914,7 +915,6 @@ async def run_dino_visual_servo(
             if not locked or cur_dist is None or guard_valid_ratio < quality_cfg.hard_invalid_depth_ratio:
                 f = r = d_cmd = yaw_rate = 0.0
             else:
-                eff_dist = min(cur_dist, guard_d) if guard_d is not None else cur_dist
                 if eff_dist <= close_range_m:
                     close_latched = True
                 scale = sc.depth_speed_scale(eff_dist, slow_dist, stop_dist, 0.22)
@@ -935,10 +935,8 @@ async def run_dino_visual_servo(
                 range_hit = bool(
                     locked
                     and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
-                    and (
-                        (cur_dist is not None and cur_dist <= stop_dist)
-                        or (guard_d is not None and guard_d <= stop_dist)
-                    )
+                    and eff_dist is not None
+                    and eff_dist <= stop_dist
                 )
                 confirm_count = (confirm_count + 1) if range_hit else 0
                 last_depth_ts = dt
@@ -1042,6 +1040,7 @@ async def run_dino_visual_servo(
                 "peak": round(float(peak), 3),
                 "depth_m": round(float(cur_dist), 2) if cur_dist is not None else None,
                 "guard_depth_m": round(float(guard_d), 2) if guard_d is not None else None,
+                "eff_depth_m": round(float(eff_dist), 2) if eff_dist is not None else None,
                 "cmd_body": [round(f, 2), round(r, 2), round(d_cmd, 2), round(yaw_rate, 3)],
                 "confirm": confirm_count,
                 "locked": locked,
@@ -1129,7 +1128,9 @@ async def run_dino_visual_servo(
         "start_wall_s": round(t0_wall, 3),
         "duration_s": round(time.monotonic() - t0, 2),
         "steps": len(steps),
-        "final_depth_m": steps[-1]["depth_m"] if steps else None,
+        "final_depth_m": steps[-1]["eff_depth_m"] if steps else None,
+        "final_point_depth_m": steps[-1]["depth_m"] if steps else None,
+        "final_guard_depth_m": steps[-1]["guard_depth_m"] if steps else None,
         "final_peak": steps[-1]["peak"] if steps else None,
         "final_pose_ned": [round(float(final_pos["x"]), 2), round(float(final_pos["y"]), 2), round(float(final_pos["z"]), 2)],
         "cbf_summary": cbf_summary,

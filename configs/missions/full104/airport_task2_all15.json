@@ -1,0 +1,246 @@
+{
+  "mission_name": "airport_task2_all15",
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "passability_policy": {
+    "uav_outer_radius_m": 0.472,
+    "safety_margin_m": 1.378,
+    "min_passable_clearance_radius_m": 1.85,
+    "min_passable_diameter_m": 3.7,
+    "min_layer_gap_m": 5.0
+  },
+  "entry_defaults": {
+    "hover_alt_ue_m": 34.0,
+    "target_interior_alt_ue_m": 5.5,
+    "exit_alt_ue_m": 28.0,
+    "align_tol_m": 0.75,
+    "align_confirm_frames": 3,
+    "gain_xy": 0.28,
+    "max_xy_mps": 0.8,
+    "descend_mps": 1.4,
+    "min_floor_guard_m": 1.1,
+    "max_duration_s": 73.0
+  },
+  "targets": [
+    {
+      "target_id": "09-hangar-910",
+      "neutral_id": "09-hangar-910",
+      "severity": "D1",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -45.45593,
+        534.79685,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "10-hangar-209",
+      "neutral_id": "10-hangar-209",
+      "severity": "D1",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        127.8827,
+        1653.50414,
+        -44.78788
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 40.79
+    },
+    {
+      "target_id": "11-hangar-2019",
+      "neutral_id": "11-hangar-2019",
+      "severity": "D1",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -28.27676,
+        713.38517,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "12-hangar-3955",
+      "neutral_id": "12-hangar-3955",
+      "severity": "D2",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        1300.98173,
+        359.69885,
+        -57.05826
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 53.06
+    },
+    {
+      "target_id": "13-hangar-4321",
+      "neutral_id": "13-hangar-4321",
+      "severity": "D2",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        942.84154,
+        979.76396,
+        -57.05826
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 53.06
+    },
+    {
+      "target_id": "14-hangar-7894",
+      "neutral_id": "14-hangar-7894",
+      "severity": "D1",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -228.10214,
+        580.00791,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "15-hangar-7907",
+      "neutral_id": "15-hangar-7907",
+      "severity": "D1",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -228.10214,
+        700.00791,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "16-hangar-7920",
+      "neutral_id": "16-hangar-7920",
+      "severity": "D2",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -228.10176,
+        819.91535,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "17-hangar-7933",
+      "neutral_id": "17-hangar-7933",
+      "severity": "D2",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -228.10214,
+        940.00791,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "Survey_Hangar_15",
+      "neutral_id": "Survey_Hangar_15",
+      "severity": "D2",
+      "expected_roof_state": "breach",
+      "start_hover_ned": [
+        -234.10176,
+        1064.91535,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "Survey_Hangar_10",
+      "neutral_id": "Survey_Hangar_10",
+      "severity": "D0",
+      "expected_roof_state": "intact",
+      "start_hover_ned": [
+        7.42698,
+        1525.33057,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "Survey_Hangar_11",
+      "neutral_id": "Survey_Hangar_11",
+      "severity": "D0",
+      "expected_roof_state": "intact",
+      "start_hover_ned": [
+        -139.10136,
+        421.1534,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "Survey_Hangar_12",
+      "neutral_id": "Survey_Hangar_12",
+      "severity": "D0",
+      "expected_roof_state": "intact",
+      "start_hover_ned": [
+        -27.91942,
+        627.62781,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "Survey_Hangar_13",
+      "neutral_id": "Survey_Hangar_13",
+      "severity": "D0",
+      "expected_roof_state": "intact",
+      "start_hover_ned": [
+        -1260.21583,
+        -529.31479,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    },
+    {
+      "target_id": "Survey_Hangar_14",
+      "neutral_id": "Survey_Hangar_14",
+      "severity": "D0",
+      "expected_roof_state": "intact",
+      "start_hover_ned": [
+        -139.10739,
+        347.8712,
+        -46.54078
+      ],
+      "start_yaw_deg": 0.0,
+      "target_interior_alt_ue_m": 5.0,
+      "exit_alt_ue_m": 42.54
+    }
+  ]
+}

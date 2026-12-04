@@ -7,6 +7,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock, patch
 
 import numpy as np
 
@@ -26,6 +27,7 @@ from control.cbf_qp_servo import (
     normalized_fov_jacobian,
     yaw_rotation_z,
 )
+from coordination import visual_servo
 from coordination.visual_servo import hold_dob_hover, run_dob_assisted_vertical_exit
 from harbor import indoor_entry, part_recheck
 
@@ -52,6 +54,35 @@ def _project_point_normalized(
 
 
 class TestCBFQPServo(unittest.TestCase):
+    def test_dino_range_confirmation_reports_the_guard_depth(self) -> None:
+        drone = Mock()
+        drone.get_ground_truth_kinematics.return_value = {
+            "pose": {"position": {"x": 0, "y": 0, "z": -15}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
+        }
+        depth = np.full((100, 100), 16.0, dtype=np.float32)
+        depth[35:45, 35:45] = 6.24
+        matcher = Mock()
+        matcher.build_prototype.return_value = (None, 1)
+        matcher.query.return_value = (0.0, 0.0, 0.1, 0.8, None)
+        frames = Mock(next_pair=AsyncMock(return_value=(1, {}, 1, {})))
+        with (
+            patch.object(visual_servo, "ServoFrameBuffer", return_value=frames),
+            patch.object(visual_servo, "decode_image", return_value=(None, None)),
+            patch.object(visual_servo, "decode_depth_msg", return_value=depth),
+            patch.object(visual_servo, "_hover_zero", new_callable=AsyncMock),
+            patch.object(visual_servo.asyncio, "sleep", new_callable=AsyncMock),
+        ):
+            result = asyncio.run(visual_servo.run_dino_visual_servo(
+                client=None, drone=drone, drone_id="Drone1", target_id="part", matcher=matcher,
+                template_image_path="unused", collision_flags={},
+                servo_cfg={"stop_dist_m": 6.5, "confirm_frames": 1, "evaluate_capture_quality": False},
+            ))
+        self.assertEqual(result["stop_reason"], "range_confirmed")
+        self.assertEqual(result["trace"][-1]["eff_depth_m"], 6.24)
+        self.assertEqual(result["final_depth_m"], 6.24)
+        self.assertEqual(result["final_point_depth_m"], 16.0)
+        self.assertEqual(result["final_guard_depth_m"], 6.24)
+
     def test_fov_jacobian_matches_finite_difference(self) -> None:
         """Verify exact sign and magnitude of normalized_fov_jacobian against 3D pinhole finite differences."""
         for pitch_deg in (-30.0, -45.0, -90.0):
