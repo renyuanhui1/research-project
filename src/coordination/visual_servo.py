@@ -562,8 +562,8 @@ async def hold_dob_hover(
 ) -> dict[str, Any]:
     """Station-keep against steady/gust wind using DOB feedforward + gentle position hold.
 
-    Leaves a non-blocking counter-wind velocity pulse active for ``leave_active_s`` upon return
-    so synchronous camera captures immediately afterward do not drift in strong wind.
+    Leaves a counter-wind velocity pulse active for synchronous camera capture. The caller
+    can await its returned task before disconnecting.
     """
     pos0, yaw0 = _read_pose_yaw_ned(drone)
     anchor = pos0.copy() if anchor_ned is None else np.asarray(anchor_ned, dtype=float).reshape(3).copy()
@@ -599,7 +599,7 @@ async def hold_dob_hover(
         prev_t = now
 
         if now - t0 >= float(duration_s):
-            await drone.move_by_velocity_body_frame_async(
+            final_pulse = await drone.move_by_velocity_body_frame_async(
                 float(v_cmd_body[0]),
                 float(v_cmd_body[1]),
                 float(v_cmd_body[2]),
@@ -625,6 +625,7 @@ async def hold_dob_hover(
         "final_pos_ned": [round(float(x), 3) for x in final_pos],
         "max_drift_m": round(max_drift_m, 3),
         "final_dob_ned_mps": [round(float(x), 3) for x in dob.disturbance_ned],
+        "final_pulse": final_pulse,
     }
 
 
@@ -727,7 +728,8 @@ async def run_dob_assisted_vertical_exit(
         )
         await asyncio.sleep(0.08)
 
-    await hold_dob_hover(drone, dob.disturbance_ned, duration_s=0.35, leave_active_s=0.8)
+    hover = await hold_dob_hover(drone, dob.disturbance_ned, duration_s=0.35, leave_active_s=0.8)
+    await hover["final_pulse"]
     final_pos, _ = _read_pose_yaw_ned(drone)
     final_alt = -float(final_pos[2])
     return {

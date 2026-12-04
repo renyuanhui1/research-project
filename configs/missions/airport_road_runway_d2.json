@@ -1,0 +1,91 @@
+{
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "Airport",
+  "mission_name": "airport_road_runway_d2",
+  "target_id": "RUNWAY-14L-32R",
+  "neutral_id": "RUNWAY-14L-32R",
+  "source_catalog": "data/metadata/scene_targets/airport_runways.json",
+  "source_revision": "six_road_inspection_segments_20261204",
+  "current_scene_compatible": true,
+  "current_evaluation_gt_available": true,
+  "line_spec": {
+    "building_origin_ue_m": [
+      -598.8012786343545,
+      -374.71809598212667,
+      0.0
+    ],
+    "axis_x_ue": [
+      0.008726076554514798,
+      0.9999619270692083,
+      0
+    ],
+    "axis_y_ue": [
+      -0.9999619270692083,
+      0.008726076554514798,
+      0
+    ],
+    "eave_y_offset_m": 0,
+    "eave_z_ue_m": 0,
+    "s_min_m": 0,
+    "s_max_m": 300,
+    "local_x_at_s0_m": 0,
+    "flight_standoff_y_m": 0.0,
+    "flight_z_ue_m": 20.0,
+    "camera_pitch_deg": -90.0,
+    "cruise_speed_mps": 2.5,
+    "sample_spacing_m": 2.5,
+    "coverage_bin_m": 0.5,
+    "surface_mode": "runway",
+    "description": "RUNWAY-14L-32R 300m (D2, 8 legacy craters)",
+    "max_gsd_cm_per_px": 3.0,
+    "residual_thresh_m": 0.1
+  },
+  "evaluation_gt": {
+    "segments": [
+      {
+        "state": "intact",
+        "s_start_m": 0.0,
+        "s_end_m": 1.9349330485275777
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 1.9349330485275777,
+        "s_end_m": 294.74313762637684,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_RUNWAY_14L_32R_D2",
+        "child_ids": [
+          "RUNWAY-14L-32R-DAMAGE-01",
+          "RUNWAY-14L-32R-DAMAGE-02",
+          "RUNWAY-14L-32R-DAMAGE-03",
+          "RUNWAY-14L-32R-DAMAGE-04",
+          "RUNWAY-14L-32R-DAMAGE-05",
+          "RUNWAY-14L-32R-DAMAGE-06",
+          "RUNWAY-14L-32R-DAMAGE-07",
+          "RUNWAY-14L-32R-DAMAGE-08"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 294.74313762637684,
+        "s_end_m": 300
+      }
+    ],
+    "damage_intervals_m": [
+      [
+        1.9349330485275777,
+        294.74313762637684
+      ]
+    ]
+  }
+}

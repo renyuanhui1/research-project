@@ -31,47 +31,59 @@
 
 ---
 
-## 2026-12-04 纯 RGB 检测单短语解码与无真值裁剪 VLM 提分（零重训、不融合深度）
+## 2026-12-04 冻结 104 目标统一评测（3 模型 × 4 输入纯 RGB）
 
-- **目的与方法**：在不重训权重、不融合深度、零真值泄露的前提下，对冻结 104 目标 208 张 RGB 实采图执行两项纯 RGB 改进（[eval_rgb_detect_crop_vlm.py](../src/evaluation/eval_rgb_detect_crop_vlm.py)）：① 将 GroundingDINO 六类微调模型改为基于 `outputs.logits` 六短语 token span 的严格单类解码，消除 20 例复合标签串，并对照 `t=0.25` 与空帧降阈 `t=0.25 -> 0.10`；② 用无真值中心门控检测框（`|cx-960|<=360, |cy-540|<=260, area∈[35000, 0.70·WH]`）外扩 `+15%`（最小 384 px）自动裁剪主体，无合格框及 12 张道路图回退固定中心裁剪 `1056×792`，重跑 `Qwen3.5-9B LoRA (20261201)`（`basis` 提示词与基线完全一致）。
-- **六类检测结果（196 主体图）**：
-  - 严格 `t=0.25` 单短语解码：Top-1 与 Target-matched 均从基线 `71.94%` 升至 **`77.04%（151/196，+5.10 pp）`**（漏检仍 25 张）。
-  - 空帧低阈补漏 `t=0.25 -> 0.10`：Top-1 与 Target-matched 均升至 **`82.65%（162/196，+10.71 pp）`**，漏检从 `25 → 7`（机库命中率 `0% → 40.0%`，漏检 `24 → 6`；飞机 `100%`、船只 `100%`、车辆 `85.7%`、塔台 `83.3%`、建筑 `72.2%`）。
-- **裁剪与 VLM 三档分级结果（208 图 JSON 解析率 `100%`，裁剪来源：`gdino_t025` 169 / `gdino_t010` 13 / `center_fallback` 14 / `road_center` 12）**：
+- **目的与环境**：在 237（RTX PRO 6000 96 GB、`ryh-lora` BF16、`enable_thinking=False, do_sample=False, max_new_tokens=384, repetition_penalty=1.05`）基于更新后的 104 目标冻结采图集（98 个未变主体目标 + 重采后的 6 条 `260–300 m` 机场道路段），在不重训、不融合深度的前提下完成统一 **3 模型 × 4 输入** 纯 RGB 评测（[eval_vlm_3models_4inputs.py](../src/evaluation/eval_vlm_3models_4inputs.py)）。单图输入（`r1_full`、`r2_full`）使用原 `basis` 提示词；双图输入（`both_full`、`both_crop`）将首采与二采两张图在单轮对话内同时送入模型联合定级；无真值裁剪图由六类单短语 GroundingDINO（[eval_rgb_detect_crop_vlm.py](../src/evaluation/eval_rgb_detect_crop_vlm.py)，`t=0.25 -> 0.10` 在 196 张主体图上 Top-1 / Target-matched 均达 **`162/196 = 82.65%`**）中心门控框外扩得到，道路采用固定中心裁剪 `1056×792`。
+- **评估口径区分**：`qwen35_9b_base` 与 `qwen35_9b_lora_1201` 为**外部评估（`external`）**；`qwen35_9b_lora_5fold` 为**内部按 `target_id` 分层 5 折零泄露折外评估（`internal_5fold_oof_pre_road_remodel`）**，沿用重模前的固定 `adapter_epoch_2` 权重（[folds.json](../runs/evaluation/20261204-vlm-3models-4inputs/folds.json)），未对新道路段重训。
+- **3 模型 × 4 输入全量汇总（全部 12 组 JSON 解析率均为 `100.0%`）**：
 
-| 策略（均为 `Qwen3.5-9B LoRA` 纯 RGB 零重训） | 98 主体三档 | 104 全量三档 | 104 Macro-F1 | 104 二分类（Acc / TPR / TNR / FP） |
-|---|---:|---:|---:|---|
-| 基线整图 `R1_only` / `R2_only` | 56.12% / 63.27% | 56.73% / 64.42% | 0.5248 / 0.6024 | R2: 80.77% / 80.49% / 81.82% / 4 |
-| 裁剪 `R1_only` | 64.29% | 63.46%（+6.73 pp） | 0.6243 | 83.65% / 84.15% / 81.82% / 4 |
-| 裁剪 `R2_only` | 66.33% | 67.31%（+2.89 pp） | 0.6493 | **87.50% / 87.80% / 86.36% / 3** |
-| 裁剪 `R1_R2_min` | 66.33% | 66.35% | 0.6526 | 83.65% / 79.27% / **100.00% / 0** |
-| **纯 RGB 四视图多数投票（`four_view_mode_crop_r2_tie`）** | **68.37%** | **69.23%（72/104，+4.81 pp）** | **0.6586** | 86.54% / 84.15% / **95.45% / 1** |
+| 模型（口径） | 输入模式 | 全 104 三档 Acc（Macro-F1） | 主体 98 三档 Acc（Macro-F1） | 海港 45 / 机场主体 53 / 道路 6 | 二分类受损（Acc / TPR / TNR / FP） |
+|---|---|---:|---:|---:|---|
+| `Qwen3.5-9B-hf` Base（external） | `r1_full` | 35.58%（33.04%） | 33.67%（31.09%） | 35.56% / 32.08% / 66.67%（4/6） | 52.88% / 40.2% / 100.0% / 0 |
+| `Qwen3.5-9B-hf` Base（external） | `r2_full` | 43.27%（43.26%） | 40.82%（40.76%） | 42.22% / 39.62% / 83.33%（5/6） | 67.31% / 63.4% / 81.8% / 4 |
+| `Qwen3.5-9B-hf` Base（external） | `both_full` | 50.96%（50.94%） | 48.98%（48.97%） | 55.56% / 43.40% / 83.33%（5/6） | 71.15% / 70.7% / 72.7% / 6 |
+| `Qwen3.5-9B-hf` Base（external） | `both_crop` | **54.81%（55.59%）** | **55.10%（55.13%）** | 57.78% / 52.83% / 50.00%（3/6） | **83.65%** / 91.5% / 54.5% / 10 |
+| `LoRA 1201`（external） | `r1_full` | 56.73%（51.72%） | 56.12%（50.87%） | 57.78% / 54.72% / 66.67%（4/6） | 75.00% / 78.0% / 63.6% / 8 |
+| `LoRA 1201`（external） | `r2_full` | **65.38%（61.53%）** | **63.27%（58.71%）** | 64.44% / 62.26% / **100.00%（6/6）** | 80.77% / 80.5% / 81.8% / 4 |
+| `LoRA 1201`（external） | `both_full` | 61.54%（55.80%） | 60.20%（53.94%） | 55.56% / 64.15% / 83.33%（5/6） | 77.88% / 89.0% / 36.4% / 14 |
+| `LoRA 1201`（external） | `both_crop` | 58.65%（53.79%） | 58.16%（52.85%） | 60.00% / 56.60% / 66.67%（4/6） | 83.65% / 96.3% / 36.4% / 14 |
+| `LoRA 5-fold`（internal OOF） | `r1_full` | 59.62%（59.44%） | 58.16%（57.90%） | 60.00% / 56.60% / 83.33%（5/6） | 82.69% / 87.8% / 63.6% / 8 |
+| `LoRA 5-fold`（internal OOF） | `r2_full` | **69.23%（67.04%）** | **68.37%（65.50%）** | **73.33%** / 64.15% / 83.33%（5/6） | 82.69% / 84.1% / 77.3% / 5 |
+| `LoRA 5-fold`（internal OOF） | `both_full` | 68.27%（62.98%） | 67.35%（60.09%） | 64.44% / **69.81%** / 83.33%（5/6） | **83.65%** / 97.6% / 31.8% / 15 |
+| `LoRA 5-fold`（internal OOF） | `both_crop` | 58.65%（52.85%） | 58.16%（51.31%） | 55.56% / 60.38% / 66.67%（4/6） | 81.73% / 96.3% / 27.3% / 16 |
 
-- **核心结论与剩余瓶颈**：① 裁剪有效去除角落邻居干扰（修好 `Building_107`、`Survey_Hangar_12`、`Survey_Tower_04` 等完好误报）并大幅拉高船只准确率（`53.8% → 76.9%`，`+23.1 pp`），塔台 `83.3%`、道路 `83.3%`、机库 `80.0%`；建筑/车辆/机库/塔台/道路共 59 个目标二分类受损召回均达 **`100%`**。② 距 75% 目标（78/104）仍差 6 个目标，四视图投票剩余 32 个错例高度集中于两类：**16/32（50%）为 `D1 → D2` 标尺判重**（建筑 5/5 D1、车辆 5/5 D1 在裁剪 R2 下全被判成 D2，源于旧 12/1 LoRA 权重沿用旧数据集标尺），**13/32（41%）为战机/船只漏检 `D1/D2 → D0`**（其中 3 架战机 R1 已检出但 R2 单侧视角遮挡，其余为 UE 战机外观域差距）。
-- **验证与未验证边界**：4 张裁剪联系表目检 208 格主体居中完整；4 份新 CSV 经独立脚本与 3 份真值 JSON 逐条复算，与 `summary.json` 0 偏差；全套单测与 `git diff --check` 通过。本轮为纯 RGB 离线裁剪评测，未使用深度数据、未重训权重，不代表闭环实飞表现。（另：机场 24 架本地飞机 `target_id` 已按 `airport.json` 去后缀统一为 `Aircraft_009`～`Aircraft_032`，原 ID 留存于 `legacy_target_id`，178/237 本日实采与评测清单/CSV/裁剪图均已同步更名；旧基线 SAM3 叠加缩略图因未保存单独掩膜未重绘文字标签。）
-- **数据**：[评测汇总](../runs/evaluation/20261204-rgb-crop-step1/summary.json) · [裁剪计划](../runs/evaluation/20261204-rgb-crop-step1/crop_plan.csv) · [裁剪 VLM 原始输出](../runs/evaluation/20261204-rgb-crop-step1/vlm_qwen35_9b_lora_1201_crop.csv) · [4 张裁剪联系表](../runs/evaluation/20261204-rgb-crop-step1/) · [评测脚本](../src/evaluation/eval_rgb_detect_crop_vlm.py)
+- **核心结论与差异归因**：
+  1. **原生基座从联合双图裁剪获益显著**：`Base` 从单图 `r2_full`（`43.27%`）经 `both_full`（`50.96%`）到 `both_crop`（**`54.81%`**）连续提升 **`+11.54 pp`**。
+  2. **仅做单图 SFT 的两个 LoRA 模型均在 `r2_full` 达到峰值、联合双图反而退化**：外部 `LoRA 1201` 峰值 **`65.38%（68/104）`**（新版 6 条道路 **`6/6 = 100%`**），内部 5 折 OOF 峰值 **`69.23%（72/104）`**。两者一输入双图就出现 D0 完好误报激增（`FP` 从 `4/5` 飙升至 `14–16`、`TNR` 跌到 `27.3%–36.4%`），原因是微调样本全为单图，缺少“双图完好负样本”训练，双图并看时更倾向把细微差异或光影判成轻损；例外是 5 折 `both_full` 把飞机认准率从 `17/32` 提到 `22/32`（机场主体 `69.81%`）。
+- **验证与未验证边界**：3 份逐样本 CSV（各 416 行）与 3 份真值 JSON 经独立脚本逐行重算，与 `summary.json` 最大偏差 `2.22e-16`（浮点精度极限），237 留存完整 208 张裁剪图，冗余旧评估目录已清理；5 折权重系内部折外口径且未经联合双图或新道路重训。
+- **数据**：[统一汇总指标](../runs/evaluation/20261204-vlm-3models-4inputs/summary.json) · [Base 预测](../runs/evaluation/20261204-vlm-3models-4inputs/vlm_qwen35_9b_base.csv) · [LoRA 1201 预测](../runs/evaluation/20261204-vlm-3models-4inputs/vlm_qwen35_9b_lora_1201.csv) · [LoRA 5 折预测](../runs/evaluation/20261204-vlm-3models-4inputs/vlm_qwen35_9b_lora_5fold.csv) · [裁剪与检测明细](../runs/evaluation/20261204-vlm-3models-4inputs/crop_plan.csv) · [检测汇总 CSV](../runs/evaluation/20261204-vlm-3models-4inputs/gdino_6class_single_t025_fb010.csv) · [5 折划分](../runs/evaluation/20261204-vlm-3models-4inputs/folds.json) · [4 张裁剪联系表](../runs/evaluation/20261204-vlm-3models-4inputs/) · [运行日志](../runs/evaluation/20261204-vlm-3models-4inputs/run.log)
 
-## 2026-12-04 冻结 104 目标实采、六类检测/SAM3 与三模型 VLM 基线评测
+## 2026-12-04 冻结双场景 DOB-CBF-QP 抵近控制与 Task 1/2/3 UE 实飞闭环（含 4 条新版道路）
 
-- **目的与环境**：对齐双机代码后，在 Windows UE 5.2 冻结双场景（`CoastalHarbor` `ff49aa585b56` + `Airport` `96c240044a3a`）完成开机冒烟与全量 104 目标（22 D0 / 36 D1 / 46 D2）ProjectAirSim R1/R2 实采，并在 237 服务器（RTX PRO 6000 96 GB）完成 GroundingDINO 六类 / SAM3 与三模型 VLM（9B 基座、12/1 新 LoRA、27B 零样本）三档分级基线评测。237 仓库已留底旧改动（stash `pre-sync-20261204`）并快进至 `a6da2b2`；178 WSL `airsim`（Python 3.10.20）通过 `192.168.31.178:8989/8990` 采集，237 使用 `ryh-project`、`ryh-lora`（BF16）与 Ollama。
-- **UE 开机冒烟与全量实采**：
-  - **开机冒烟**：独立窗口拉起 `CoastalHarbor`（`Building_071`，中位深度 `19.36 m`）与 `Airport`（`02-aircraft-a-wing-curl`，预计 `57.15 m` / 实测 `57.19 m`），两份 UE 日志均 **0 缺失资产/贴图/蓝图报错**（各自仅 1 条非致命虚拟阴影贴图页池溢出警告），UE `(x,y,z) → NED (x,y,-z)` 逐轴零偏移。
-  - **104 目标 R1/R2 实采**（[collect_scene_eval_views.py](../src/capture/collect_scene_eval_views.py)）：沿用各场景原 `FrontCamera` 曝光与参数（1920×1080 RGB + 640×360 Depth，90° FOV），改用 `non-physics` 相机避免重力下坠与碰撞弹开，采全 **104 目标 × 2 视角 = 208 组同步 RGB-D**（4 张拼图目检 0 灰图、0 遮挡、0 严重裁边，中心深度 `4.98–359.25 m` 零穿模；完好跑道 `RUNWAY-14R-32L` 沿轴线偏移 60 m 避开停放飞机 `01-aircraft-a-intact`）。
-- **六类 GroundingDINO + SAM3（98 六类主体 × R1/R2 = 196 图；6 条机场道路不在六类内单列）**：
-  - **原版 `grounding-dino-tiny`**：Top-1 分类命中 **`94/196（47.96%）`**、Target-matched **`72/196（36.73%）`**（0 漏检，TM 平均 IoU `0.4539`、IoU ≥ 0.5 占 `28.06%`）。
-  - **12/2 微调六类 `best`**：Top-1 与 Target-matched 均升至 **`141/196（71.94%）`**（R1 `66/98 = 67.35%`，R2 **`75/98 = 76.53%`**；TM 平均 IoU `0.3830`，漏检 25 张）。分项：飞机 **`64/64（100%）`**、船只 **`26/26（100%）`**、车辆 `22/28（78.6%）`、塔台 `9/12（75.0%）`、建筑 `20/36（55.6%）`、机库 **`0/30（0%，24/30 漏检）`**；25 次漏检中 **24 次集中在机场低对比灰平顶机库**，另有 19 张输出包含正确词根的复合标签（如 `building hangar`、`airplane vehicle`，按子词包含可达 `160/196 = 81.63%`）。
-  - **SAM3 串联**：对所有 GDINO 检出框 **`171/171（100%）`** 产出有效掩膜（占 196 图 `87.24%`），平均占框面积比 `0.4588`、掩膜像素与输入框矩形 IoU `0.4585`（叠加图核验轮廓紧贴目标无明显外溢）。
-- **三档损伤分级（D0 / D1 / D2）与 R1/R2 融合**（208 图复用同一 `basis` 提示词，三模型 JSON 解析率均 **`208/208 = 100%`**）：
+- **目的与环境**：在冻结双场景（`CoastalHarbor` + `Airport`）Windows UE 5.2 独立窗口中，纯机载模式（`--vlm none` / `--detector rgbd`，`192.168.31.178:8989/8990`）完成 **14 项**实飞闭环验证（含 10 项原有主任务与 4 条新版 `260–300 m` 机场道路 Task 3 沿线实飞）；跳过已退役的 `airport_line_runway_*.json`（`current_scene_compatible: false`）。
+- **原有 10 项双场景实飞与缺陷修复（10/10 正常退出，0 碰撞）**：
+  - **Task 2 屋顶破口测绘与穿顶入室**：静风 `cbf_qp` 下 `Building_098` 测得净空半径 `4.087 m ≥ 1.85 m`，降入室内（`5.90 m`）并垂直原路退出（退出水平偏差 `0.006 m`）；`Building_095` 测得 `1.657 m < 1.85 m` 准确拒飞（`blocked_abort`）。时变横风（`4 m/s + 2 m/s` 阵风）下，`cbf_qp`（`4.226 m`，退出偏差 `0.045 m`）与 `baseline_p`（`4.199 m`）均 0 碰撞完成 `Building_098` 入室与退出。
+  - **Task 1 指定部位抵近抗风（`Vessel_037`、`Building_071`，`5 m/s + 2.5 m/s` 阵风）**：`baseline_p` 与 `cbf_qp` 拍清率均为 **`2/2`**、0 碰撞；实际到部位距离相近（`Vessel_037`：`7.142 m` vs 基线 `6.777 m`，且 `cbf_qp` 侧风横偏更小 `0.350 m` vs `0.531 m`；`Building_071`：`10.265 m` vs `10.262 m`），`cbf_qp` 表观停距误差偏大（`6.24 / 4.83 m`）系终帧取样深度点落至目标后方背景（`12.74 / 13.83 m`）所致。
+  - **Task 3 原 5 条建筑/机库沿线 RGB-D 巡检（`100%` 覆盖、0 漏拍、0 碰撞）**：海港完好对照 `Building_107` **`IoU = 1.0000`**（0 误报）、机场原机库 13 **`IoU = 0.9597`**（起终点误差 `0.50 / 2.00 m`）、海港 `Building_100` `IoU = 0.7059`、机场 80 m 长檐 `IoU = 0.6303`；机场 204 m 跨空档长檐 `IoU = 0.2308`（配置沿用 `surface_mode="eave"` 未切至空档过滤模式，导致 12/14 m 栋间空档误触发）。
+  - **实飞暴露并修复的 2 处代码缺陷**：① [capture_quality.py](../src/control/capture_quality.py) 先将 `float16` 深度转 `float32` 再算分位数；② [visual_servo.py](../src/coordination/visual_servo.py) 与 [part_recheck.py](../src/harbor/part_recheck.py) 等待 `hold_dob_hover["final_pulse"]` 完成后再断开连接；回归断言已补入 [test_cbf_qp_servo.py](../tests/test_cbf_qp_servo.py)。
+- **新增 4 条新版机场道路 Task 3 沿线实飞（`20 m` 正俯视、`2.5 m/s`、`2.5 m` 采样、纯 RGB-D `residual_thresh_m=0.10`）**：
 
-| 模型（平均耗时） | 口径 | R1 单图三档（98 / 104） | R2 单图三档（98 / 104） | `R1 \| R2` max（98 / 104） | 最优口径 104 Macro-F1 | 最优口径二分类（Acc / TPR / TNR / FP） |
-|---|---|---:|---:|---:|---:|---|
-| `Qwen3.5-9B-hf` 基座（2.09 s） | — | 33.67% / 35.58% | 40.82% / 43.27% | **43.88% / 47.12%** | 0.4709（`max`） | 67.31% / 63.41% / 81.82% / 4 |
-| `qwen3.5:27b` Ollama 零样本（2.21 s） | — | 40.82% / 43.27% | 42.86% / 44.23% | **45.92% / 47.12%** | 0.4083（`max`） | 63.46% / 54.88% / 95.45% / 1 |
-| **`Qwen3.5-9B LoRA (20261201)`**（1.22 s） | — | 56.12% / 56.73% | **63.27% / 64.42%** | 57.14% / 57.69% | **0.6024**（R2） | **80.77% / 80.49% / 81.82% / 4** |
+| 道路配置 | 目标与长度 | 帧数 / 耗时 | 碰撞 / 有效覆盖率 / 漏拍 | 预测损伤区间（m） | 区间 IoU |
+|---|---|---|---|---|---:|
+| [runway_d2](../configs/missions/airport_road_runway_d2.json) | `RUNWAY-14L-32R` D2（300 m） | 121 帧 / 350.91 s | 0 / **100%** / 0 | 26–32.5、62–67.5、124.5–137.5、161–172.5、205–207.5、238.5–243、262.5–266（7/8 坑） | `0.1607` |
+| [runway_d1](../configs/missions/airport_road_runway_d1.json) | `RUNWAY-06-24` D1（300 m） | 121 帧 / 278.16 s | 0 / **100%** / 0 | `[]` | `0.0` |
+| [taxi_d2](../configs/missions/airport_road_taxi_d2.json) | `ROAD-TAXI-01` D2（260 m） | 105 帧 / 306.93 s | 0 / **100%** / 0 | `[]` | `0.0` |
+| [taxi_d1](../configs/missions/airport_road_taxi_d1.json) | `ROAD-TAXI-02` D1（280 m） | 113 帧 / 329.20 s | 0 / **100%** / 0 | `[]` | `0.0` |
 
-  - **核心发现**：① **微调 9B LoRA 显著领先基座与 27B 零样本**：R2 全量三档达 **`64.42%（67/104）`**、二分类受损 F1 `0.8684`（建筑 `14/14`、机库 `10/10`、车辆 `12/12`、道路零样本 `5/6`），而 27B 零样本过于保守（战机召回仅 `3/27`、船只 `2–3/11`）；② **剩余瓶颈集中在 D1 轻损与船/机局部细节**：9B LoRA 在 R2 上 D2 召回 `39/46`、D0 判准 `18/22`，但 D1 仅 `10/36`（12 例漏成 D0、14 例抬成 D2），战机 `19/32`（17/27 受损）、船只 `7/13`（6/11 受损）；③ **LoRA 下“R1 筛查 + R2 定级”优于暴力 `max` 融合**：`R1_R2_max` 虽把二分类 TPR 推高到 `86.59%`，但把 R1 远景误报一起放大（FP `4 → 10`），反而使三档拉低 `6.7 pp`；`R1_R2_min` 误报仅 `FP=2`（TNR `90.91%`，Macro-F1 `0.6031`）。
-- **验证与未验证边界**：6 份逐样本 CSV 经独立脚本与三份官方真值按 `severity` 字段逐一复算，与 `summary.json` **0 偏差**；全套单测 **263 / 263 通过（15.764 s，OK）**。本轮使用 `non-physics` 定点采图与离线评测，不代表多旋翼闭环实飞、碰撞通行或动态调度表现；`projected_bbox_xyxy` 为 3D AABB 投影宽框，IoU 指标偏保守。
-- **数据**：[冒烟汇总](../runs/smoke/20261204-ue-smoke/smoke_summary.json) · [实采清单](../runs/captures/20261204-frozen104-airsim/manifest.json) · [评测汇总](../runs/evaluation/20261204-frozen104-baseline/summary.json) · [SAM3 叠加拼图](../runs/evaluation/20261204-frozen104-baseline/) · [评测脚本](../src/evaluation/eval_frozen_scene_baseline.py)
+  - **道路巡检分析**：4 条道路共实飞 `1,140 m`（`460` 帧），全部 `0` 碰撞、`100%` 有效覆盖、`0` 漏拍；目检 4 张巡检拼接图，全部弹坑均完整落入画面中央。`runway_d2` 检出 7/8 个大坑（真值将坑间平面裂纹合并为整段 `1.93–294.74 m`，而纯深度只响应立体坑体，故 IoU 为 `0.1607`）；其余 3 条因等比缩放（`scale = 0.55 / 0.44 / 0.20`）把坑体垂直高差同时缩至约 `0.10 m` 以下，在 `20 m` 航高下未触发纯深度残差阈值。
+- **验证与未验证边界**：14 项实飞目录与巡检拼图均经目视及字段核查，Windows 0 残留 UE 进程。全程使用 `--vlm none`，未联调在线 VLM 复评，且小尺度路面坑裂的视觉+深度混合巡检尚待接入 RGB 视觉检测。
+- **数据**：[14 项实飞总表](../runs/flight/20261204-frozen-dual-scene-control/flight_summary.json) · [实飞目录](../runs/flight/20261204-frozen-dual-scene-control/)
+
+## 2026-12-04 机场 6 条道路 260–300 m 重构与冻结 104 目标 UE 实采
+
+- **UE 开机冒烟与 6 道路巡检段重构**：`CoastalHarbor`（`Building_071` 实测 `19.36 m`）与 `Airport`（`02-aircraft-a-wing-curl` 实测 `57.19 m`）独立窗口冒烟均 0 缺失资产/贴图报错（[smoke_summary.json](../runs/smoke/20261204-ue-smoke/smoke_summary.json)）。随后在不修改 `Airport.umap` 与其余 98 个主体目标的前提下，复用既有 `legacy_crater_with_radiating_branch_cracks` 坑裂结构在原位重导覆盖 `AirportRepair20261203/Roads02/RoadDamage_*`，将 6 条道路收拢为 `260–300 m` 巡检段（[airport_runways.json](../data/metadata/scene_targets/airport_runways.json)）：`RUNWAY-14L-32R`（D2, 300 m, 8 坑, `10.60%`）、`RUNWAY-06-24`（D1, 300 m, 2 坑, `0.71%`）、`RUNWAY-14R-32L`（D0, 300 m, 0 坑）、`ROAD-TAXI-01`（D2, 260 m, 7 坑, `9.56%`）、`ROAD-TAXI-02`（D1, 280 m, 2 坑, `0.54%`）、`ROAD-TAXI-03`（D0, 280 m, 0 坑）。同步新建 4 份道路任务配置并统一机场 24 架飞机 `target_id` 为 `Aircraft_009～032`（原 ID 留存于 `legacy_target_id`）。
+- **冻结 104 目标实采（[collect_scene_eval_views.py](../src/capture/collect_scene_eval_views.py)）**：采用 `non-physics` 相机采集 104 目标 × R1/R2 共 **208 组同步 RGB-D**（1920×1080 RGB + 640×360 Depth），脚本支持 `--target-ids` 指定目标重采；6 条新版道路以 R1 `125 m` 斜俯拍覆盖整段密集/稀疏对比、R2 对准最近弹坑近拍（跑道 `35 m` / 滑行道 `22 m`），目检全部更新照片与拼图清晰无遮挡。
+- **数据**：[实采清单（208 对）](../runs/captures/20261204-frozen104-airsim/manifest.json) · [机场 R1 拼图](../runs/captures/20261204-frozen104-airsim/contact_sheet_airport_r1.jpg) · [机场 R2 拼图](../runs/captures/20261204-frozen104-airsim/contact_sheet_airport_r2.jpg) · [海港 R1 拼图](../runs/captures/20261204-frozen104-airsim/contact_sheet_harbor_r1.jpg) · [海港 R2 拼图](../runs/captures/20261204-frozen104-airsim/contact_sheet_harbor_r2.jpg)
 
 ## 2026-12-03 双场景 104 目标外观冻结、重定级与模型归档
 

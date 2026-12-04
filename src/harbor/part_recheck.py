@@ -1339,17 +1339,20 @@ async def run_benchmark(
                             if rec is not None:
                                 rec.set_status(tgt["neutral_id"], "悬停近景取证")
                             cbf_sum = servo_res.get("cbf_summary") or {}
+                            hover = None
                             if (
                                 controller == "cbf_qp"
                                 and cbf_sum.get("enable_dob", True)
                                 and cbf_sum.get("final_dob_ned_mps") is not None
                             ):
-                                await hold_dob_hover(
+                                hover = await hold_dob_hover(
                                     drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
                                 )
                             else:
                                 await asyncio.sleep(0.5)
                             close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_preset_close")
+                            if hover is not None:
+                                await hover["final_pulse"]
                         finally:
                             if rec is not None:
                                 video_info = rec.stop()

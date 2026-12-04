@@ -553,9 +553,11 @@ class TestCBFQPServo(unittest.TestCase):
 
             async def move_by_velocity_body_frame_async(
                 self, vx: float, vy: float, vz: float, duration: float = 0.4, yaw: float = 0.0, yaw_is_rate: bool = True
-            ) -> None:
+            ) -> asyncio.Task[None]:
                 # Advance simulated kinematics by one ~0.08 s control step
                 self.pos += (np.array([vx, vy, vz], dtype=float) + self.wind) * 0.08
+                self.last_move = asyncio.create_task(asyncio.sleep(0))
+                return self.last_move
 
         async def _run() -> tuple[dict[str, object], dict[str, object]]:
             drone = _FakeWindDrone(np.array([10.0, -5.0, -6.0]), np.array([0.0, 0.90, 0.0]))
@@ -568,6 +570,7 @@ class TestCBFQPServo(unittest.TestCase):
                 ascend_mps=2.5,
                 max_duration_s=12.0,
             )
+            self.assertTrue(drone.last_move.done())
             return hres, eres
 
         hres, eres = asyncio.run(_run())
@@ -668,6 +671,8 @@ class UpgradedCBFQPTests(unittest.TestCase):
         self.assertEqual(clean.decision, "accept")
         self.assertAlmostEqual(clean.metrics["min_depth_m"], 0.8)
         self.assertEqual(clean.metrics["p05_depth_m"], 6.0)
+        full_depth_frame = np.full((360, 640), 6.0, dtype=np.float16)
+        self.assertEqual(evaluate_capture_quality(full_depth_frame).metrics["p05_depth_m"], 6.0)
         hard = evaluate_capture_quality(np.full((40, 60), 1.1))
         self.assertEqual(hard.decision, "reject")
         self.assertIn("hard_clip_too_close", hard.reasons)

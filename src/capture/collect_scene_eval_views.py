@@ -162,12 +162,16 @@ def camera_station(target, round_id, center, extent, other_boxes):
     bearings = np.deg2rad([45, 135, 225, 315, 0, 90, 180, 270])
     directions = preferred + [np.array([np.cos(a), np.sin(a), -slope]) for a in bearings]
     if extent is None:
-        axis = 0.35 * np.asarray(target["axis_ue_xy"])
+        scale = 0.65 if round_id == "r1" else 0.45
+        axis = scale * np.asarray(target["axis_ue_xy"])
         directions[:0] = [np.array([*axis, -1.0]), np.array([*-axis, -1.0])]
     target_extent = np.zeros(3) if extent is None else extent
     for direction in directions:
         direction = direction / np.linalg.norm(direction)
-        distance = (45 if round_id == "r1" else 15) if extent is None else framing_distance(extent, direction, round_id)
+        if extent is None:
+            distance = 125 if round_id == "r1" else (35 if float(target.get("width_m", 0)) >= 20 else 22)
+        else:
+            distance = framing_distance(extent, direction, round_id)
         position = center + distance * direction
         if sightline_clear(position, center, target_extent, other_boxes):
             yield position, direction
@@ -249,20 +253,28 @@ def contact_sheet(out, scene, round_id, rows):
     write_jpg(out / f"contact_sheet_{scene}_{round_id}.jpg", sheet)
 
 
-def collect_scene(drone, out, scene, targets, manifest):
+def collect_scene(drone, out, scene, targets, manifest, selected_ids=None):
+    target_order = {row["target_id"]: idx for idx, row in enumerate(targets)}
     centers = np.array([ned(row.get("focus_ue_m", row.get("center_m"))) for row in targets])
     extents = [np.array(row["bounds_extent_m"]) if "bounds_extent_m" in row else None for row in targets]
     boxes = np.array([center + np.array([-extent, extent]) if extent is not None
                       else np.stack([center, center]) for center, extent in zip(centers, extents)])
     last_stamp = -1
     for round_id in VIEWS:
-        rows = []
         for index, (target, center, extent) in enumerate(zip(targets, centers, extents)):
             target_id = target["target_id"]
+            if selected_ids is not None and target_id not in selected_ids:
+                continue
             name = f"{target_id}_{round_id}"
             print(f"{scene} {index + 1}/{len(targets)} {name}", flush=True)
             other_boxes = np.delete(boxes, index, axis=0)
             if extent is None:
+                if round_id == "r2" and target.get("craters"):
+                    focus_ned = ned(target.get("focus_ue_m", target.get("center_m")))
+                    center = min(
+                        (ned(c["center_ue_m"]) for c in target["craters"]),
+                        key=lambda point: float(np.linalg.norm(point - focus_ned)),
+                    )
                 offsets = np.array([0, 60, -60, 120, -120, 180, -180])
                 axis = np.array([*target["axis_ue_xy"], 0])
                 candidates = center + offsets[:, None] * axis
@@ -300,9 +312,20 @@ def collect_scene(drone, out, scene, targets, manifest):
             np.savez_compressed(out / depth_path, depth_m=depth)
             row = dict(target_id=target_id, scene=scene, category=target["category"], severity=target["severity"],
                        round=round_id, image_path=rgb_path.as_posix(), depth_path=depth_path.as_posix(), **data)
-            rows.append(row)
             manifest.append(row)
-        contact_sheet(out, scene, round_id, rows)
+        scene_round_rows = sorted(
+            [row for row in manifest if row["scene"] == scene and row["round"] == round_id],
+            key=lambda row: target_order[row["target_id"]],
+        )
+        contact_sheet(out, scene, round_id, scene_round_rows)
+
+
+def scene_targets(scene):
+    targets = []
+    for name in SCENES[scene][2]:
+        path = ROOT / "data/metadata/scene_targets" / (name + ".json")
+        targets.extend(json.loads(path.read_text(encoding="utf-8"))["targets"])
+    return targets
 
 
 def main():
@@ -310,23 +333,39 @@ def main():
     parser.add_argument("--address", default="192.168.31.178")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "runs/captures/20261204-frozen104-airsim")
     parser.add_argument("--scenes", nargs="+", choices=SCENES, default=list(SCENES))
+    parser.add_argument("--target-ids", nargs="+", default=None)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     out = args.out_dir.resolve()
     selected_scenes = set(args.scenes)
+    selected_ids = set(args.target_ids) if args.target_ids else None
+    all_targets = {scene: scene_targets(scene) for scene in SCENES}
+    if selected_ids is not None:
+        available = {row["target_id"] for scene in selected_scenes for row in all_targets[scene]}
+        unknown = sorted(selected_ids - available)
+        if unknown:
+            raise ValueError(f"Unknown --target-ids for {sorted(selected_scenes)}: {unknown}")
+    canonical_order = {
+        (scene, row["target_id"]): idx
+        for scene, rows in all_targets.items()
+        for idx, row in enumerate(rows)
+    }
     manifest_path = out / "manifest.json"
     manifest = []
-    if len(selected_scenes) < len(SCENES) and manifest_path.exists():
-        manifest = [row for row in json.loads(manifest_path.read_text(encoding="utf-8"))
-                    if row["scene"] not in selected_scenes]
+    if manifest_path.exists():
+        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if selected_ids is not None:
+            manifest = [
+                row for row in existing
+                if row["scene"] not in selected_scenes or row["target_id"] not in selected_ids
+            ]
+        elif len(selected_scenes) < len(SCENES):
+            manifest = [row for row in existing if row["scene"] not in selected_scenes]
     try:
-        for scene, (map_name, config, lists) in SCENES.items():
+        for scene, (map_name, config, _) in SCENES.items():
             if scene not in selected_scenes:
                 continue
-            targets = []
-            for name in lists:
-                path = ROOT / "data/metadata/scene_targets" / (name + ".json")
-                targets.extend(json.loads(path.read_text(encoding="utf-8"))["targets"])
+            targets = all_targets[scene]
             for folder in ("images", "depth"):
                 (out / folder / scene).mkdir(parents=True, exist_ok=True)
             with unreal_game(map_name, args.address):
@@ -344,11 +383,17 @@ def main():
                     cfg = camera_scene(config)
                     cfg["id"] = world.parent_topic.split("/")[-1]
                     world.load_scene(cfg, delay_after_load_sec=1)
-                    collect_scene(Drone(client, world, "Drone1"), out, scene, targets, manifest)
+                    collect_scene(Drone(client, world, "Drone1"), out, scene, targets, manifest, selected_ids)
                 finally:
                     client.disconnect()
     finally:
-        manifest.sort(key=lambda row: row["scene"] != "harbor")
+        manifest.sort(
+            key=lambda row: (
+                row["scene"] != "harbor",
+                row["round"],
+                canonical_order[(row["scene"], row["target_id"])],
+            )
+        )
         manifest_path.write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(f"Captured {len(manifest)} RGB-D pairs in {out}", flush=True)
 

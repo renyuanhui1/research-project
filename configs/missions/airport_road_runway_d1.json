@@ -1,0 +1,103 @@
+{
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "Airport",
+  "mission_name": "airport_road_runway_d1",
+  "target_id": "RUNWAY-06-24",
+  "neutral_id": "RUNWAY-06-24",
+  "source_catalog": "data/metadata/scene_targets/airport_runways.json",
+  "source_revision": "six_road_inspection_segments_20261204",
+  "current_scene_compatible": true,
+  "current_evaluation_gt_available": true,
+  "line_spec": {
+    "building_origin_ue_m": [
+      -468.4021527905294,
+      -409.2122949917332,
+      0.0
+    ],
+    "axis_x_ue": [
+      0.9595592511260742,
+      0.28150673806921134,
+      0
+    ],
+    "axis_y_ue": [
+      -0.28150673806921134,
+      0.9595592511260742,
+      0
+    ],
+    "eave_y_offset_m": 0,
+    "eave_z_ue_m": 0,
+    "s_min_m": 0,
+    "s_max_m": 300,
+    "local_x_at_s0_m": 0,
+    "flight_standoff_y_m": 0.0,
+    "flight_z_ue_m": 20.0,
+    "camera_pitch_deg": -90.0,
+    "cruise_speed_mps": 2.5,
+    "sample_spacing_m": 2.5,
+    "coverage_bin_m": 0.5,
+    "surface_mode": "runway",
+    "description": "RUNWAY-06-24 300m (D1, 2 legacy craters)",
+    "max_gsd_cm_per_px": 3.0,
+    "residual_thresh_m": 0.1
+  },
+  "evaluation_gt": {
+    "segments": [
+      {
+        "state": "intact",
+        "s_start_m": 0.0,
+        "s_end_m": 82.01100517728769
+      },
+      {
+        "state": "damaged",
+        "severity": "D1",
+        "s_start_m": 82.01100517728769,
+        "s_end_m": 97.27782118770715,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_RUNWAY_06_24_D1",
+        "child_ids": [
+          "RUNWAY-06-24-DAMAGE-01"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 97.27782118770715,
+        "s_end_m": 200.7487695828176
+      },
+      {
+        "state": "damaged",
+        "severity": "D1",
+        "s_start_m": 200.7487695828176,
+        "s_end_m": 220.42625367565063,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_RUNWAY_06_24_D1",
+        "child_ids": [
+          "RUNWAY-06-24-DAMAGE-02"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 220.42625367565063,
+        "s_end_m": 300
+      }
+    ],
+    "damage_intervals_m": [
+      [
+        82.01100517728769,
+        97.27782118770715
+      ],
+      [
+        200.7487695828176,
+        220.42625367565063
+      ]
+    ]
+  }
+}

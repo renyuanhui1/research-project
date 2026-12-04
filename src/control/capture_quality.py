@@ -58,6 +58,9 @@ def evaluate_capture_quality(
     measured_min = min_depth_m
     if depth_arr is not None:
         depth = np.asarray(depth_arr)
+        if depth.dtype == np.float16:
+            # NumPy's percentile rank can overflow on a full float16 depth frame.
+            depth = depth.astype(np.float32)
         if depth.ndim == 3 and depth.shape[-1] == 1:
             depth = depth[..., 0]
         valid = np.isfinite(depth) & (depth > 0.0) & (depth < 500.0)

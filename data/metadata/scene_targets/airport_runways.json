@@ -1,8 +1,8 @@
 {
   "scene": "Airport",
   "map": "/Game/Airport/Maps/Airport",
-  "revision": "six_existing_roads_legacy_craters_20261203",
-  "status": "saved_and_cold_reopened",
+  "revision": "six_road_inspection_segments_20261204",
+  "status": "assets_reimported_game_preview_captured",
   "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
   "parent_target_count": 6,
   "targets": [
@@ -11,8 +11,8 @@
       "severity": "D2",
       "subtype": "existing_runway",
       "origin_ue_m": [
-        -616.2534317433841,
-        -2374.6419501205432,
+        -598.8012786343545,
+        -374.71809598212667,
         0.0
       ],
       "axis_ue_xy": [
@@ -23,47 +23,42 @@
         -0.9999619270692083,
         0.008726076554514798
       ],
-      "length_m": 3955.344312527815,
+      "length_m": 300,
       "width_m": 63.701488443186456,
       "polygon_ue_m": [
         [
-          -584.4039001729712,
-          -2374.919882152939,
+          -566.9517470639416,
+          -374.99602801452255,
           0.0
         ],
         [
-          -549.8892629023889,
-          1580.2738388246073,
+          -564.3339240975872,
+          -75.00744989376007,
           0.0
         ],
         [
-          -613.5883260432146,
-          1580.8297028893992,
+          -628.0329872384129,
+          -74.45158582896828,
           0.0
         ],
         [
-          -648.102963313797,
-          -2374.3640180881475,
+          -630.6508102047674,
+          -374.4401639497308,
           0.0
         ]
       ],
-      "protected_s_intervals_m": [
-        [
-          1883.3033644809996,
-          1970.818627637124
-        ]
-      ],
+      "protected_s_intervals_m": [],
       "asset_name": "RoadDamage_RUNWAY_14L_32R_D2",
       "seed": 8309,
       "craters": [
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-01",
           "center_ue_m": [
-            -606.2559026312576,
-            -1801.973529705767,
-            0
+            -603.5829363558377,
+            -349.6754174226239,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 0,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -71,11 +66,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-02",
           "center_ue_m": [
-            -608.7016291085807,
-            -1509.2455639706561,
-            0
+            -593.2779044057376,
+            -314.76401074074676,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 71,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -83,11 +78,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-03",
           "center_ue_m": [
-            -611.1473555859037,
-            -1216.5175982355452,
-            0
+            -597.9723013616756,
+            -279.7217129105519,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 142,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -95,11 +90,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-04",
           "center_ue_m": [
-            -598.5936531571884,
-            -923.9205236487517,
-            0
+            -603.6666602446828,
+            -244.6706890038025,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 213,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -107,11 +102,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-05",
           "center_ue_m": [
-            -601.0393796345114,
-            -631.1925579136407,
-            0
+            -591.3617044404443,
+            -209.7767344750344,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 284,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -119,11 +114,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-06",
           "center_ue_m": [
-            -603.4851061118344,
-            -338.46459217853,
-            0
+            -599.0559871775899,
+            -174.708258415176,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 355,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -131,11 +126,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-07",
           "center_ue_m": [
-            -590.9314036831191,
-            -45.867517591736274,
-            0
+            -592.7508029357666,
+            -139.7619474270808,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 66,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -143,52 +138,28 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-08",
           "center_ue_m": [
-            -593.3771301604421,
-            246.86044814337492,
-            0
+            -600.4450856729123,
+            -104.69347136722239,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 137,
-          "source_grade": "D2",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "RUNWAY-14L-32R-DAMAGE-09",
-          "center_ue_m": [
-            -595.8228566377651,
-            539.5884138784861,
-            0
-          ],
-          "scale": 1.0,
-          "heading_deg": 208,
-          "source_grade": "D2",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "RUNWAY-14L-32R-DAMAGE-10",
-          "center_ue_m": [
-            -583.2691542090498,
-            832.1854884652787,
-            0
-          ],
-          "scale": 1.0,
-          "heading_deg": 279,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
       ],
       "focus_ue_m": [
-        -603.4851061118344,
-        -338.46459217853,
-        0
+        -597.4923671511773,
+        -224.72380692174542,
+        0.0
       ],
       "category": "paved_road",
       "actor": "TargetPoint_0",
       "actor_label": "道路目标_RUNWAY-14L-32R_D2",
       "folder": "Airport/采集与抵近目标/道路巡检目标",
       "xyz_m": [
-        -603.4851061118344,
-        -338.46459217853,
+        -597.4923671511773,
+        -224.72380692174542,
         0.0
       ],
       "damage_actor": "StaticMeshActor_7960",
@@ -197,11 +168,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-01",
           "center_ue_m": [
-            -606.2559026312576,
-            -1801.973529705767,
-            0
+            -603.5829363558377,
+            -349.6754174226239,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 0,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -209,11 +180,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-02",
           "center_ue_m": [
-            -608.7016291085807,
-            -1509.2455639706561,
-            0
+            -593.2779044057376,
+            -314.76401074074676,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 71,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -221,11 +192,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-03",
           "center_ue_m": [
-            -611.1473555859037,
-            -1216.5175982355452,
-            0
+            -597.9723013616756,
+            -279.7217129105519,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 142,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -233,11 +204,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-04",
           "center_ue_m": [
-            -598.5936531571884,
-            -923.9205236487517,
-            0
+            -603.6666602446828,
+            -244.6706890038025,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 213,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -245,11 +216,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-05",
           "center_ue_m": [
-            -601.0393796345114,
-            -631.1925579136407,
-            0
+            -591.3617044404443,
+            -209.7767344750344,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 284,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -257,11 +228,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-06",
           "center_ue_m": [
-            -603.4851061118344,
-            -338.46459217853,
-            0
+            -599.0559871775899,
+            -174.708258415176,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 355,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -269,11 +240,11 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-07",
           "center_ue_m": [
-            -590.9314036831191,
-            -45.867517591736274,
-            0
+            -592.7508029357666,
+            -139.7619474270808,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 66,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
@@ -281,36 +252,12 @@
         {
           "child_id": "RUNWAY-14L-32R-DAMAGE-08",
           "center_ue_m": [
-            -593.3771301604421,
-            246.86044814337492,
-            0
+            -600.4450856729123,
+            -104.69347136722239,
+            0.0
           ],
-          "scale": 1.0,
+          "scale": 1.3,
           "heading_deg": 137,
-          "source_grade": "D2",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "RUNWAY-14L-32R-DAMAGE-09",
-          "center_ue_m": [
-            -595.8228566377651,
-            539.5884138784861,
-            0
-          ],
-          "scale": 1.0,
-          "heading_deg": 208,
-          "source_grade": "D2",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "RUNWAY-14L-32R-DAMAGE-10",
-          "center_ue_m": [
-            -583.2691542090498,
-            832.1854884652787,
-            0
-          ],
-          "scale": 1.0,
-          "heading_deg": 279,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
@@ -323,15 +270,13 @@
         "RUNWAY-14L-32R-DAMAGE-05",
         "RUNWAY-14L-32R-DAMAGE-06",
         "RUNWAY-14L-32R-DAMAGE-07",
-        "RUNWAY-14L-32R-DAMAGE-08",
-        "RUNWAY-14L-32R-DAMAGE-09",
-        "RUNWAY-14L-32R-DAMAGE-10"
+        "RUNWAY-14L-32R-DAMAGE-08"
       ],
-      "damage_union_area_m2": 1489.8213850201419,
-      "parent_area_m2": 251961.32001331425,
-      "damage_area_fraction": 0.0059128972055766974,
+      "damage_union_area_m2": 2026.3291144188386,
+      "parent_area_m2": 19110.446532955935,
+      "damage_area_fraction": 0.1060325362321826,
       "area_measurement": "Projected triangle union of opaque legacy crater + radiating crack surfaces, clipped to parent polygon; translucent feather and scattered rubble excluded.",
-      "grading": "Whole selected road target: spatial extent, crater/crack coverage and distribution; synthetic visual class, not engineering standard. Runway and taxiway dimensions differ; compare within road subtype.",
+      "grading": "Selected road inspection segment: crater/crack coverage and distribution; synthetic visual class, not engineering standard. Compare within road subtype.",
       "geometry_mode": "surface_upheaval_legacy_relative_bowl_not_subsurface_excavation",
       "finite_collision_samples_verified": false,
       "ue_collision_validated": false,
@@ -341,6 +286,10 @@
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-14L-32R_near.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-14L-32R_collect30.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-14L-32R_collect45.png"
+      ],
+      "source_s_range_m": [
+        2000,
+        2300
       ]
     },
     {
@@ -348,8 +297,8 @@
       "severity": "D0",
       "subtype": "existing_runway",
       "origin_ue_m": [
-        549.5396994637821,
-        -817.6296974968656,
+        556.5208809518625,
+        182.3459337587318,
         0.0
       ],
       "axis_ue_xy": [
@@ -360,42 +309,37 @@
         -0.9999756312555974,
         0.006981181488080384
       ],
-      "length_m": 1925.0267654010559,
+      "length_m": 300,
       "width_m": 47.20282357781262,
       "polygon_ue_m": [
         [
-          573.140536115917,
-          -817.7944632359388,
+          580.1217176039975,
+          182.18116801965851,
           0.0
         ],
         [
-          586.5794973345942,
-          1107.1853916799025,
+          582.2160720504214,
+          482.1738573963377,
           0.0
         ],
         [
-          539.3778240303243,
-          1107.5149231580492,
+          535.0143987461518,
+          482.5033888744843,
           0.0
         ],
         [
-          525.9388628116471,
-          -817.4649317577923,
+          532.9200442997276,
+          182.5106994978051,
           0.0
         ]
       ],
-      "protected_s_intervals_m": [
-        [
-          667.3177128506763,
-          749.7228152130075
-        ]
-      ],
+      "protected_s_intervals_m": [],
       "asset_name": "RoadDamage_RUNWAY_14R_32L_D0",
       "seed": 9260,
       "craters": [],
       "focus_ue_m": [
-        556.2591800731207,
-        144.8602299610552,
+        557.5680581750746,
+        332.3422784470714,
         0.0
       ],
       "category": "paved_road",
@@ -403,8 +347,8 @@
       "actor_label": "道路目标_RUNWAY-14R-32L_D0",
       "folder": "Airport/采集与抵近目标/道路巡检目标",
       "xyz_m": [
-        556.2591800731207,
-        144.8602299610552,
+        557.5680581750746,
+        332.3422784470714,
         0.0
       ],
       "damage_actor": null,
@@ -412,10 +356,10 @@
       "children": [],
       "child_ids": [],
       "damage_union_area_m2": 0.0,
-      "parent_area_m2": 90866.69878979353,
+      "parent_area_m2": 14160.847073343786,
       "damage_area_fraction": 0.0,
       "area_measurement": "Projected triangle union of opaque legacy crater + radiating crack surfaces, clipped to parent polygon; translucent feather and scattered rubble excluded.",
-      "grading": "Whole selected road target: spatial extent, crater/crack coverage and distribution; synthetic visual class, not engineering standard. Runway and taxiway dimensions differ; compare within road subtype.",
+      "grading": "Selected road inspection segment: crater/crack coverage and distribution; synthetic visual class, not engineering standard. Compare within road subtype.",
       "geometry_mode": "surface_upheaval_legacy_relative_bowl_not_subsurface_excavation",
       "finite_collision_samples_verified": false,
       "ue_collision_validated": false,
@@ -425,6 +369,10 @@
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-14R-32L_near.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-14R-32L_collect30.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-14R-32L_collect45.png"
+      ],
+      "source_s_range_m": [
+        1000,
+        1300
       ]
     },
     {
@@ -432,8 +380,8 @@
       "severity": "D1",
       "subtype": "existing_runway",
       "origin_ue_m": [
-        -1161.203932103555,
-        -612.4601598777037,
+        -468.4021527905294,
+        -409.2122949917332,
         0.0
       ],
       "axis_ue_xy": [
@@ -444,84 +392,71 @@
         -0.28150673806921134,
         0.9595592511260742
       ],
-      "length_m": 2477.078104147634,
+      "length_m": 300,
       "width_m": 42.32321591597822,
       "polygon_ue_m": [
         [
-          -1155.246796875002,
-          -632.7659765624953,
+          -462.4450175619764,
+          -429.51811167652477,
           0.0
         ],
         [
-          1221.6564137216974,
-          64.54820047877124,
+          -174.57724222415416,
+          -345.06609025576137,
           0.0
         ],
         [
-          1209.7421432645915,
-          105.15983384835445,
+          -186.4915126812601,
+          -304.4544568861782,
           0.0
         ],
         [
-          -1167.161067332108,
-          -592.1543431929122,
+          -474.3592880190824,
+          -388.9064783069416,
           0.0
         ]
       ],
-      "protected_s_intervals_m": [
-        [
-          533.7530581870137,
-          637.1307230443186
-        ],
-        [
-          1744.9817579786086,
-          1831.0140715756527
-        ],
-        [
-          1295.0,
-          1375.0
-        ]
-      ],
+      "protected_s_intervals_m": [],
       "asset_name": "RoadDamage_RUNWAY_06_24_D1",
       "seed": 10211,
       "craters": [
         {
           "child_id": "RUNWAY-06-24-DAMAGE-01",
           "center_ue_m": [
-            -762.8535622435601,
-            -500.8064885674426,
-            0
+            -382.0418201891827,
+            -383.8766885655042,
+            0.0
           ],
-          "scale": 0.85,
-          "heading_deg": 46,
-          "source_grade": "D1",
+          "scale": 0.55,
+          "heading_deg": 0,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "RUNWAY-06-24-DAMAGE-02",
           "center_ue_m": [
-            -324.534001973517,
-            -367.00556955917796,
-            0
+            -266.8947100540538,
+            -350.09587999719884,
+            0.0
           ],
-          "scale": 0.85,
-          "heading_deg": 117,
-          "source_grade": "D1",
+          "scale": 0.55,
+          "heading_deg": 71,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
       ],
       "focus_ue_m": [
-        -324.534001973517,
-        -367.00556955917796,
-        0
+        -324.4682651216183,
+        -366.98628428135146,
+        0.0
       ],
       "category": "paved_road",
       "actor": "TargetPoint_2",
       "actor_label": "道路目标_RUNWAY-06-24_D1",
       "folder": "Airport/采集与抵近目标/道路巡检目标",
       "xyz_m": [
-        -324.534001973517,
-        -367.00556955917796,
+        -324.4682651216183,
+        -366.98628428135146,
         0.0
       ],
       "damage_actor": "StaticMeshActor_7961",
@@ -530,25 +465,25 @@
         {
           "child_id": "RUNWAY-06-24-DAMAGE-01",
           "center_ue_m": [
-            -762.8535622435601,
-            -500.8064885674426,
-            0
+            -382.0418201891827,
+            -383.8766885655042,
+            0.0
           ],
-          "scale": 0.85,
-          "heading_deg": 46,
-          "source_grade": "D1",
+          "scale": 0.55,
+          "heading_deg": 0,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "RUNWAY-06-24-DAMAGE-02",
           "center_ue_m": [
-            -324.534001973517,
-            -367.00556955917796,
-            0
+            -266.8947100540538,
+            -350.09587999719884,
+            0.0
           ],
-          "scale": 0.85,
-          "heading_deg": 117,
-          "source_grade": "D1",
+          "scale": 0.55,
+          "heading_deg": 71,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
       ],
@@ -556,11 +491,11 @@
         "RUNWAY-06-24-DAMAGE-01",
         "RUNWAY-06-24-DAMAGE-02"
       ],
-      "damage_union_area_m2": 100.7575954938532,
-      "parent_area_m2": 104837.9114425821,
-      "damage_area_fraction": 0.0009610797669222587,
+      "damage_union_area_m2": 90.67722784982453,
+      "parent_area_m2": 12696.964774793465,
+      "damage_area_fraction": 0.007141646012111547,
       "area_measurement": "Projected triangle union of opaque legacy crater + radiating crack surfaces, clipped to parent polygon; translucent feather and scattered rubble excluded.",
-      "grading": "Whole selected road target: spatial extent, crater/crack coverage and distribution; synthetic visual class, not engineering standard. Runway and taxiway dimensions differ; compare within road subtype.",
+      "grading": "Selected road inspection segment: crater/crack coverage and distribution; synthetic visual class, not engineering standard. Compare within road subtype.",
       "geometry_mode": "surface_upheaval_legacy_relative_bowl_not_subsurface_excavation",
       "finite_collision_samples_verified": false,
       "ue_collision_validated": false,
@@ -570,6 +505,10 @@
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-06-24_near.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-06-24_collect30.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/RUNWAY-06-24_collect45.png"
+      ],
+      "source_s_range_m": [
+        722,
+        1022
       ]
     },
     {
@@ -577,8 +516,8 @@
       "severity": "D2",
       "subtype": "existing_taxiway_segment",
       "origin_ue_m": [
-        28.3,
-        470,
+        29.19214347275054,
+        577.9963151224338,
         0
       ],
       "axis_ue_xy": [
@@ -589,27 +528,27 @@
         -0.9999658807632761,
         0.008260587710653152
       ],
-      "length_m": 460.01569538440754,
+      "length_m": 260,
       "width_m": 8.0,
       "polygon_ue_m": [
         [
-          32.299863523053105,
-          469.9669576491574,
+          33.192006995803645,
+          577.9632727715912,
           0
         ],
         [
-          36.0998635230531,
-          929.9669576491574,
+          35.33975980057346,
+          837.954401770043,
           0
         ],
         [
-          28.100136476946897,
-          930.0330423508426,
+          27.340032754467256,
+          838.0204864717282,
           0
         ],
         [
-          24.300136476946896,
-          470.0330423508426,
+          25.192279949697436,
+          578.0293574732764,
           0
         ]
       ],
@@ -620,103 +559,91 @@
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-01",
           "center_ue_m": [
-            28.564310235771018,
-            538.3124781763131,
+            29.206925577074866,
+            603.997080139821,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 69,
+          "scale": 0.44,
+          "heading_deg": 0,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-02",
           "center_ue_m": [
-            29.56578805826715,
-            580.8571087943013,
+            29.887771911542387,
+            637.9926158506883,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 140,
+          "scale": 0.44,
+          "heading_deg": 71,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-03",
           "center_ue_m": [
-            29.267310235771017,
-            623.4124781763131,
+            29.968638717551936,
+            671.9931079141817,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 211,
+          "scale": 0.44,
+          "heading_deg": 142,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-04",
           "center_ue_m": [
-            30.26878805826715,
-            665.9571087943013,
+            30.04950552356149,
+            705.9935999776752,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 282,
+          "scale": 0.44,
+          "heading_deg": 213,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-05",
           "center_ue_m": [
-            29.97031023577102,
-            708.5124781763132,
+            30.730351858029007,
+            739.9891356885423,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 353,
+          "scale": 0.44,
+          "heading_deg": 284,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-06",
           "center_ue_m": [
-            30.971788058267148,
-            751.0571087943013,
+            30.81121866403856,
+            773.9896277520359,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 64,
+          "scale": 0.44,
+          "heading_deg": 355,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-07",
           "center_ue_m": [
-            30.67331023577102,
-            793.6124781763132,
+            30.89208547004811,
+            807.9901198155294,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 135,
-          "source_grade": "D2",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "ROAD-TAXI-01-DAMAGE-08",
-          "center_ue_m": [
-            31.67478805826715,
-            836.1571087943014,
-            0
-          ],
-          "scale": 0.36,
-          "heading_deg": 206,
+          "scale": 0.44,
+          "heading_deg": 66,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
       ],
       "focus_ue_m": [
-        29.97031023577102,
-        708.5124781763132,
+        30.266019875135452,
+        707.9918796216597,
         0
       ],
       "category": "paved_road",
@@ -724,9 +651,9 @@
       "actor_label": "道路目标_ROAD-TAXI-01_D2",
       "folder": "Airport/采集与抵近目标/道路巡检目标",
       "xyz_m": [
-        29.97031023577102,
-        708.5124781763132,
-        0.0
+        30.266019875135452,
+        707.9918796216597,
+        0
       ],
       "damage_actor": "StaticMeshActor_7962",
       "mesh_asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
@@ -734,96 +661,84 @@
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-01",
           "center_ue_m": [
-            28.564310235771018,
-            538.3124781763131,
+            29.206925577074866,
+            603.997080139821,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 69,
+          "scale": 0.44,
+          "heading_deg": 0,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-02",
           "center_ue_m": [
-            29.56578805826715,
-            580.8571087943013,
+            29.887771911542387,
+            637.9926158506883,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 140,
+          "scale": 0.44,
+          "heading_deg": 71,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-03",
           "center_ue_m": [
-            29.267310235771017,
-            623.4124781763131,
+            29.968638717551936,
+            671.9931079141817,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 211,
+          "scale": 0.44,
+          "heading_deg": 142,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-04",
           "center_ue_m": [
-            30.26878805826715,
-            665.9571087943013,
+            30.04950552356149,
+            705.9935999776752,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 282,
+          "scale": 0.44,
+          "heading_deg": 213,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-05",
           "center_ue_m": [
-            29.97031023577102,
-            708.5124781763132,
+            30.730351858029007,
+            739.9891356885423,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 353,
+          "scale": 0.44,
+          "heading_deg": 284,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-06",
           "center_ue_m": [
-            30.971788058267148,
-            751.0571087943013,
+            30.81121866403856,
+            773.9896277520359,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 64,
+          "scale": 0.44,
+          "heading_deg": 355,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-01-DAMAGE-07",
           "center_ue_m": [
-            30.67331023577102,
-            793.6124781763132,
+            30.89208547004811,
+            807.9901198155294,
             0
           ],
-          "scale": 0.36,
-          "heading_deg": 135,
-          "source_grade": "D2",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "ROAD-TAXI-01-DAMAGE-08",
-          "center_ue_m": [
-            31.67478805826715,
-            836.1571087943014,
-            0
-          ],
-          "scale": 0.36,
-          "heading_deg": 206,
+          "scale": 0.44,
+          "heading_deg": 66,
           "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
@@ -835,14 +750,13 @@
         "ROAD-TAXI-01-DAMAGE-04",
         "ROAD-TAXI-01-DAMAGE-05",
         "ROAD-TAXI-01-DAMAGE-06",
-        "ROAD-TAXI-01-DAMAGE-07",
-        "ROAD-TAXI-01-DAMAGE-08"
+        "ROAD-TAXI-01-DAMAGE-07"
       ],
-      "damage_union_area_m2": 156.18530678139828,
-      "parent_area_m2": 3680.1255630752585,
-      "damage_area_fraction": 0.042440211374441164,
+      "damage_union_area_m2": 198.90541537612432,
+      "parent_area_m2": 2080.0,
+      "damage_area_fraction": 0.09562760354621362,
       "area_measurement": "Projected triangle union of opaque legacy crater + radiating crack surfaces, clipped to parent polygon; translucent feather and scattered rubble excluded.",
-      "grading": "Whole selected road target: spatial extent, crater/crack coverage and distribution; synthetic visual class, not engineering standard. Runway and taxiway dimensions differ; compare within road subtype.",
+      "grading": "Selected road inspection segment: crater/crack coverage and distribution; synthetic visual class, not engineering standard. Compare within road subtype.",
       "geometry_mode": "surface_upheaval_legacy_relative_bowl_not_subsurface_excavation",
       "finite_collision_samples_verified": false,
       "ue_collision_validated": false,
@@ -852,6 +766,10 @@
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/ROAD-TAXI-01_near.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/ROAD-TAXI-01_collect30.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/ROAD-TAXI-01_collect45.png"
+      ],
+      "source_s_range_m": [
+        108,
+        368
       ]
     },
     {
@@ -860,7 +778,7 @@
       "subtype": "existing_taxiway_segment",
       "origin_ue_m": [
         199.1,
-        270,
+        270.0,
         0
       ],
       "axis_ue_xy": [
@@ -871,7 +789,7 @@
         -0.9999815693870948,
         0.00607131667127885
       ],
-      "length_m": 280.0051606667277,
+      "length_m": 280,
       "width_m": 8.0,
       "polygon_ue_m": [
         [
@@ -880,13 +798,13 @@
           0
         ],
         [
-          204.7999262775484,
-          549.9757147333149,
+          204.79989494550645,
+          549.9705541617014,
           0
         ],
         [
-          196.80007372245163,
-          550.0242852666851,
+          196.8000423904097,
+          550.0191246950716,
           0
         ],
         [
@@ -902,43 +820,31 @@
         {
           "child_id": "ROAD-TAXI-02-DAMAGE-01",
           "center_ue_m": [
-            199.10487219585053,
-            320.2151547283347,
+            199.6160619170587,
+            354.99843339790306,
             0
           ],
-          "scale": 0.28,
-          "heading_deg": 92,
-          "source_grade": "D1",
+          "scale": 0.2,
+          "heading_deg": 0,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-02-DAMAGE-02",
           "center_ue_m": [
-            200.17419354928546,
-            389.27787503916505,
+            200.28390675089938,
+            464.9964060304835,
             0
           ],
-          "scale": 0.28,
-          "heading_deg": 163,
-          "source_grade": "D1",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "ROAD-TAXI-02-DAMAGE-03",
-          "center_ue_m": [
-            199.94353886251722,
-            458.3484880616681,
-            0
-          ],
-          "scale": 0.28,
-          "heading_deg": 234,
-          "source_grade": "D1",
+          "scale": 0.2,
+          "heading_deg": 71,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
       ],
       "focus_ue_m": [
-        200.17419354928546,
-        389.27787503916505,
+        199.94998433397905,
+        409.99741971419326,
         0
       ],
       "category": "paved_road",
@@ -946,9 +852,9 @@
       "actor_label": "道路目标_ROAD-TAXI-02_D1",
       "folder": "Airport/采集与抵近目标/道路巡检目标",
       "xyz_m": [
-        200.17419354928543,
-        389.2778750391651,
-        0.0
+        199.94998433397905,
+        409.99741971419326,
+        0
       ],
       "damage_actor": "StaticMeshActor_7963",
       "mesh_asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_02_D1",
@@ -956,50 +862,37 @@
         {
           "child_id": "ROAD-TAXI-02-DAMAGE-01",
           "center_ue_m": [
-            199.10487219585053,
-            320.2151547283347,
+            199.6160619170587,
+            354.99843339790306,
             0
           ],
-          "scale": 0.28,
-          "heading_deg": 92,
-          "source_grade": "D1",
+          "scale": 0.2,
+          "heading_deg": 0,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         },
         {
           "child_id": "ROAD-TAXI-02-DAMAGE-02",
           "center_ue_m": [
-            200.17419354928546,
-            389.27787503916505,
+            200.28390675089938,
+            464.9964060304835,
             0
           ],
-          "scale": 0.28,
-          "heading_deg": 163,
-          "source_grade": "D1",
-          "kind": "legacy_crater_with_radiating_branch_cracks"
-        },
-        {
-          "child_id": "ROAD-TAXI-02-DAMAGE-03",
-          "center_ue_m": [
-            199.94353886251722,
-            458.3484880616681,
-            0
-          ],
-          "scale": 0.28,
-          "heading_deg": 234,
-          "source_grade": "D1",
+          "scale": 0.2,
+          "heading_deg": 71,
+          "source_grade": "D2",
           "kind": "legacy_crater_with_radiating_branch_cracks"
         }
       ],
       "child_ids": [
         "ROAD-TAXI-02-DAMAGE-01",
-        "ROAD-TAXI-02-DAMAGE-02",
-        "ROAD-TAXI-02-DAMAGE-03"
+        "ROAD-TAXI-02-DAMAGE-02"
       ],
-      "damage_union_area_m2": 17.363751347341882,
-      "parent_area_m2": 2240.041285333824,
-      "damage_area_fraction": 0.007751531840518839,
+      "damage_union_area_m2": 11.990377236340489,
+      "parent_area_m2": 2240.0,
+      "damage_area_fraction": 0.005352846980509147,
       "area_measurement": "Projected triangle union of opaque legacy crater + radiating crack surfaces, clipped to parent polygon; translucent feather and scattered rubble excluded.",
-      "grading": "Whole selected road target: spatial extent, crater/crack coverage and distribution; synthetic visual class, not engineering standard. Runway and taxiway dimensions differ; compare within road subtype.",
+      "grading": "Selected road inspection segment: crater/crack coverage and distribution; synthetic visual class, not engineering standard. Compare within road subtype.",
       "geometry_mode": "surface_upheaval_legacy_relative_bowl_not_subsurface_excavation",
       "finite_collision_samples_verified": false,
       "ue_collision_validated": false,
@@ -1009,6 +902,10 @@
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/ROAD-TAXI-02_near.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/ROAD-TAXI-02_collect30.png",
         "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/captures/ROAD-TAXI-02_collect45.png"
+      ],
+      "source_s_range_m": [
+        0,
+        280
       ]
     },
     {
@@ -1078,7 +975,7 @@
       "parent_area_m2": 2240.0091428384685,
       "damage_area_fraction": 0.0,
       "area_measurement": "Projected triangle union of opaque legacy crater + radiating crack surfaces, clipped to parent polygon; translucent feather and scattered rubble excluded.",
-      "grading": "Whole selected road target: spatial extent, crater/crack coverage and distribution; synthetic visual class, not engineering standard. Runway and taxiway dimensions differ; compare within road subtype.",
+      "grading": "Selected road inspection segment: crater/crack coverage and distribution; synthetic visual class, not engineering standard. Compare within road subtype.",
       "geometry_mode": "surface_upheaval_legacy_relative_bowl_not_subsurface_excavation",
       "finite_collision_samples_verified": false,
       "ue_collision_validated": false,
@@ -1091,7 +988,7 @@
       ]
     }
   ],
-  "category_scope": "3 existing full runways + 3 selected continuous taxiway road sections; not six aviation takeoff runways",
+  "category_scope": "3 existing runway inspection segments + 3 existing taxiway inspection segments",
   "no_airport_expansion": true,
   "existing_objects_moved": false,
   "original_ground_restored": true,
@@ -1101,8 +998,7 @@
   "total_scene_actor_count": 7981,
   "restored_source_ground_actor_count": 14,
   "hidden_superseded_whole_runway_actor_count": 17,
-  "capture": "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/capture.json",
-  "cold_verification": "/mnt/d/research-staging/harbor-repair-20261203/road-delivery02/results/verify.json",
+  "capture": "runs/captures/20261204-frozen104-airsim/contact_sheet_airport_r1.jpg",
   "assistant_visual_acceptance": true,
   "user_appearance_approval": false,
   "physical_validation": false,

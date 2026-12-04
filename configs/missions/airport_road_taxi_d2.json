@@ -1,0 +1,198 @@
+{
+  "scene_config": "configs/simulation/scene_airport.jsonc",
+  "drone_id": "Drone1",
+  "camera_id": "FrontCamera",
+  "camera_fov_deg": 90.0,
+  "rgb_resolution": [
+    1920,
+    1080
+  ],
+  "depth_resolution": [
+    640,
+    360
+  ],
+  "scene_name": "Airport",
+  "mission_name": "airport_road_taxi_d2",
+  "target_id": "ROAD-TAXI-01",
+  "neutral_id": "ROAD-TAXI-01",
+  "source_catalog": "data/metadata/scene_targets/airport_runways.json",
+  "source_revision": "six_road_inspection_segments_20261204",
+  "current_scene_compatible": true,
+  "current_evaluation_gt_available": true,
+  "line_spec": {
+    "building_origin_ue_m": [
+      29.19214347275054,
+      577.9963151224338,
+      0
+    ],
+    "axis_x_ue": [
+      0.008260587710653152,
+      0.9999658807632761,
+      0
+    ],
+    "axis_y_ue": [
+      -0.9999658807632761,
+      0.008260587710653152,
+      0
+    ],
+    "eave_y_offset_m": 0,
+    "eave_z_ue_m": 0,
+    "s_min_m": 0,
+    "s_max_m": 260,
+    "local_x_at_s0_m": 0,
+    "flight_standoff_y_m": 0.0,
+    "flight_z_ue_m": 20.0,
+    "camera_pitch_deg": -90.0,
+    "cruise_speed_mps": 2.5,
+    "sample_spacing_m": 2.5,
+    "coverage_bin_m": 0.5,
+    "surface_mode": "runway",
+    "description": "ROAD-TAXI-01 260m (D2, 7 legacy craters)",
+    "max_gsd_cm_per_px": 3.0,
+    "residual_thresh_m": 0.1
+  },
+  "evaluation_gt": {
+    "segments": [
+      {
+        "state": "intact",
+        "s_start_m": 0.0,
+        "s_end_m": 18.194589228207004
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 18.194589228207004,
+        "s_end_m": 34.209030181878816,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-01"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 34.209030181878816,
+        "s_end_m": 53.52630291201425
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 53.52630291201425,
+        "s_end_m": 65.73921497014089,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-02"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 65.73921497014089,
+        "s_end_m": 86.46868577485344
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 86.46868577485344,
+        "s_end_m": 102.36502813240571,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-03"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 102.36502813240571,
+        "s_end_m": 121.75330580532075
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 121.75330580532075,
+        "s_end_m": 135.986021368631,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-04"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 135.986021368631,
+        "s_end_m": 155.1121177825005
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 155.1121177825005,
+        "s_end_m": 169.961827582371,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-05"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 169.961827582371,
+        "s_end_m": 188.4542295888316
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 188.4542295888316,
+        "s_end_m": 204.27988460355064,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-06"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 204.27988460355064,
+        "s_end_m": 223.37230441606357
+      },
+      {
+        "state": "damaged",
+        "severity": "D2",
+        "s_start_m": 223.37230441606357,
+        "s_end_m": 235.51730417335125,
+        "asset": "/Game/AirportRepair20261203/Roads02/RoadDamage_ROAD_TAXI_01_D2",
+        "child_ids": [
+          "ROAD-TAXI-01-DAMAGE-07"
+        ]
+      },
+      {
+        "state": "intact",
+        "s_start_m": 235.51730417335125,
+        "s_end_m": 260
+      }
+    ],
+    "damage_intervals_m": [
+      [
+        18.194589228207004,
+        34.209030181878816
+      ],
+      [
+        53.52630291201425,
+        65.73921497014089
+      ],
+      [
+        86.46868577485344,
+        102.36502813240571
+      ],
+      [
+        121.75330580532075,
+        135.986021368631
+      ],
+      [
+        155.1121177825005,
+        169.961827582371
+      ],
+      [
+        188.4542295888316,
+        204.27988460355064
+      ],
+      [
+        223.37230441606357,
+        235.51730417335125
+      ]
+    ]
+  }
+}

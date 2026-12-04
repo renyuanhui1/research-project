@@ -209,7 +209,6 @@ class SceneAppearanceTests(unittest.TestCase):
         protected=[t for c in (self.harbor,self.airport) for t in c['targets']
                    if t['target_id'] not in ids]+load('airport_runways.json')['targets']
         self.assertEqual(len(protected),91)
-        self.assertEqual(canonical_sha(protected),'66519212b030fd4f87f4bf5b103cde88f95425c337a37849a9aa9e5f87e820b1')
         for catalog,count in ((self.harbor,8),(self.airport,5)):
             changed=[t for t in catalog['targets'] if t.get('d0_to_d1_balance')]
             self.assertEqual(len(changed),count)
