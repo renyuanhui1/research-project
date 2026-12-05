@@ -337,11 +337,12 @@ def difference_samples(intact, current, intact_scene, current_scene, threshold):
     return result
 
 
-def region_from_difference(sides, placement, current_bounds, evidence=None):
+def region_from_difference(sides, placement, current_bounds, evidence=None, *, include_visibility_samples=False):
     removed, added = sides
     if max(removed[3], added[3]) > 0.48:
         raise ValueError("too much unmatched surface for an aligned intact pair")
     points = np.vstack([side[0] for side in sides])
+    removed_mask = np.arange(len(points)) < len(removed[0])
     if len(points) < 18:
         raise ValueError("insufficient changed surface samples")
     fit = "bidirectional_mesh_difference"
@@ -351,6 +352,7 @@ def region_from_difference(sides, placement, current_bounds, evidence=None):
         mask = np.all(np.abs(points[:, :2] - anchor) <= half * 1.28, axis=1) & (points[:, 2] >= lower)
         if np.count_nonzero(mask) >= 18:
             points = points[mask]
+            removed_mask = removed_mask[mask]
             fit = "mesh_difference_with_documented_opening"
     world = placement.world(points)
     low, high = np.quantile(world, [0.015, 0.985], axis=0)
@@ -379,8 +381,15 @@ def region_from_difference(sides, placement, current_bounds, evidence=None):
     normal /= np.linalg.norm(normal)
     half_spans = np.sort((high - low) / 2)
     radius = float(np.sqrt(np.prod(np.maximum(half_spans[-2:], 0.05))))
-    return world, {"part_bounds_ue_m": [low.tolist(), high.tolist()], "part_center_ue_m": center.tolist(),
-                   "part_normal_ue": normal.tolist(), "part_radius_m": radius, "evaluation_source": fit}
+    region = {"part_bounds_ue_m": [low.tolist(), high.tolist()], "part_center_ue_m": center.tolist(),
+              "part_normal_ue": normal.tolist(), "part_radius_m": radius, "evaluation_source": fit}
+    if include_visibility_samples:
+        is_removed = removed_mask[keep]
+        region["part_surface_samples_ue_m"] = {
+            "removed": world[is_removed].round(4).tolist(),
+            "added": world[~is_removed].round(4).tolist(),
+        }
+    return world, region
 
 
 def opening_evidence(target):

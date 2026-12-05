@@ -213,6 +213,57 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.assertTrue(res["part_visible"])
         self.assertFalse(res["part_clear"])
 
+    def _high_oblique_surface(self, *, wing=False, occlusion_m=0.0, depth_available=True):
+        pitch = math.radians(35)
+        eye = np.array([-8 * math.cos(pitch), 0.0, -8 * math.sin(pitch)])
+        rotation = camera_rot_from_yaw_pitch(0.0, -35.0)
+        x, y = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(-1.1, 1.1, 23))
+        slope = 0.5 if wing else 0.0
+        samples = np.c_[x.ravel(), y.ravel(), slope * np.abs(y.ravel())]
+        gt = {
+            "part_center_ue_m": [0, 0, 0],
+            "part_normal_ue": [1, 0, .55] if wing else [0, 1, .25],
+            "part_radius_m": 1.0,
+            "part_surface_samples_ue_m": {"added" if wing else "removed": samples.tolist()},
+        }
+        v, u = np.mgrid[:360, :640]
+        rays = np.stack([np.ones_like(u), (u + .5 - 320) / 320, (v + .5 - 180) / 320], axis=-1)
+        rays = (rays / np.linalg.norm(rays, axis=-1, keepdims=True)) @ rotation.T
+        # Intersect the folded present skin, or a horizontal floor below the removed roof.
+        floor_z = 0.0 if wing else 0.7
+        depth = np.full(u.shape, np.inf)
+        divisor = rays[..., 2] + slope * np.abs(rays[..., 1])
+        np.divide(floor_z - eye[2], divisor, out=depth, where=divisor > 0)
+        return evaluate_capture_geometry(
+            cam_pos_ned=eye, cam_rot=rotation,
+            depth_arr=depth - occlusion_m if depth_available else None,
+            evaluation_gt=gt, scoring_cfg=self.scoring,
+        )
+
+    def test_high_oblique_roof_opening_has_depth_support(self):
+        result = self._high_oblique_surface()
+        self.assertGreater(result["view_angle_deg"], 75)
+        self.assertFalse(result["legacy_part_visible"])
+        self.assertFalse(result["legacy_part_clear"])
+        self.assertTrue(result["part_visible"])
+        self.assertTrue(result["part_clear"])
+
+    def test_high_oblique_folded_wing_has_depth_support(self):
+        result = self._high_oblique_surface(wing=True)
+        self.assertGreater(result["view_angle_deg"], 110)
+        self.assertFalse(result["legacy_part_clear"])
+        self.assertTrue(result["part_clear"])
+        self.assertGreater(result["damage_surface_support"]["supported_depth_pixels"], 12)
+
+    def test_surface_support_rejects_backside_foreground_and_missing_depth(self):
+        blocked = self._high_oblique_surface(wing=True, occlusion_m=1.8)
+        self.assertFalse(blocked["depth_occluded"])  # The old center tolerance misses the blocker.
+        self.assertFalse(blocked["legacy_part_clear"])
+        self.assertFalse(blocked["part_visible"])
+        self.assertEqual(blocked["damage_surface_support"]["supported_depth_pixels"], 0)
+        missing = self._high_oblique_surface(wing=True, depth_available=False)
+        self.assertFalse(missing["part_clear"])
+
     def test_depth_only_orbit_planner_reaches_opposite_side(self) -> None:
         drone_pos = np.array([0.0, 0.0, -14.0])
         yaw = 0.0  # Facing +N

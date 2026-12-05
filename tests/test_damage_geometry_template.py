@@ -29,10 +29,14 @@ class DamageGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(sides[1][3], 4 / 68, places=3)
 
         placement = Placement(np.array([50, 60, 5]), actor_rotation([0, 0, 90]), np.array([2, 2, 2]), "test")
-        _, gt = region_from_difference(sides, placement, bbox(current))
+        points, gt = region_from_difference(sides, placement, bbox(current), include_visibility_samples=True)
         np.testing.assert_allclose(gt["part_center_ue_m"], [46, 64, 10], atol=0.08)
         np.testing.assert_allclose(gt["part_normal_ue"], [0, 0, 1], atol=0.05)
         self.assertAlmostEqual(gt["part_radius_m"], 2.0, delta=0.12)
+        samples = gt["part_surface_samples_ue_m"]
+        self.assertEqual(sum(map(len, samples.values())), len(points))
+        np.testing.assert_allclose(np.asarray(samples["removed"])[:, 2], 11.0)
+        np.testing.assert_allclose(np.asarray(samples["added"])[:, 2], 9.0)
 
     def test_unchanged_mesh_has_no_damage_region(self):
         mesh = np.array(plane(-2, -3, 4, 5, 1), dtype=np.float32)

@@ -527,6 +527,37 @@ def ue_to_ned(pt_ue: list[float] | np.ndarray) -> np.ndarray:
     return np.array([float(pt_ue[0]), float(pt_ue[1]), -float(pt_ue[2])], dtype=float)
 
 
+def _damage_surface_support(samples, cam_pos, cam_rot, depth, rgb_wh, focal):
+    removed = np.asarray(samples.get("removed", []), dtype=float).reshape(-1, 3)
+    added = np.asarray(samples.get("added", []), dtype=float).reshape(-1, 3)
+    points = np.concatenate((removed, added))
+    if len(points) < 12 or not np.isfinite(points).all():
+        return None
+
+    camera = (points * [1, 1, -1] - cam_pos) @ cam_rot
+    forward = camera[:, 0] > 0.25
+    size = np.asarray(rgb_wh)
+    uv = camera[forward, 1:] / camera[forward, :1] * focal / size + 0.5
+    in_frame = np.all((uv >= 0.0) & (uv < 1.0), axis=1)
+    projected = np.flatnonzero(forward)[in_frame]
+    support = {"in_frame_fraction": len(projected) / len(points), "supported_fraction": 0.0,
+               "supported_depth_pixels": 0}
+    if depth is None:
+        return support
+
+    x, y = (uv[in_frame] * depth.shape[::-1]).astype(int).T
+    measured = depth[y, x]
+    gap = measured - np.linalg.norm(camera[projected], axis=1)
+    # Added skin must match the measured surface. Removed skin can open onto a
+    # local recess, but a foreground return still occludes either kind of sample.
+    recess_m = float(np.clip(0.45 * np.linalg.norm(np.ptp(points, axis=0)), 1.2, 6.0))
+    max_gap = np.where(projected < len(removed), recess_m, 0.8)
+    matched = np.isfinite(measured) & (measured > 0.2) & (measured < 500.0) & (gap >= -0.8) & (gap <= max_gap)
+    support["supported_fraction"] = np.count_nonzero(matched) / len(points)
+    support["supported_depth_pixels"] = int(np.unique(y[matched] * depth.shape[1] + x[matched]).size)
+    return support
+
+
 def evaluate_capture_geometry(
     *,
     cam_pos_ned: list[float] | np.ndarray,
@@ -539,13 +570,13 @@ def evaluate_capture_geometry(
 ) -> dict[str, Any]:
     """Independent post-hoc geometric evaluation of whether a capture clearly sees the designated part.
 
-    Checks four objective criteria:
-    1. In-frame projection (with border margin)
-    2. Front-facing view angle against part outward normal (< max_view_angle_deg)
-    3. Depth consistency at the projected pixel (no foreground occlusion > tol_m)
-    4. Resolution / standoff clarity (dist <= clear_max_dist_m and projected span >= min_span_px)
+    Reports the legacy center/normal check and the calibrated result. When an
+    FBX difference supplies surface samples, calibrated visibility uses their
+    projected depth support. Both scores use the same center framing, distance
+    and nominal resolution limits.
     """
     center_depth_m = None
+    d = None
     if depth_arr is not None:
         d = np.asarray(depth_arr, dtype=np.float32)
         if d.ndim == 3:
@@ -559,6 +590,8 @@ def evaluate_capture_geometry(
         return {
             "in_front": None, "in_frame": None, "front_facing": None, "depth_occluded": None,
             "part_visible": False, "part_clear": False, "part_scoring_available": False,
+            "legacy_part_visible": False, "legacy_part_clear": False,
+            "part_visibility_method": None, "damage_surface_support": None,
             "dist_to_part_m": None, "planar_depth_to_part_m": None, "measured_part_depth_m": None,
             "depth_occlusion_gap_m": None, "center_depth_m": center_depth_m, "view_angle_deg": None,
             "part_pixel_uv": None, "part_span_px": None,
@@ -620,8 +653,16 @@ def evaluate_capture_geometry(
                 depth_occluded = bool(depth_occlusion_gap > occ_tol)
 
     front_facing = view_angle_deg <= max_ang
-    part_visible = bool(in_frame and front_facing and (not depth_occluded))
-    part_clear = bool(part_visible and (dist_3d <= clear_max_d) and (span_px >= clear_min_px))
+    legacy_part_visible = bool(in_frame and front_facing and not depth_occluded)
+    clear_range_and_span = dist_3d <= clear_max_d and span_px >= clear_min_px
+    samples = evaluation_gt.get("part_surface_samples_ue_m")
+    support = _damage_surface_support(samples, cam_p, cam_rot, d, (w, h), fx) if samples is not None else None
+    part_visible = legacy_part_visible
+    method = "legacy_center_normal"
+    if support is not None:
+        method = "projected_damage_surfaces"
+        part_visible = bool(in_frame and support["in_frame_fraction"] >= 0.90
+                            and support["supported_fraction"] >= 0.32 and support["supported_depth_pixels"] >= 12)
 
     return {
         "in_front": in_front,
@@ -629,7 +670,11 @@ def evaluate_capture_geometry(
         "front_facing": front_facing,
         "depth_occluded": depth_occluded,
         "part_visible": part_visible,
-        "part_clear": part_clear,
+        "part_clear": bool(part_visible and clear_range_and_span),
+        "legacy_part_visible": legacy_part_visible,
+        "legacy_part_clear": bool(legacy_part_visible and clear_range_and_span),
+        "part_visibility_method": method,
+        "damage_surface_support": support,
         "part_scoring_available": True,
         "dist_to_part_m": round(dist_3d, 3),
         "planar_depth_to_part_m": round(planar_depth, 3),
@@ -1142,6 +1187,8 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
             scored = [t for t in sub if t.get("part_scoring_available", True)]
             clear_cnt = sum(1 for t in scored if t["best_part_clear"])
             vis_cnt = sum(1 for t in scored if t["best_part_visible"])
+            legacy_clear_cnt = sum(t.get("best_legacy_part_clear", t["best_part_clear"]) for t in scored)
+            legacy_vis_cnt = sum(t.get("best_legacy_part_visible", t["best_part_visible"]) for t in scored)
             corr_cnt = sum(1 for t in sub if t["verdict_correct"])
             fp_cnt = sum(1 for t in sub if t["damage_gt"] == "intact" and t["verdict"] == "confirmed")
             fn_cnt = sum(1 for t in sub if t["damage_gt"] == "damaged" and t["verdict"] == "ruled_out")
@@ -1163,6 +1210,10 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 "part_clear_rate": round(clear_cnt / len(scored), 4) if scored else None,
                 "part_visible_count": vis_cnt,
                 "part_visible_rate": round(vis_cnt / len(scored), 4) if scored else None,
+                "legacy_part_clear_count": legacy_clear_cnt,
+                "legacy_part_clear_rate": round(legacy_clear_cnt / len(scored), 4) if scored else None,
+                "legacy_part_visible_count": legacy_vis_cnt,
+                "legacy_part_visible_rate": round(legacy_vis_cnt / len(scored), 4) if scored else None,
                 "verdict_correct_count": corr_cnt,
                 "verdict_accuracy": round(corr_cnt / n, 4),
                 "false_positive_count": fp_cnt,
@@ -1189,12 +1240,14 @@ def render_report_md(
         f"- 生成时间：{meta['finished_at']}",
         f"- 仿真地址：`{meta['address']}` · VLM 模型：`{meta['vlm_model']}`（think={meta['think']}）",
         f"- 统一预算：时间上限 `{meta['budget']['max_duration_s']} s`，取图上限 `{meta['budget']['max_captures']} 张`，目标停距 `{meta['budget']['target_stop_dist_m']} m`",
-        f"- 独立拍清判据：投影入画（边距 ≥ {meta['scoring']['part_in_frame_margin']*100:.0f}%）+ 正对法向 ≤ {meta['scoring']['part_max_view_angle_deg']}° + 无前景深度遮挡（差 ≤ {meta['scoring']['part_depth_occlusion_tol_m']} m）+ 距离 ≤ {meta['scoring']['part_clear_max_dist_m']} m 且等效跨度 ≥ {meta['scoring']['part_clear_min_span_px']} px",
+        f"- 旧规则要求中心入画、法向夹角 ≤ {meta['scoring']['part_max_view_angle_deg']}°，且中心前景深度差 ≤ {meta['scoring']['part_depth_occlusion_tol_m']} m。"
+        "校准规则有网格差样点时检查入画比例和逐点深度支持，缺少样点时沿用旧规则。"
+        f"两项评分共用中心入画、距离 ≤ {meta['scoring']['part_clear_max_dist_m']} m 和等效跨度 ≥ {meta['scoring']['part_clear_min_span_px']} px。",
         "",
         "## 一、分工况汇总对比（无遮挡 vs 有遮挡）",
         "",
-        "| 工况 | 条件 | 试验数(独立目标) | 指定部位拍清率 | 复评正确率 | 误报/漏报/存疑 | 平均停距误差(m) | 平均部位距(m) | 平均飞行耗时(s) | 平均取图(张) | 碰撞 |",
-        "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|",
+        "| 工况 | 条件 | 试验数(独立目标) | 旧规则拍清率 | 校准拍清率 | 复评正确率 | 误报/漏报/存疑 | 平均停距误差(m) | 平均部位距(m) | 平均飞行耗时(s) | 平均取图(张) | 碰撞 |",
+        "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|",
     ]
     cond_cn = {
         "far_only": "A. 只用首轮远景",
@@ -1209,10 +1262,14 @@ def render_report_md(
                 continue
             se = f"{s['mean_stop_dist_err_m']:.2f}" if s["mean_stop_dist_err_m"] is not None else "—"
             clear_rate = f"{s['part_clear_rate']:.1%}" if s["part_clear_rate"] is not None else "—"
+            legacy_rate = s.get("legacy_part_clear_rate", s["part_clear_rate"])
+            legacy_rate_text = f"{legacy_rate:.1%}" if legacy_rate is not None else "—"
+            scored_n = s.get("part_scoring_denominator", s["n_trials"])
             pd = f"{s['mean_best_dist_to_part_m']:.2f}" if s["mean_best_dist_to_part_m"] is not None else "—"
             lines.append(
                 f"| {regime_cn[regime]} | {cond_cn[cond]} | {s['n_trials']} ({s['n_unique_targets']}) "
-                f"| {s['part_clear_count']}/{s.get('part_scoring_denominator', s['n_trials'])} ({clear_rate}) "
+                f"| {s.get('legacy_part_clear_count', s['part_clear_count'])}/{scored_n} ({legacy_rate_text}) "
+                f"| {s['part_clear_count']}/{scored_n} ({clear_rate}) "
                 f"| {s['verdict_correct_count']}/{s['n_trials']} ({s['verdict_accuracy']*100:.1f}%) "
                 f"| {s['false_positive_count']}/{s['false_negative_count']}/{s['uncertain_count']} "
                 f"| {se} | {pd} | {s['mean_flight_time_s']:.1f} | {s['mean_captures']:.2f} | {s['total_collisions']} |"
@@ -1223,8 +1280,8 @@ def render_report_md(
             "",
             "## 二、逐次试验明细",
             "",
-            "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |",
-            "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|",
+            "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 旧规则拍清 | 校准拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |",
+            "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|",
         ]
     )
     sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定", "moderate": "轻损(旧)"}
@@ -1237,6 +1294,7 @@ def render_report_md(
         lines.append(
             f"| {t['target_id']} | {t['damage_gt']} | {t['view_regime']} | {t['condition']} "
             f"| {t.get('maneuver_taken', '—')} | {t.get('servo_stop_reason', '—')} "
+            f"| {'是' if t.get('best_legacy_part_clear', t['best_part_clear']) else '否'} "
             f"| {'是' if t['best_part_clear'] else '否'} | {bd} | {fd} "
             f"| `{t['verdict']}` | {sev} | {parts_str} | {'✓' if t['verdict_correct'] else '✗'} "
             f"| {t['flight_time_s']:.1f} | {t['num_captures']} | {t['collisions']} |"
@@ -1528,6 +1586,7 @@ async def run_benchmark(
                                 "camera_pitch_deg": scfg["camera_pitch_deg"],
                                 "stop_dist_m": tgt_stop_dist,
                                 "min_alt_m": float(tgt["min_alt_m"]),
+                                "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
                                 **condition_template_input,
                                 "max_duration_s": min(float(servo_defaults["max_duration_s"]), max_duration_s - 6.0),
                                 "controller": controller,
@@ -1763,6 +1822,7 @@ async def run_benchmark(
                                     "camera_pitch_deg": scfg["camera_pitch_deg"],
                                     "stop_dist_m": tgt_stop_dist,
                                     "min_alt_m": float(tgt["min_alt_m"]),
+                                    "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
                                     **condition_template_input,
                                     "max_duration_s": min(float(servo_defaults["max_duration_s"]), max(8.0, rem_s - 4.0)),
                                     "controller": controller,
@@ -1868,6 +1928,8 @@ async def run_benchmark(
                         "stop_dist_err_m": round(abs(float(final_depth_m) - tgt_stop_dist), 3) if final_depth_m is not None else None,
                         "best_part_visible": best_vis,
                         "best_part_clear": best_clear,
+                        "best_legacy_part_visible": any(c["geometry"]["legacy_part_visible"] for c in ep_captures),
+                        "best_legacy_part_clear": any(c["geometry"]["legacy_part_clear"] for c in ep_captures),
                         "best_dist_to_part_m": round(best_dist, 3) if best_dist is not None else None,
                         "part_scoring_available": bool(eval_gt.get("part_scoring_available", True)),
                         "verdict": verdict,

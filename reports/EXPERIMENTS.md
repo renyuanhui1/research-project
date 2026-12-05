@@ -31,6 +31,13 @@
 
 ---
 
+## 2026-12-05 高远斜俯视八目标双臂试飞与 3D 可见性校准
+
+- **目的与环境**。在 Windows UE 5.2 上补飞 Harbor 的 Building_071、Vehicle_092，以及 Airport 的 02-aircraft-a-wing-curl、18-tower-7889。合并先导四个目标，共八个目标、十六趟。沿用无风、DOB-CBF-QP、DINOv2 ViT-S/14 CPU、`--vlm none` 与 −35° 光轴。共用锁定 RGB-D 和整目标框，先存 GPT 的 RGB 盲框和哈希，再做同帧 FBX 差分投影。设置 30 m 阶段切换，船和车停距 6 m，其余 8 m。[实验报告](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/report.md) · [盲标溯源](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/blind_box_provenance.json)
+- **方法**。保留 75° 单法向旧判定。校准以移除和新增曲面样点在同帧中的入画比例和逐点深度支持衡量屋顶破口、翻折翼等立体损伤。早期档案显示 Building_071 的完好与实装 FBX 局部尺度不同，比较前配准两者。塔台原起点的网格射线局部深度支持为 2.0%，将共用航向从 −136.051° 调整为 −31.051° 后达到 66.2%。93 m 实采 RGB 能看到柱体剥落，塔台最高飞行高度设为 140 m。[建筑配准](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/building_071_registration.json) · [塔台起点核验](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/tower_start_geometry_check.json)
+- **结果**。3D 臂与 GPT 臂在旧 3D 规则下均拍清 4/8，校准后分别为 7/8、6/8，逐张原图目检得到相同的拍清判定。与同日低位试飞相比，目检拍清分别从 5/8 升到 7/8、从 4/8 升到 6/8。十四趟切到部位，十一趟正常确认停距，三趟停距稳定退出。塔台两臂触发约 58 m 的最低高度护栏，终深 29.25 m 和 28.22 m，主要剥落可辨，柱身下段裁切。十六趟零碰撞，八组首帧框 IoU 中位数 0.413。低位与高远条件同时改变起点、模板和控制，单项贡献尚未消融。[逐趟数据](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/summary.json) · [目检记录](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/manual_closeup_review.json)
+- **复核与中断**。机场 3D 臂首轮在卷翼趟终帧前收到 SIGTERM，归档后用原首帧和配置补飞。287 项单测通过，包含高斜视屋顶、翻折翼和前景遮挡的判定。Harbor 关闭并确认零进程后才启动 Airport，最终 Windows 两类 UnrealEditor 进程均为 0。[单测](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/unittest.log) · [中断记录](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/airport/3d_geom_interrupted/event.json) · [进程检查](/home/hui/research-project/runs/flight/20261205-full8-far-2way-comparison/ue_final_process_check.json)
+
 ## 2026-12-05 高远斜俯视双模板闭环试飞
 
 - **目的与环境**。比较实时 FBX 网格差投影与 GPT-6.2-Sol 首帧 RGB 盲标。Windows UE 5.2 按 Harbor → Airport 串行，AirSim `192.168.31.178`，DINOv2 ViT-S/14 CPU，DOB-CBF-QP，无风，`--vlm none`。四个目标分别按 50 或 78 m 斜距、−35° 俯角起飞，30 m 切换，停距 6 或 8 m。

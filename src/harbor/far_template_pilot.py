@@ -91,11 +91,16 @@ def prepare(scene, out, geometry_summary):
             placement = geom.Placement(np.array(alignment["origin_ue_m"]), np.array(alignment["rotation_local_to_ue"]),
                                        np.array(alignment["scale"]), alignment["source"], alignment["bbox_error"])
             intact, current = [geom.read_triangles(reader, filename) for filename in old["fbx"]]
+            registration = old.get("intact_registration")
+            if registration is not None:
+                intact = intact * np.asarray(registration["scale"]) + np.asarray(registration["translation_m"])
             intact_scene, current_scene = geom.ray_scene(intact), geom.ray_scene(current)
             threshold = old["surface_difference"]["threshold_local_m"]
             changed = geom.difference_samples(intact, current, intact_scene, current_scene, threshold)
             points, mesh_region = geom.region_from_difference(changed, placement, geom.bbox(current),
-                                                               geom.opening_evidence(catalog[tid]))
+                                                               geom.opening_evidence(catalog[tid]),
+                                                               include_visibility_samples=True)
+            surface_samples = mesh_region.pop("part_surface_samples_ue_m")
             bounds = geom.catalog_bounds(catalog[tid])
             projection = geom.project_reference(camera, bounds, points)
             roi_3d = projection["part"]
@@ -110,7 +115,9 @@ def prepare(scene, out, geometry_summary):
                 "whole_target_roi_norm": whole_roi, "gpt_roi_norm": roi_blind,
                 "box_overlap": geom.overlap_metrics(roi_blind, roi_3d, w, h) if roi_3d else None,
                 "fbx_paths": old["fbx"], "placement_source": str(geometry_summary), "alignment": alignment,
+                "intact_registration": registration,
                 "mesh_region": mesh_region, "changed_samples": [len(side[0]) for side in changed],
+                "scoring_surface_sample_counts": {kind: len(samples) for kind, samples in surface_samples.items()},
                 "difference_threshold_local_m": threshold, "top_alt_m": float(bounds[1, 2]),
             }
             write(folder / "projection.json", record)
@@ -119,6 +126,7 @@ def prepare(scene, out, geometry_summary):
             for arm, roi in (("3d_geom", roi_3d), ("gpt_blind", roi_blind)):
                 targets[arm].append({
                     **row, "starts": {"direct": frozen["start"]}, "stop_dist_m": MISSIONS[scene][1][tid][1],
+                    "evaluation_gt": {**row["evaluation_gt"], "part_surface_samples_ue_m": surface_samples},
                     "min_alt_m": max(row["min_alt_m"], float(bounds[1, 2]) + 0.75),
                     "inspection_reference": {"image": str(image_path), "view": "locked_round1", "kind": "damage_part",
                                              "part_roi": roi, "whole_roi": whole_roi},
