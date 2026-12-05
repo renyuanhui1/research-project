@@ -494,11 +494,11 @@ RGB与深度最大时差为84—110毫秒，39项测试通过。离线复核命�
 
 ## 2026-11-16：19个目标的在线核对与观察采图
 
-**目的与方法**：按[目标清单](../../docs/抵近目标清单.md)核对UE Airport资产。本地WSL经ProjectAirSim连接，使用1280×960、90度水平视场的无物理观察相机，每个目标采集俯视和斜视各一张，取图前等待曝光稳定。
+**目的与方法**：核对 UE Airport 场景中的 19 个目标。本地 WSL 经 ProjectAirSim 连接，使用 1280×960、90 度水平视场的无物理观察相机，每个目标采集俯视和斜视各一张，取图前等待曝光稳定。
 
 **结果**：7934个对象中找到全部19个目标，最大原点偏差约0.6毫米；38张图曝光检查通过。机库含主体、门和钢梁等多个Actor，塔台另有雷达；原点近邻不能代替完整组成核对。首次连接因GameMode未启动AirSim服务失败，调整后成功。本次仅为坐标辅助资产检查，图中破口不构成可穿越证明。
 
-见[对象与包围盒](../../runs/inspection/20261116-target-assets/report.json)、[采图记录](../../runs/inspection/20261116-target-assets/capture.json)、[原始图像](../../runs/inspection/20261116-target-assets/images/)、[连接日志](../../runs/inspection/20261116-target-assets/projectairsim_client.log)。
+[19 个目标的坐标、对象与包围盒](../../runs/inspection/20261116-target-assets/report.json) · [采图记录](../../runs/inspection/20261116-target-assets/capture.json) · [原始图像](../../runs/inspection/20261116-target-assets/images/) · [连接日志](../../runs/inspection/20261116-target-assets/projectairsim_client.log)
 
 ## 2026-11-16：试跑清理与终点评价修复
 

@@ -40,6 +40,7 @@ ROS2/RViz使用系统Python及ROS环境；仿真、视觉计算使用`airsim`环
 
 ## 文档
 
+- [双场景评测目标总清单（104 个）](configs/missions/full104/routing_104.json)
 - [架构与数据流](docs/ARCHITECTURE.md)
 - [使用手册](docs/USAGE.md)
 - [代码入口索引](src/README.md)

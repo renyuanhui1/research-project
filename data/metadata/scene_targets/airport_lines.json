@@ -2,7 +2,7 @@
   "scene": "Airport",
   "original_roster_count": 53,
   "independent_group": true,
-  "new_actor_count": 8,
+  "new_actor_count": 4,
   "lines": [
     {
       "line_id": "AIRPORT-RUNWAY-MAIN",
@@ -735,17 +735,13 @@
   "horizontal_fov_deg": 90,
   "nadir_20m_rgb_gsd_cm": 2.083333333333333,
   "nadir_20m_depth_gsd_cm": 6.25,
-  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "saved_map_sha256": "5c1a42e79cb8da8969c4ba54f8f68eccb7031713024d6bbf041edfbb9969d990",
   "frozen_aircraft_map_sha256": "3082bc6d617f1d6e82edc9790e2bf7896acfb1d472c92c5e975277e53711014d",
   "original_catalog_sha256": "a748bfd951262f824eead1b838c8d115253676225e0a548d2954e7fcf64dc502",
   "revision": "disaster_appearance_phase2_revision06_20261203",
   "original_scene_actor_count": 7946,
-  "total_scene_actor_count": 7981,
+  "total_scene_actor_count": 7974,
   "new_actors": {
-    "沿线_跑道_001_轻损": "StaticMeshActor_7899",
-    "沿线_跑道_001_重损": "StaticMeshActor_7900",
-    "沿线_跑道_002_轻损": "StaticMeshActor_7901",
-    "沿线_跑道_002_重损": "StaticMeshActor_7902",
     "沿线_机库_001_长檐": "StaticMeshActor_7903",
     "沿线_机库_002_破损栋": "StaticMeshActor_7904",
     "沿线_机库_002_完好栋": "StaticMeshActor_7905",
@@ -778,5 +774,6 @@
     "AIRPORT-RUNWAY-HELDOUT",
     "AIRPORT-RUNWAY-INTACT"
   ],
-  "retirement_reason": "Historical short runway damage/GT superseded by six existing-road targets with legacy crater style. Eave profiles unchanged."
+  "retirement_reason": "Historical short runway damage/GT superseded by six existing-road targets with legacy crater style. Eave profiles unchanged.",
+  "folder": "Airport/采集与抵近目标/沿线巡检目标/机库屋檐"
 }

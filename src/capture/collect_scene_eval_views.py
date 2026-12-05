@@ -25,6 +25,11 @@ from common.sensors import decode_image
 
 EDITOR = r"D:\Program Files\Epic Games\UE_5.2\Engine\Binaries\Win64\UnrealEditor.exe"
 PROJECT = r"D:\Program Files\Epic Games\Project_5.2\project_520\project_520.uproject"
+MOUSE_INPUT_OVERRIDES = (
+    "-ini:Input:[/Script/Engine.InputSettings]:bCaptureMouseOnLaunch=False,"
+    "[/Script/Engine.InputSettings]:DefaultViewportMouseCaptureMode=NoCapture,"
+    "[/Script/Engine.InputSettings]:DefaultViewportMouseLockMode=DoNotLock"
+)
 SCENES = {
     "harbor": ("CoastalHarbor", "scene_coastal_harbor.jsonc", ("coastal_harbor",)),
     "airport": ("Airport", "scene_airport.jsonc", ("airport", "airport_runways")),
@@ -50,16 +55,21 @@ def powershell(command):
     ).strip()
 
 
-@contextmanager
-def unreal_game(map_name, address):
+def start_unreal_game(map_name):
     pid = int(powershell(
         "if (Get-Process UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue) "
         "{ throw 'An Unreal Editor process is already running' }; "
         f"(Start-Process -FilePath '{EDITOR}' -ArgumentList "
         f"'\"{PROJECT}\" /Game/{map_name}/Maps/{map_name} "
-        "-game -Windowed -ResX=1280 -ResY=720' -PassThru).Id"
+        f"-game -Windowed -ResX=1280 -ResY=720 {MOUSE_INPUT_OVERRIDES}' -PassThru).Id"
     ))
     print(f"Started {map_name} (Windows PID {pid})", flush=True)
+    return pid
+
+
+@contextmanager
+def unreal_game(map_name, address):
+    pid = start_unreal_game(map_name)
     try:
         deadline = time.monotonic() + 150
         for port in (8989, 8990):

@@ -48,6 +48,10 @@ class SceneAppearanceTests(unittest.TestCase):
                 self.assertEqual(len(delivery['cold_verification_sha256']),64)
                 self.assertEqual(len(delivery['capture_sha256']),64)
                 current=delivery['map_sha256']
+            if catalog['scene']=='Airport':
+                outliner=catalog['outliner']
+                self.assertEqual(current,outliner['before_map_sha256'])
+                current=outliner['map_sha256']
             self.assertEqual(current,catalog['saved_map_sha256'])
             self.assertEqual(len(revision['map_sha256']),64)
             self.assertEqual(len(revision['generation_manifest_sha256']),64)
@@ -221,7 +225,10 @@ class SceneAppearanceTests(unittest.TestCase):
     def test_line_profiles_keep_controls_gaps_and_finite_boundaries(self):
         catalog=self.lines
         self.assertEqual(catalog['revision'],REVISION)
-        self.assertEqual(catalog['new_actor_count'],8)
+        self.assertEqual(catalog['new_actor_count'],4)
+        self.assertEqual(len(catalog['new_actors']),4)
+        self.assertTrue(all(label.startswith('沿线_机库_') for label in catalog['new_actors']))
+        self.assertEqual(catalog['folder'],'Airport/采集与抵近目标/沿线巡检目标/机库屋檐')
         self.assertEqual(len(catalog['lines']),6)
         protected=[r for r in catalog['lines'] if r['line_id'] in
                    ('AIRPORT-RUNWAY-INTACT','AIRPORT-EXISTING-13-HANGAR-4321')]
@@ -267,7 +274,7 @@ class WholeRunwayDeliveryTests(unittest.TestCase):
         self.assertEqual(catalog['parent_target_count'],6)
         self.assertEqual(catalog['new_actor_count'],10)
         self.assertEqual(catalog['restored_source_ground_actor_count'],14)
-        self.assertEqual(catalog['hidden_superseded_whole_runway_actor_count'],17)
+        self.assertEqual(catalog['hidden_superseded_whole_runway_actor_count'],14)
         self.assertTrue(catalog['no_airport_expansion'])
         self.assertFalse(catalog['existing_objects_moved'])
         self.assertTrue(catalog['original_ground_restored'])
@@ -284,7 +291,7 @@ class WholeRunwayDeliveryTests(unittest.TestCase):
             self.assertEqual(row['category'],'paved_road')
             self.assertGreater(row['length_m'],250)
             self.assertGreaterEqual(row['width_m'],8)
-            self.assertEqual(row['folder'],'Airport/采集与抵近目标/道路巡检目标')
+            self.assertEqual(row['folder'],'Airport/采集与抵近目标/沿线巡检目标/道路巡检')
             if row['severity']=='D0':
                 self.assertIsNone(row['mesh_asset'])
                 self.assertIsNone(row['damage_actor'])
@@ -319,18 +326,20 @@ class WholeRunwayDeliveryTests(unittest.TestCase):
 
     def test_old_short_runway_profiles_are_historical_not_current_gt(self):
         lines=load('airport_lines.json');whole=load('airport_runways.json')
+        historical_map=load('airport.json')['outliner']['before_map_sha256']
         retired={'AIRPORT-RUNWAY-MAIN','AIRPORT-RUNWAY-HELDOUT','AIRPORT-RUNWAY-INTACT'}
         self.assertEqual(set(lines['retired_line_ids']),retired)
         self.assertEqual(lines['historical_total_scene_actor_count'],7954)
         self.assertEqual(lines['total_scene_actor_count'],whole['total_scene_actor_count'])
         for path in sorted((ROOT/'configs/missions').glob('airport_line_*.json')):
             cfg=json.loads(path.read_text(encoding='utf8'))
-            self.assertEqual(cfg['saved_map_sha256'],whole['saved_map_sha256'])
             if cfg['neutral_id'] in retired:
+                self.assertEqual(cfg['saved_map_sha256'],historical_map)
                 self.assertIs(cfg['current_scene_compatible'],False)
                 self.assertIs(cfg['current_evaluation_gt_available'],False)
                 self.assertEqual(cfg['draft_status'],'retired_after_whole_runway_replacement')
             else:
+                self.assertEqual(cfg['saved_map_sha256'],whole['saved_map_sha256'])
                 self.assertIsNot(cfg.get('current_scene_compatible'),False)
 
 

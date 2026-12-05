@@ -3,7 +3,7 @@
   "map": "/Game/Airport/Maps/Airport",
   "revision": "six_road_inspection_segments_20261204",
   "status": "assets_reimported_game_preview_captured",
-  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "saved_map_sha256": "5c1a42e79cb8da8969c4ba54f8f68eccb7031713024d6bbf041edfbb9969d990",
   "parent_target_count": 6,
   "targets": [
     {
@@ -156,7 +156,7 @@
       "category": "paved_road",
       "actor": "TargetPoint_0",
       "actor_label": "道路目标_RUNWAY-14L-32R_D2",
-      "folder": "Airport/采集与抵近目标/道路巡检目标",
+      "folder": "Airport/采集与抵近目标/沿线巡检目标/道路巡检",
       "xyz_m": [
         -597.4923671511773,
         -224.72380692174542,
@@ -345,7 +345,7 @@
       "category": "paved_road",
       "actor": "TargetPoint_1",
       "actor_label": "道路目标_RUNWAY-14R-32L_D0",
-      "folder": "Airport/采集与抵近目标/道路巡检目标",
+      "folder": "Airport/采集与抵近目标/沿线巡检目标/道路巡检",
       "xyz_m": [
         557.5680581750746,
         332.3422784470714,
@@ -453,7 +453,7 @@
       "category": "paved_road",
       "actor": "TargetPoint_2",
       "actor_label": "道路目标_RUNWAY-06-24_D1",
-      "folder": "Airport/采集与抵近目标/道路巡检目标",
+      "folder": "Airport/采集与抵近目标/沿线巡检目标/道路巡检",
       "xyz_m": [
         -324.4682651216183,
         -366.98628428135146,
@@ -649,7 +649,7 @@
       "category": "paved_road",
       "actor": "TargetPoint_3",
       "actor_label": "道路目标_ROAD-TAXI-01_D2",
-      "folder": "Airport/采集与抵近目标/道路巡检目标",
+      "folder": "Airport/采集与抵近目标/沿线巡检目标/道路巡检",
       "xyz_m": [
         30.266019875135452,
         707.9918796216597,
@@ -850,7 +850,7 @@
       "category": "paved_road",
       "actor": "TargetPoint_4",
       "actor_label": "道路目标_ROAD-TAXI-02_D1",
-      "folder": "Airport/采集与抵近目标/道路巡检目标",
+      "folder": "Airport/采集与抵近目标/沿线巡检目标/道路巡检",
       "xyz_m": [
         199.94998433397905,
         409.99741971419326,
@@ -961,7 +961,7 @@
       "category": "paved_road",
       "actor": "TargetPoint_5",
       "actor_label": "道路目标_ROAD-TAXI-03_D0",
-      "folder": "Airport/采集与抵近目标/道路巡检目标",
+      "folder": "Airport/采集与抵近目标/沿线巡检目标/道路巡检",
       "xyz_m": [
         323.9,
         430.0,
@@ -995,9 +995,9 @@
   "damage_children_are_not_targets": true,
   "independent_from_aircraft_hangar_tower_roster": true,
   "new_actor_count": 10,
-  "total_scene_actor_count": 7981,
+  "total_scene_actor_count": 7974,
   "restored_source_ground_actor_count": 14,
-  "hidden_superseded_whole_runway_actor_count": 17,
+  "hidden_superseded_whole_runway_actor_count": 14,
   "capture": "runs/captures/20261204-frozen104-airsim/contact_sheet_airport_r1.jpg",
   "assistant_visual_acceptance": true,
   "user_appearance_approval": false,

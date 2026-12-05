@@ -17,7 +17,7 @@
   "neutral_id": "AIRPORT-EAVE-GAP",
   "source_catalog": "data/metadata/scene_targets/airport_lines.json",
   "source_revision": "disaster_appearance_phase2_revision06_20261203",
-  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "saved_map_sha256": "5c1a42e79cb8da8969c4ba54f8f68eccb7031713024d6bbf041edfbb9969d990",
   "draft_status": "pending_ue_flight_verification",
   "draft_notes": "由 data/metadata/scene_targets/airport_lines.json（Phase 2 Revision06）同步导出；已完成有限采样碰撞核验（continuous_swept_clearance_validated=false），实飞与实际深度传感器待联调验收。",
   "line_spec": {

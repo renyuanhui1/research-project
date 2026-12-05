@@ -72,7 +72,7 @@ class AirportLineTests(unittest.TestCase):
         self.assertEqual(len(data['lines']),6)
         self.assertEqual(len({r['line_id'] for r in data['lines']}),6)
         self.assertEqual(sum(r.get('readonly_existing',False) for r in data['lines']),1)
-        self.assertEqual(data['new_actor_count'],8)
+        self.assertEqual(data['new_actor_count'],4)
         self.assertEqual(len(data['saved_map_sha256']),64)
         self.assertNotEqual(data['saved_map_sha256'],data['frozen_aircraft_map_sha256'])
         for line in data['lines']:

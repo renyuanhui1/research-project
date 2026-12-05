@@ -20383,7 +20383,7 @@
       "legacy_target_id": "Local_f_35_D0"
     }
   ],
-  "saved_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+  "saved_map_sha256": "5c1a42e79cb8da8969c4ba54f8f68eccb7031713024d6bbf041edfbb9969d990",
   "screenshots": "/mnt/d/research-staging/aircraft-visibility-20261202/results/captures-after",
   "capture_verification": "/mnt/d/research-staging/aircraft-visibility-20261202/results/image-verification.json",
   "generation_manifest": "/mnt/d/research-staging/aircraft-textured-20261201/production-library/local-aircraft-geometry.json",
@@ -20437,7 +20437,7 @@
   "aircraft_visibility_evidence_scope": {
     "status": "historical_geometry_evidence_retained; current_appearance_review_separate",
     "geometry_frozen_map_sha256": "3082bc6d617f1d6e82edc9790e2bf7896acfb1d472c92c5e975277e53711014d",
-    "current_appearance_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+    "current_appearance_map_sha256": "5c1a42e79cb8da8969c4ba54f8f68eccb7031713024d6bbf041edfbb9969d990",
     "new_geometry_target_ids": [
       "Aircraft_030",
       "Aircraft_020",
@@ -20663,5 +20663,10 @@
       "D1": 20,
       "D2": 25
     }
+  },
+  "outliner": {
+    "before_map_sha256": "96c240044a3afd169a1766832928bc0dd4bdfca5b123761b7098188dd536fb41",
+    "map_sha256": "5c1a42e79cb8da8969c4ba54f8f68eccb7031713024d6bbf041edfbb9969d990",
+    "verification": "/mnt/d/research-staging/airport-outliner-20261205/verify.json"
   }
 }

@@ -275,6 +275,7 @@ class LineSurfaceModeTests(unittest.TestCase):
 
         catalog = json.loads((ROOT / "data/metadata/scene_targets/airport_lines.json").read_text(encoding="utf-8"))
         catalog_by_id = {entry["line_id"]: entry for entry in catalog["lines"]}
+        airport = json.loads((ROOT / "data/metadata/scene_targets/airport.json").read_text(encoding="utf-8"))
 
         expected = {
             "airport_line_runway_main": ("runway", 200.0, 4),
@@ -292,7 +293,12 @@ class LineSurfaceModeTests(unittest.TestCase):
                 catalog_entry = catalog_by_id[cfg["neutral_id"]]
                 self.assertEqual(cfg["scene_name"], "Airport")
                 self.assertEqual(cfg["source_revision"], catalog["revision"])
-                self.assertEqual(cfg["saved_map_sha256"], catalog["saved_map_sha256"])
+                expected_map = (
+                    airport["outliner"]["before_map_sha256"]
+                    if cfg["neutral_id"] in catalog["retired_line_ids"]
+                    else catalog["saved_map_sha256"]
+                )
+                self.assertEqual(cfg["saved_map_sha256"], expected_map)
                 self.assertEqual(gt_ivs, catalog_entry["evaluation_gt"]["damage_intervals_m"])
                 self.assertEqual(spec["surface_mode"], mode)
                 self.assertEqual(len(gt_ivs), n_intervals)
