@@ -843,6 +843,7 @@ class CBFQPVisualServoFilter:
         alt_m: float | None = None,
         # Optional dynamic speed cap (e.g., close-range speed latch)
         speed_cap_mps: float | None = None,
+        hold_forward: bool = False,
         approach_corridor: ApproachCorridor | None = None,
         neighbor_states: Sequence[NeighborState | dict[str, Any]] | None = None,
     ) -> CBFQPResult:
@@ -1023,6 +1024,10 @@ class CBFQPVisualServoFilter:
             crossed = u_lb > u_ub
             u_lb[crossed] = mid[crossed]
             u_ub[crossed] = mid[crossed]
+        if hold_forward:
+            # Brake into standoff even if the previous command's slew window was positive.
+            u_ub[0] = min(u_ub[0], -d_hat_body[0])
+            u_lb[0] = min(u_lb[0], u_ub[0])
 
         z_lb = np.array([u_lb[0], u_lb[1], u_lb[2], u_lb[3], 0.0, 0.0], dtype=float)
         z_ub = np.array([u_ub[0], u_ub[1], u_ub[2], u_ub[3], 10.0, 10.0], dtype=float)

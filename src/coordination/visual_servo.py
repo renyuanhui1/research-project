@@ -818,7 +818,10 @@ async def run_dino_visual_servo(
     near_center = None
     reference_depth = None
     near_source_range = None
-    near_center_gate = float(servo_cfg.get("part_center_gate", 0.18))
+    near_center_gate = float(servo_cfg.get("part_center_gate", 0.25))
+    part_depth_margin = float(servo_cfg.get("part_standoff_depth_margin_m", 2.5))
+    settle_duration = float(servo_cfg.get("part_standoff_settle_s", 6.0))
+    settled_since: float | None = None
     close_speed_mps = float(servo_cfg.get("close_speed_mps", 0.75))
     depth_gate_margin_m = float(servo_cfg.get("depth_gate_margin_m", 15.0))
     v_forward = float(servo_cfg.get("v_forward_mps", 2.2))
@@ -827,6 +830,7 @@ async def run_dino_visual_servo(
     yaw_max = float(servo_cfg.get("yaw_max_rps", 0.45))
     k_vert = float(servo_cfg.get("k_vert", 1.2))
     allow_climb = bool(servo_cfg.get("allow_climb", False))
+    approach_slope = math.tan(math.radians(-pitch_deg))
     min_peak = float(servo_cfg.get("min_peak", 0.25))
     min_alt_m = float(servo_cfg.get("min_alt_m", 5.0))
     max_alt_m = float(servo_cfg.get("max_alt_m", 60.0))
@@ -953,6 +957,9 @@ async def run_dino_visual_servo(
             cur_dist = df if (locked and raw_dist is not None) else None
             guard_d, guard_valid_ratio = _central_guard_depth(depth_arr, with_valid_ratio=True)
             eff_dist = cur_dist if guard_d is None else guard_d if cur_dist is None else min(cur_dist, guard_d)
+            valid_depth_lock = locked and cur_dist is not None and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
+            at_standoff = bool(valid_depth_lock and eff_dist <= stop_dist)
+            hold_forward = part_cfg is not None and at_standoff
 
             kin = drone.get_ground_truth_kinematics()
             pos = kin["pose"]["position"]
@@ -969,14 +976,14 @@ async def run_dino_visual_servo(
             # Attenuate forward speed when target is far off horizontal center
             f *= max(0.0, 1.0 - abs(xf) / 0.55)
             if allow_climb:
-                d_cmd = float(np.clip(k_vert * yf, -1.0, 1.4))
+                d_cmd = k_vert * yf
             else:
                 d_cmd = float(np.clip(d_cmd, 0.0, 1.6))
                 if cbf_filter is not None and yf < 0.0:
                     # Stop descending once target rises above image center so wind-slowed approaches never dive into ground/water
                     d_cmd *= max(0.0, 1.0 + float(yf) / 0.15)
 
-            if not locked or cur_dist is None or guard_valid_ratio < quality_cfg.hard_invalid_depth_ratio:
+            if not valid_depth_lock:
                 f = r = d_cmd = yaw_rate = 0.0
             else:
                 if eff_dist <= close_range_m:
@@ -984,7 +991,13 @@ async def run_dino_visual_servo(
                 scale = sc.depth_speed_scale(eff_dist, slow_dist, stop_dist, 0.22)
                 f *= scale
                 r *= scale
-                d_cmd *= scale
+                if allow_climb:
+                    # Follow the look-down ray during translation and correct framing even at standoff.
+                    descent = 0.0 if hold_forward else f * approach_slope
+                    vert_cap = close_speed_mps if close_latched else 1.6
+                    d_cmd = float(np.clip(descent + d_cmd, -min(1.0, vert_cap), vert_cap))
+                else:
+                    d_cmd *= scale
                 if cbf_filter is None:
                     if close_latched:
                         spd = math.sqrt(f * f + r * r + d_cmd * d_cmd)
@@ -995,11 +1008,10 @@ async def run_dino_visual_servo(
                     if alt_m <= min_alt_m + 0.8 and d_cmd > 0.0:
                         d_cmd = 0.0
 
-            switch_after_step = False
+            switch_after_step = standoff_settled = False
             if dt != last_depth_ts:
-                valid_depth_lock = locked and cur_dist is not None and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
                 if part_stage == "whole":
-                    switch_hit = valid_depth_lock and (cur_dist <= switch_depth or eff_dist <= stop_dist)
+                    switch_hit = valid_depth_lock and max(raw_dist, cur_dist) <= switch_depth
                     switch_streak = switch_streak + 1 if switch_hit else 0
                     switch_after_step = switch_streak >= 2
                 range_hit = bool(
@@ -1011,11 +1023,18 @@ async def run_dino_visual_servo(
                 if part_stage == "whole":
                     range_hit = False
                 elif part_stage == "part":
-                    range_hit = (range_hit and valid_depth_lock and cur_dist <= stop_dist + 1.5
+                    range_hit = (at_standoff and cur_dist <= stop_dist + part_depth_margin
                                  and max(abs(xf), abs(yf)) <= near_center_gate)
+                    in_frame_at_standoff = at_standoff and max(abs(cx), abs(cy), abs(xf), abs(yf)) <= 0.9
+                    if in_frame_at_standoff:
+                        if settled_since is None:
+                            settled_since = time.monotonic()
+                        standoff_settled = time.monotonic() - settled_since >= settle_duration
+                    else:
+                        settled_since = None
                 confirm_count = (confirm_count + 1) if range_hit else 0
                 last_depth_ts = dt
-            if part_cfg is not None and locked and eff_dist is not None and eff_dist <= stop_dist:
+            if hold_forward:
                 # Use yaw and vertical centring at the standoff while avoiding further forward drift.
                 f = r = 0.0
                 if guard_d is not None and guard_d <= depth_guard_m + 0.5:
@@ -1032,8 +1051,8 @@ async def run_dino_visual_servo(
                     cam_rot_world=cam_rot,
                     drone_yaw_rad=drone_yaw,
                 )
-                # During range confirmation, command zero ground velocity (keeping DOB wind counter-thrust & yaw centering)
-                u_nom_step = (0.0, 0.0, 0.0, yaw_rate) if confirm_count > 0 else (f, r, d_cmd, yaw_rate)
+                # Part confirmation keeps vertical centering active at the stationary horizontal reference.
+                u_nom_step = (0.0, 0.0, 0.0, yaw_rate) if confirm_count > 0 and not hold_forward else (f, r, d_cmd, yaw_rate)
                 cbf_res = cbf_filter.filter_command(
                     u_nom=u_nom_step,
                     prev_u=prev_u4,
@@ -1048,6 +1067,7 @@ async def run_dino_visual_servo(
                     now_s=time.monotonic(),
                     alt_m=alt_m,
                     speed_cap_mps=close_speed_mps if close_latched else None,
+                    hold_forward=hold_forward,
                     approach_corridor=corridor,
                     neighbor_states=neighbor_source() if callable(neighbor_source) else neighbor_source,
                 )
@@ -1063,7 +1083,7 @@ async def run_dino_visual_servo(
                 if cbf_res.filter_intervention_norm > 0.02:
                     cbf_interventions += 1
             else:
-                if confirm_count > 0:
+                if confirm_count > 0 and not hold_forward:
                     f = r = d_cmd = yaw_rate = 0.0
                     prev_cmd[:] = 0.0
                     prev_u4[:] = 0.0
@@ -1071,6 +1091,8 @@ async def run_dino_visual_servo(
                     # Smooth slew-rate limit on body velocity (legacy baseline_p)
                     max_delta = 1.8 * tick_dt
                     cmd_vec = np.clip(np.array([f, r, d_cmd], dtype=float), prev_cmd - max_delta, prev_cmd + max_delta)
+                    if hold_forward:
+                        cmd_vec[:2] = 0.0
                     f, r, d_cmd = float(cmd_vec[0]), float(cmd_vec[1]), float(cmd_vec[2])
                     prev_cmd = cmd_vec
                     prev_u4 = np.array([f, r, d_cmd, yaw_rate], dtype=float)
@@ -1126,7 +1148,9 @@ async def run_dino_visual_servo(
                 "locked": locked,
             }
             if part_cfg is not None:
-                step_row.update(tracking_stage=part_stage, part_search_roi=search_window)
+                step_row.update(tracking_stage=part_stage, part_search_roi=search_window,
+                                raw_depth_m=round(float(raw_dist), 3) if raw_dist is not None else None,
+                                standoff_hold=hold_forward)
             if cbf_filter is not None:
                 step_row["dob_est_ned"] = [round(float(v), 3) for v in cbf_filter.dob.disturbance_ned]
             if cbf_res is not None:
@@ -1146,9 +1170,6 @@ async def run_dino_visual_servo(
             if collision_flags.get(drone_id, 0) > col_baseline:
                 stop_reason = "collision_guard"
                 break
-            if confirm_count >= confirm_target:
-                stop_reason = "range_confirmed"
-                break
             if guard_d is not None and guard_d < depth_guard_m:
                 stop_reason = "depth_guard"
                 break
@@ -1161,13 +1182,20 @@ async def run_dino_visual_servo(
             if lost_count >= 15:
                 stop_reason = "tracking_lost"
                 break
+            if confirm_count >= confirm_target:
+                stop_reason = "range_confirmed"
+                break
+            if standoff_settled:
+                stop_reason = "standoff_settled"
+                break
 
             if switch_after_step:
                 near_source_range = cur_dist
                 mag = float(np.clip(reference_depth / max(cur_dist, 0.5), 0.65, 3.0))
                 near_center = np.clip((np.array([xf, yf]) + 1) / 2 + part_offset * mag, 0.0, 1.0)
                 part_stage = "part"
-                stage_events.append({"step": len(steps), "stage": part_stage, "depth_m": round(cur_dist, 3)})
+                stage_events.append({"step": len(steps), "stage": part_stage, "depth_m": round(cur_dist, 3),
+                                     "raw_depth_m": round(raw_dist, 3)})
                 xf = yf = None
                 confirm_count = 0
 
@@ -1219,7 +1247,7 @@ async def run_dino_visual_servo(
             "final_stage": part_stage, "stage_events": stage_events,
         },
         "stop_reason": stop_reason,
-        "succeeded": (stop_reason == "range_confirmed" or
+        "succeeded": (stop_reason in ("range_confirmed", "standoff_settled") or
                       (part_cfg is None and stop_reason in ("depth_guard", "altitude_guard"))),
         "start_wall_s": round(t0_wall, 3),
         "duration_s": round(time.monotonic() - t0, 2),

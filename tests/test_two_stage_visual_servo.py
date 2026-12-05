@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import cv2
@@ -46,7 +47,7 @@ class TwoStageServoTests(unittest.TestCase):
         self.assertAlmostEqual(window[2] - window[0], 0.25, delta=0.001)
         self.assertEqual(response[0, 0], -1)
 
-    def test_switch_requires_fresh_depth_and_part_lock_before_range_stop(self):
+    def run_sequence(self, observations, *, guards=None, part_response=None, **overrides):
         drone = Mock()
         drone.get_ground_truth_kinematics.return_value = {
             "pose": {"position": {"x": 0, "y": 0, "z": -15}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
@@ -57,9 +58,18 @@ class TwoStageServoTests(unittest.TestCase):
         matcher.build_part_prototype.return_value = ("part", 4, 0.4)
         matcher.query.return_value = (0.0, 0.0, 0.2, 0.8, None)
         pairs = []
-        for rgb_ts, (depth_ts, dist) in enumerate([(1, 18), (2, 6.3), (2, 6.3), (3, 6.3), (4, 6.2), (5, 6.1)], 1):
+        for rgb_ts, (depth_ts, dist) in enumerate(observations, 1):
             pairs.append((rgb_ts, None, depth_ts, np.full((60, 80), dist, dtype=np.float32)))
-        frames = Mock(next_pair=AsyncMock(side_effect=pairs))
+        clock = [0.0]
+        sequence = iter(pairs)
+
+        async def next_pair(*args, **kwargs):
+            clock[0] += 1.0
+            return next(sequence)
+
+        frames = Mock(next_pair=AsyncMock(side_effect=next_pair))
+        guard = servo._central_guard_depth if guards is None else Mock(side_effect=[(depth, 1.0) for depth in guards])
+        query = servo.query_part_window if part_response is None else Mock(return_value=part_response)
         with (
             patch.object(servo, "ServoFrameBuffer", return_value=frames),
             patch.object(servo, "decode_image", return_value=(np.zeros((120, 160, 3), np.uint8), None)),
@@ -67,19 +77,47 @@ class TwoStageServoTests(unittest.TestCase):
             patch.object(servo, "_quat_to_rot", return_value=None),
             patch.object(servo, "_hover_zero", new_callable=AsyncMock),
             patch.object(servo.asyncio, "sleep", new_callable=AsyncMock),
+            patch.object(servo, "time", SimpleNamespace(monotonic=lambda: clock[0], time=lambda: clock[0])),
+            patch.object(servo, "_central_guard_depth", guard),
+            patch.object(servo, "query_part_window", query),
         ):
             result = asyncio.run(servo.run_dino_visual_servo(
                 client=None, drone=drone, drone_id="Drone1", target_id="part", matcher=matcher,
                 template_image_path="unused", collision_flags={},
                 servo_cfg={"template_roi": [.2, .2, .8, .8], "part_tracking": {"part_roi": [.45, .45, .55, .55]},
                            "stop_dist_m": 6.5, "confirm_frames": 2, "ema_alpha_depth": 1.0,
-                           "evaluate_capture_quality": False},
+                           "evaluate_capture_quality": False, **overrides},
             ))
+        return result, matcher
+
+    def test_switch_requires_fresh_depth_and_part_lock_before_range_stop(self):
+        result, matcher = self.run_sequence([(1, 18), (2, 6.3), (2, 6.3), (3, 6.3), (4, 6.2), (5, 6.1)])
         self.assertEqual(result["stop_reason"], "range_confirmed")
         self.assertEqual([row["tracking_stage"] for row in result["trace"]], ["whole"] * 4 + ["part"] * 2)
         self.assertEqual([row["confirm"] for row in result["trace"]], [0, 0, 0, 0, 1, 2])
         self.assertEqual(result["part_tracking"]["stage_events"][0]["step"], 4)
         self.assertEqual([call.args[1] for call in matcher.query.call_args_list], ["whole"] * 4 + ["part"] * 2)
+
+    def test_standoff_settles_with_recessed_part_and_keeps_climb_and_yaw(self):
+        result, _ = self.run_sequence([(1, 31), (2, 29), (3, 29)] + [(i, 12) for i in range(4, 11)],
+                                      guards=[6.0] * 10, part_response=(0.3, -0.4, 0.2, 0.8, None, None),
+                                      part_switch_depth_m=30, part_standoff_settle_s=6, allow_climb=True,
+                                      camera_pitch_deg=-35.0)
+        self.assertEqual(result["stop_reason"], "standoff_settled")
+        self.assertEqual(result["part_tracking"]["stage_events"][0]["depth_m"], 29.0)
+        part_steps = [row for row in result["trace"] if row["tracking_stage"] == "part"]
+        self.assertEqual(len(part_steps), 7)
+        for row in part_steps:
+            self.assertEqual(row["cmd_body"][:2], [0.0, 0.0])
+            self.assertLess(row["cmd_body"][2], 0.0)
+            self.assertGreater(row["cmd_body"][3], 0.0)
+            self.assertEqual(row["confirm"], 0)
+
+    def test_depth_guard_takes_precedence_over_standoff(self):
+        result, _ = self.run_sequence([(1, 29), (2, 29), (3, 8)], guards=[10, 10, 2.0],
+                                      part_switch_depth_m=30, part_standoff_settle_s=0,
+                                      part_response=(0.0, 0.0, 0.2, 0.8, None, None))
+        self.assertEqual(result["stop_reason"], "depth_guard")
 
 
 if __name__ == "__main__":

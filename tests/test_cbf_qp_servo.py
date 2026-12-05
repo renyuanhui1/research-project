@@ -54,6 +54,14 @@ def _project_point_normalized(
 
 
 class TestCBFQPServo(unittest.TestCase):
+    def test_standoff_brakes_forward_without_suppressing_vertical_or_yaw(self) -> None:
+        cbf = CBFQPVisualServoFilter(CBFQPConfig(enable_dob=False))
+        result = cbf.filter_command(u_nom=(0.0, 0.0, -0.3, 0.2), prev_u=(1.0, 0.0, 0.0, 0.0),
+                                    dt=0.1, alt_m=30.0, hold_forward=True)
+        self.assertLessEqual(result.u_safe[0], 0.0)
+        self.assertLess(result.u_safe[2], 0.0)
+        self.assertGreater(result.u_safe[3], 0.0)
+
     def test_dino_range_confirmation_reports_the_guard_depth(self) -> None:
         drone = Mock()
         drone.get_ground_truth_kinematics.return_value = {

@@ -21,6 +21,7 @@ from harbor.part_recheck import (
     DEFAULT_CONFIG,
     HarborPartVLM,
     _needs_sim_reset,
+    _verify_frozen_start,
     camera_rot_from_yaw_pitch,
     estimate_target_center_from_depth,
     evaluate_capture_geometry,
@@ -39,6 +40,28 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.cfg = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
         self.scoring = self.cfg["scoring"]
         self.fish_gt = next(t["evaluation_gt"] for t in self.cfg["targets"] if t["target_id"] == "Building_071")
+
+    def test_locked_round1_keeps_shared_pixels_and_records_live_alignment(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            img = np.random.default_rng(62).integers(0, 255, (120, 200, 3), dtype=np.uint8)
+            locked_path, live_path = root / "locked.png", root / "live.png"
+            cv2.imwrite(str(locked_path), img)
+            cv2.imwrite(str(live_path), np.roll(img, (5, -3), axis=(0, 1)))
+            locked = {"jpg_path": str(locked_path), "cam_pos_ned": [1, 2, -10], "cam_rot_matrix": np.eye(3)}
+            live = {**locked, "jpg_path": str(live_path), "cam_pos_ned": [1.05, 2, -10]}
+            reference = {"image": str(locked_path), "kind": "damage_part", "view": "locked_round1",
+                         "part_roi": [.45, .45, .55, .55], "whole_roi": [.3, .3, .7, .7]}
+            with patch("harbor.part_recheck.register_reference_rois", side_effect=AssertionError):
+                path, servo_input, info = prepare_round1_template(locked, root / "out", [.3, .3, .7, .7], reference)
+            self.assertEqual(path, locked_path)
+            self.assertEqual(info["source"], "live_locked_round1")
+            self.assertEqual(servo_input["part_tracking"]["part_roi"], reference["part_roi"])
+            alignment = _verify_frozen_start(locked, live, reference["whole_roi"])
+            self.assertTrue(alignment["passed"])
+            self.assertEqual(json.loads(json.dumps(alignment))["whole_roi_shift_px"], [-3, 5])
+            self.assertFalse(_verify_frozen_start(locked, {**live, "cam_pos_ned": [2, 2, -10]},
+                                                  reference["whole_roi"])["passed"])
 
     def test_writes_live_registered_damage_crop_and_overlay(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

@@ -39,6 +39,7 @@ if str(ROOT / "src") not in sys.path:
 from common.paths import CONFIGS, RUNS, SIMULATION_DIR, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode_image
+from common.start_state import start_state_check
 from coordination.visual_servo import (
     DEFAULT_DINO_WEIGHTS, DEFAULT_STATS_EPISODE, NativeWindDriver, SharedDinoMatcher,
     hold_dob_hover, run_dino_visual_servo,
@@ -773,6 +774,8 @@ async def _stage_drone_at_start(
     yaw_deg: float,
     camera_pitch_deg: float,
     transit_alt_m: float = 80.0,
+    *,
+    precise: bool = False,
 ) -> dict[str, Any]:
     """Safely move drone to an episode start pose via elevated transit, then stabilize hover."""
     from projectairsim.types import Pose, Quaternion, Vector3
@@ -838,6 +841,20 @@ async def _stage_drone_at_start(
         pass
     drone.set_camera_pose("FrontCamera", _camera_pose(camera_pitch_deg))
     await asyncio.sleep(0.9)
+    if precise:
+        expected = {"position_ned_m": position_ned, "yaw_deg": yaw_deg, "position_tolerance_m": 0.25,
+                    "yaw_tolerance_deg": 0.6, "speed_tolerance_mps": 0.12, "tilt_tolerance_deg": 0.8}
+        deadline = time.monotonic() + 36.0
+        stable = 0
+        while time.monotonic() < deadline:
+            check = start_state_check(drone.get_ground_truth_kinematics(), expected)
+            stable = stable + 1 if check["passed"] else 0
+            if stable >= 4:
+                return {"position_ned": check["position_ned_m"], "yaw_deg": check["yaw_deg"], "start_state": check}
+            velocity = np.clip(0.6 * (np.asarray(position_ned) - check["position_ned_m"]), -0.6, 0.6)
+            task = await drone.move_by_velocity_async(*velocity.tolist(), duration=0.22, yaw=yaw_rad, yaw_is_rate=False)
+            await asyncio.wait_for(task, timeout=4.0)
+        raise RuntimeError(f"Start pose did not settle: {check}")
     kin = drone.get_ground_truth_kinematics()
     return {
         "position_ned": [
@@ -930,6 +947,36 @@ def _needs_sim_reset(
 def _strip_runtime_arrays(cap: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in cap.items() if k not in ("depth_arr", "cam_rot_matrix")}
 
+
+def _load_frozen_round1(folder: Path) -> dict[str, Any]:
+    cap = json.loads((folder / "capture.json").read_text(encoding="utf-8"))["capture"]
+    with np.load(cap["npz_path"], allow_pickle=False) as data:
+        depth = data["depth_m"].astype(np.float32)
+    return {**cap, "depth_arr": depth, "cam_rot_matrix": quat_wxyz_to_rot(*cap["cam_rot_wxyz"])}
+
+
+def _verify_frozen_start(locked, live, whole_roi):
+    """Check pose and RGB alignment before using a locked Round-1 frame directly."""
+    from perception.inspection_template import pixel_box
+
+    pos_delta = math.dist(locked["cam_pos_ned"], live["cam_pos_ned"])
+    relative_rot = locked["cam_rot_matrix"].T @ live["cam_rot_matrix"]
+    rot_delta = math.degrees(math.acos(np.clip((np.trace(relative_rot) - 1) / 2, -1, 1)))
+    reference = cv2.imread(locked["jpg_path"], cv2.IMREAD_GRAYSCALE)
+    current = cv2.imread(live["jpg_path"], cv2.IMREAD_GRAYSCALE)
+    h, w = reference.shape
+    x0, y0, x1, y1 = pixel_box(whole_roi, reference.shape)
+    sx, sy = max(0, x0 - 36), max(0, y0 - 36)
+    search = current[sy:min(h, y1 + 36), sx:min(w, x1 + 36)]
+    response = cv2.matchTemplate(search, reference[y0:y1, x0:x1], cv2.TM_CCOEFF_NORMED)
+    _, correlation, _, (x, y) = cv2.minMaxLoc(response)
+    shift = [int(x + sx - x0), int(y + sy - y0)]
+    return {"position_delta_m": pos_delta, "rotation_delta_deg": rot_delta, "whole_roi_shift_px": shift,
+            "whole_roi_correlation": correlation, "template_mapping": "direct_locked_round1",
+            "locked_roi_registration_residual_px": 0.0,
+            "passed": pos_delta <= 0.4 and rot_delta <= 1.5 and max(map(abs, shift)) <= 28 and correlation >= 0.7}
+
+
 def prepare_round1_template(cap, out_dir, legacy_roi, reference=None, *, capture_role="round1_far"):
     """Prepare an image-only servo input, persisting the selected part and provenance."""
     image_path = Path(cap["jpg_path"])
@@ -944,17 +991,21 @@ def prepare_round1_template(cap, out_dir, legacy_roi, reference=None, *, capture
     use_part_stage = False
     if reference is not None:
         reference_path = project_path(reference["image"])
-        ref_rgb = cv2.imread(str(reference_path))
-        if ref_rgb is None:
-            raise FileNotFoundError(f"Inspection reference image not found: {reference_path}")
         part_roi, whole_roi = reference["part_roi"], reference["whole_roi"]
-        registration_result = register_reference_rois(ref_rgb, image, part_roi, whole_roi)
-        if registration_result is not None:
-            part_roi, whole_roi, registration = registration_result
-            source = "live_registered_reference"
+        if reference.get("view") == "locked_round1" and reference_path == image_path.resolve():
+            source = "live_locked_round1"
+            registration = {"identity": True, "residual_px": 0.0}
         else:
-            source = "historical_reference_registration_failed"
-            selected_path = reference_path
+            ref_rgb = cv2.imread(str(reference_path))
+            if ref_rgb is None:
+                raise FileNotFoundError(f"Inspection reference image not found: {reference_path}")
+            registration_result = register_reference_rois(ref_rgb, image, part_roi, whole_roi)
+            if registration_result is not None:
+                part_roi, whole_roi, registration = registration_result
+                source = "live_registered_reference"
+            else:
+                source = "historical_reference_registration_failed"
+                selected_path = reference_path
         use_part_stage = reference["kind"] == "damage_part"
 
     if selected_path == image_path:
@@ -1297,6 +1348,7 @@ async def run_benchmark(
     dino_device: str = "auto",
     dino_weights: Path = DEFAULT_DINO_WEIGHTS,
     dino_stats_episode: Path = DEFAULT_STATS_EPISODE,
+    frozen_round1_dir: Path | None = None,
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -1383,16 +1435,19 @@ async def run_benchmark(
                 # Step 0: Capture (or load) ONE frozen Round-1 far RGB-D shared by all 3 conditions
                 r1_stem = out_dir / "captures" / tid / vname / "round1_far"
                 print(f"\n================ {tid} / {vname} ================", flush=True)
-                await _stage_drone_at_start(
-                    drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
-                )
-                r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
-                if pending_reset or _needs_sim_reset(r1_cap, scfg["position_ned"]):
-                    drone = await _reset_drone_session()
+                if frozen_round1_dir is not None:
+                    r1_cap = _load_frozen_round1(frozen_round1_dir / tid)
+                else:
                     await _stage_drone_at_start(
                         drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
                     )
                     r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
+                    if pending_reset or _needs_sim_reset(r1_cap, scfg["position_ned"]):
+                        drone = await _reset_drone_session()
+                        await _stage_drone_at_start(
+                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
+                        )
+                        r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
                 r1_geom = evaluate_capture_geometry(
                     cam_pos_ned=r1_cap["cam_pos_ned"],
                     cam_rot=r1_cap["cam_rot_matrix"],
@@ -1413,6 +1468,8 @@ async def run_benchmark(
                 reference = tgt.get("inspection_reference")
                 template_path, template_input, template_metadata = prepare_round1_template(
                     r1_cap, r1_stem.parent, legacy_roi, reference)
+                if frozen_round1_dir is not None and template_metadata["source"] != "live_locked_round1":
+                    raise ValueError(f"{tid}: frozen start requires a template on the exact locked Round-1 image")
 
                 for cond in conditions:
                     t_cond_start = time.monotonic()
@@ -1435,8 +1492,17 @@ async def run_benchmark(
                         if pending_reset:
                             drone = await _reset_drone_session()
                         staged = await _stage_drone_at_start(
-                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
+                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                            precise=frozen_round1_dir is not None,
                         )
+                        if frozen_round1_dir is not None:
+                            live_start = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "start_pose_check")
+                            alignment = _verify_frozen_start(r1_cap, live_start, template_metadata["whole_roi"])
+                            (ep_dir / "start_alignment.json").write_text(json.dumps({
+                                **alignment, "staged": staged, "capture": _strip_runtime_arrays(live_start),
+                            }, indent=2), encoding="utf-8")
+                            if not alignment["passed"]:
+                                raise RuntimeError(f"{tid}: start does not match frozen frame: {alignment}")
 
                     if cond == "far_only":
                         # Condition A: No flight, assess Round-1 image only
@@ -1879,6 +1945,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--address", default="172.21.192.1")
     p.add_argument("--mode", choices=("verify-starts", "run"), required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--frozen-round1-dir", type=Path, help="Shared live captures indexed by target ID")
     p.add_argument("--targets", nargs="*", default=None, help="Filter target IDs (default: all 4)")
     p.add_argument("--views", nargs="*", choices=("direct", "occluded"), default=None)
     p.add_argument("--conditions", nargs="*", choices=("far_only", "preset_recheck", "active_viewpoint"), default=None)
@@ -1970,6 +2037,7 @@ def main(argv: list[str] | None = None) -> None:
                 dino_device=args.dino_device,
                 dino_weights=args.dino_weights,
                 dino_stats_episode=args.dino_stats_episode,
+                frozen_round1_dir=args.frozen_round1_dir,
             )
         )
 
