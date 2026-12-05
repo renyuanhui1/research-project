@@ -31,6 +31,13 @@
 
 ---
 
+## 2026-12-05 高远斜俯视双模板闭环试飞
+
+- **目的与环境**。比较实时 FBX 网格差投影与 GPT-6.2-Sol 首帧 RGB 盲标。Windows UE 5.2 按 Harbor → Airport 串行，AirSim `192.168.31.178`，DINOv2 ViT-S/14 CPU，DOB-CBF-QP，无风，`--vlm none`。四个目标分别按 50 或 78 m 斜距、−35° 俯角起飞，30 m 切换，停距 6 或 8 m。
+- **方法**。每目标锁定一张同步 RGB-D，先存盲框及图像哈希，再将真实 FBX 网格差投影到同一相机和深度。两臂共用整目标框和飞行代码 `513f8d4`。用位姿和 RGB 匹配复核开飞一致性，同一 3D 评分器复算并逐张目检终帧。[实验报告](/home/hui/research-project/runs/flight/20261205-pilot-far-2way-comparison/report.md)
+- **结果**。八趟有效飞行全部切到部位，六趟确认停距，两趟 Building_112 停距稳定退出。最大停距误差 0.84 m，零碰撞、零超时。3D 和 GPT 分别目检拍清 4/4、3/4，原 3D 评分各 2/4。楼顶开口两臂可辨，Vessel_037 的 GPT 趟确认停距，折翼 3D 趟拍清，GPT 趟仍有翼根裁切。[数据和位姿](/home/hui/research-project/runs/flight/20261205-pilot-far-2way-comparison/summary.json) · [目检记录](/home/hui/research-project/runs/flight/20261205-pilot-far-2way-comparison/manual_closeup_review.json)
+- **复核与中断**。早期 Harbor 预检重采，另一次 JSON 记录错误发生于发出伺服速度之前。Airport `Aircraft_017` GPT 趟遇 SIGTERM，按同配置补飞并保留已完成的折翼趟。284 项单测通过，两场 UE 均关闭，最终编辑器及游戏进程 0。高远起点、爬升和停车调整的单项贡献尚未消融验证。[单测日志](/home/hui/research-project/runs/flight/20261205-pilot-far-2way-comparison/unittest.log) · [UE 进程记录](/home/hui/research-project/runs/flight/20261205-pilot-far-2way-comparison/ue_processes.jsonl)
+
 ## 2026-12-05 任务 1 损伤部位模板与两级视觉伺服离线核验
 
 80 个目标的 FBX 配对均齐全。65 个受损目标中 60 个通过双向网格差核验，58 个产出受损部位裁图，15 个完好目标产出主体复核图。重点检查、回退原因、测试日志和后续串行实飞命令见 [离线实验记录](experiments/2026-12-route1-damage-templates.md)。
