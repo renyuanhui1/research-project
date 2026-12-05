@@ -57,6 +57,12 @@ def start_pose(row, slant, yaw_offset_deg=0.0):
     return {"position_ned": drone.tolist(), "yaw_deg": yaw, "camera_pitch_deg": PITCH_DEG}
 
 
+def inspection_min_alt_m(row, target_top_z):
+    # Tower approaches follow the shaft, so reserve clearance above the apron.
+    clearance_alt_m = 5.0 if row["category"] == "tower" else float(target_top_z) + 0.75
+    return max(float(row["min_alt_m"]), clearance_alt_m)
+
+
 def prepare(scene, out, geometry_summary):
     # Keep geometry imports and file reads downstream of the recorded RGB decisions.
     from harbor import damage_geometry_template as geom
@@ -127,7 +133,7 @@ def prepare(scene, out, geometry_summary):
                 targets[arm].append({
                     **row, "starts": {"direct": frozen["start"]}, "stop_dist_m": MISSIONS[scene][1][tid][1],
                     "evaluation_gt": {**row["evaluation_gt"], "part_surface_samples_ue_m": surface_samples},
-                    "min_alt_m": max(row["min_alt_m"], float(bounds[1, 2]) + 0.75),
+                    "min_alt_m": inspection_min_alt_m(row, bounds[1, 2]),
                     "inspection_reference": {"image": str(image_path), "view": "locked_round1", "kind": "damage_part",
                                              "part_roi": roi, "whole_roi": whole_roi},
                 })
