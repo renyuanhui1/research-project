@@ -42,7 +42,9 @@ from control.cbf_qp_servo import (
     yaw_rotation_z,
 )
 from perception.extract_dino_features import IMAGENET_MEAN, IMAGENET_STD, load_model, to_input_tensor
+from perception.inspection_template import crop_image, pixel_box
 from perception.opening_geometry import opening_candidates
+from perception.part_matching import roi_overlap_weights
 from perception.rgbd_entry import CV_TO_SIM
 
 
@@ -308,30 +310,37 @@ class SharedDinoMatcher:
         bgr = cv2.imread(str(template_image_path))
         if bgr is None:
             raise FileNotFoundError(f"Template image not found: {template_image_path}")
-        rgb = np.ascontiguousarray(bgr[:, :, ::-1])
+        return self._prototype_from_rgb(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), roi)
+
+    @torch.no_grad()
+    def _prototype_from_rgb(self, rgb, roi):
         zt = self._encode(rgb[None], bs=1)[0].to(self.device)
-        zt = (zt - self.zm) / self.zs
+        patches = F.normalize((zt - self.zm) / self.zs, dim=-1)
+        if roi is None:
+            return F.normalize(patches.mean(0), dim=0), int(patches.shape[0])
+        weights, _ = roi_overlap_weights(roi, self.grid, padding=0)
+        weights = torch.as_tensor(weights.ravel(), dtype=patches.dtype, device=self.device)
+        return F.normalize(weights @ patches, dim=0), int(torch.count_nonzero(weights).item())
 
-        if roi is not None:
-            x0, y0, x1, y1 = [float(v) for v in roi]
-            axis = (torch.arange(self.grid, device=self.device, dtype=torch.float32) + 0.5) / self.grid
-            vv, uu = torch.meshgrid(axis, axis, indexing="ij")
-            mask = (
-                (uu.reshape(-1) >= x0)
-                & (uu.reshape(-1) <= x1)
-                & (vv.reshape(-1) >= y0)
-                & (vv.reshape(-1) <= y1)
-            )
-            if not bool(mask.any()):
-                raise ValueError(f"Template ROI {roi} covers 0 patches on {self.grid}x{self.grid} grid")
-            selected = zt[mask]
-            patch_count = int(mask.sum().item())
-        else:
-            selected = zt
-            patch_count = int(zt.shape[0])
-
-        proto = F.normalize(F.normalize(selected, dim=-1).mean(0), dim=0)
-        return proto, patch_count
+    def build_part_prototype(self, image_path, roi, whole_roi):
+        """Encode the part inside a high-resolution contextual window."""
+        bgr = cv2.imread(str(image_path))
+        if bgr is None:
+            raise FileNotFoundError(f"Template image not found: {image_path}")
+        roi = np.asarray(roi)
+        whole = np.asarray(whole_roi)
+        part_center = (roi[:2] + roi[2:]) / 2
+        # Retain equal fractions of each axis, preserving the camera aspect ratio.
+        width = float(np.clip(max(0.25, 2.3 * max(roi[2:] - roi[:2]),
+                                  0.8 * max(whole[2:] - whole[:2])), 0.25, 1.0))
+        context_box = centered_window(part_center, width)
+        pixels = pixel_box(context_box, bgr.shape)
+        size = np.array(bgr.shape[1::-1])
+        low, high = pixels[:2] / size, pixels[2:] / size
+        relative_roi = np.clip((roi - np.tile(low, 2)) / np.tile(high - low, 2), 0.0, 1.0)
+        rgb = cv2.cvtColor(crop_image(bgr, context_box), cv2.COLOR_BGR2RGB)
+        proto, count = self._prototype_from_rgb(rgb, relative_roi)
+        return proto, count, width
 
     @torch.no_grad()
     def query(
@@ -359,6 +368,28 @@ class SharedDinoMatcher:
         sim_2d = sim_for_ctrl.clamp_min(-1.0).reshape(self.grid, self.grid).detach().cpu().numpy().astype(np.float32)
         return float(center[0]), float(center[1]), float(mass), float(peak), sim_2d
 
+
+
+def centered_window(center, width):
+    low = np.clip(np.asarray(center) - width / 2, 0.0, 1.0 - width)
+    return np.r_[low, low + width]
+
+
+def query_part_window(matcher, rgb, depth, proto, center, width, gate_max_d):
+    """Match native RGB and co-registered depth crops, then return full-frame coordinates."""
+    window = centered_window(center, width)
+    pixels = pixel_box(window, rgb.shape)
+    size = np.asarray(rgb.shape[1::-1])
+    actual = pixels / np.tile(size, 2)
+    cx, cy, mass, peak, response = matcher.query(
+        crop_image(rgb, window), proto, depth_arr=crop_image(depth, actual), max_depth_m=gate_max_d)
+    full_center = actual[:2] + (np.array([cx, cy]) + 1) * 0.5 * (actual[2:] - actual[:2])
+    if response is not None:
+        x0, y0, x1, y1 = pixel_box(actual, response.shape)
+        full_response = np.full_like(response, -1.0)
+        full_response[y0:y1, x0:x1] = cv2.resize(response, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
+        response = full_response
+    return (*((full_center * 2) - 1), mass, peak, response, actual.tolist())
 
 class ServoFrameBuffer:
     """Thread-safe synchronized RGB + Depth frame subscriber for one active servo UAV.
@@ -760,6 +791,17 @@ async def run_dino_visual_servo(
     roi = servo_cfg.get("template_roi")
     proto, patch_count = matcher.build_prototype(template_image_path, roi=roi)
 
+    part_cfg = servo_cfg.get("part_tracking")
+    part_proto = None
+    part_patch_count = None
+    part_width = None
+    if part_cfg is not None:
+        part_proto, part_patch_count, part_width = matcher.build_part_prototype(
+            template_image_path, part_cfg["part_roi"], roi)
+        whole = np.asarray(roi)
+        part = np.asarray(part_cfg["part_roi"])
+        part_offset = (part[:2] + part[2:] - whole[:2] - whole[2:]) / 2
+
     pitch_deg = float(servo_cfg.get("camera_pitch_deg", -30.0))
     stop_dist = float(servo_cfg.get("stop_dist_m", 5.8))
     if "min_safe_stop_dist_m" in servo_cfg or "stop_dist_m" not in servo_cfg:
@@ -769,6 +811,14 @@ async def run_dino_visual_servo(
     depth_arr = None
     slow_dist = float(servo_cfg.get("slow_dist_m", 24.0))
     close_range_m = float(servo_cfg.get("close_range_m", 12.0))
+    switch_depth = max(stop_dist + 3.0, float(servo_cfg.get("part_switch_depth_m", close_range_m)))
+    part_stage = "whole" if part_cfg is not None else "single"
+    stage_events = []
+    switch_streak = 0
+    near_center = None
+    reference_depth = None
+    near_source_range = None
+    near_center_gate = float(servo_cfg.get("part_center_gate", 0.18))
     close_speed_mps = float(servo_cfg.get("close_speed_mps", 0.75))
     depth_gate_margin_m = float(servo_cfg.get("depth_gate_margin_m", 15.0))
     v_forward = float(servo_cfg.get("v_forward_mps", 2.2))
@@ -871,9 +921,17 @@ async def run_dino_visual_servo(
 
             # Depth-gated foreground lock prevents distant twin structures from hijacking the target
             gate_max_d = (df + depth_gate_margin_m) if (df is not None and df < 45.0) else None
-            cx, cy, mass, peak, sim_2d = matcher.query(
-                rgb, proto, depth_arr=depth_arr, max_depth_m=gate_max_d
-            )
+            search_window = None
+            if part_stage == "part":
+                live_range = df if df is not None else near_source_range
+                mag = float(np.clip(reference_depth / max(live_range, 0.5), 0.65, 3.0))
+                width = float(np.clip(part_width * mag, 0.25, 0.92))
+                cx, cy, mass, peak, sim_2d, search_window = query_part_window(
+                    matcher, rgb, depth_arr, part_proto, near_center, width, gate_max_d)
+            else:
+                cx, cy, mass, peak, sim_2d = matcher.query(
+                    rgb, proto, depth_arr=depth_arr, max_depth_m=gate_max_d
+                )
             locked = peak >= min_peak
             lost_count = 0 if locked else (lost_count + 1)
 
@@ -884,8 +942,14 @@ async def run_dino_visual_servo(
             # Reject sudden far-background depth jumps once locked onto a foreground target
             if raw_dist is not None and df is not None and df < 45.0 and raw_dist > df + depth_gate_margin_m:
                 raw_dist = None
+            if part_cfg is not None and (raw_dist is not None and raw_dist >= 500):
+                raw_dist = None
             if raw_dist is not None:
                 df = sc.ema_update(df, raw_dist, ema_alpha_d)
+                if part_stage == "part":
+                    near_center = (np.array([xf, yf]) + 1) / 2
+                elif part_stage == "whole" and reference_depth is None:
+                    reference_depth = float(part_cfg.get("reference_depth_m") or raw_dist)
             cur_dist = df if (locked and raw_dist is not None) else None
             guard_d, guard_valid_ratio = _central_guard_depth(depth_arr, with_valid_ratio=True)
             eff_dist = cur_dist if guard_d is None else guard_d if cur_dist is None else min(cur_dist, guard_d)
@@ -931,15 +995,31 @@ async def run_dino_visual_servo(
                     if alt_m <= min_alt_m + 0.8 and d_cmd > 0.0:
                         d_cmd = 0.0
 
+            switch_after_step = False
             if dt != last_depth_ts:
+                valid_depth_lock = locked and cur_dist is not None and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
+                if part_stage == "whole":
+                    switch_hit = valid_depth_lock and (cur_dist <= switch_depth or eff_dist <= stop_dist)
+                    switch_streak = switch_streak + 1 if switch_hit else 0
+                    switch_after_step = switch_streak >= 2
                 range_hit = bool(
                     locked
                     and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
                     and eff_dist is not None
                     and eff_dist <= stop_dist
                 )
+                if part_stage == "whole":
+                    range_hit = False
+                elif part_stage == "part":
+                    range_hit = (range_hit and valid_depth_lock and cur_dist <= stop_dist + 1.5
+                                 and max(abs(xf), abs(yf)) <= near_center_gate)
                 confirm_count = (confirm_count + 1) if range_hit else 0
                 last_depth_ts = dt
+            if part_cfg is not None and locked and eff_dist is not None and eff_dist <= stop_dist:
+                # Use yaw and vertical centring at the standoff while avoiding further forward drift.
+                f = r = 0.0
+                if guard_d is not None and guard_d <= depth_guard_m + 0.5:
+                    d_cmd = 0.0
 
             tick_dt = max(0.04, min(time.monotonic() - prev_tick, 0.4))
             cbf_res = None
@@ -1045,6 +1125,8 @@ async def run_dino_visual_servo(
                 "confirm": confirm_count,
                 "locked": locked,
             }
+            if part_cfg is not None:
+                step_row.update(tracking_stage=part_stage, part_search_roi=search_window)
             if cbf_filter is not None:
                 step_row["dob_est_ned"] = [round(float(v), 3) for v in cbf_filter.dob.disturbance_ned]
             if cbf_res is not None:
@@ -1080,7 +1162,16 @@ async def run_dino_visual_servo(
                 stop_reason = "tracking_lost"
                 break
 
-            # Fire velocity pulse non-blockingly so next perception tick overrides seamlessly
+            if switch_after_step:
+                near_source_range = cur_dist
+                mag = float(np.clip(reference_depth / max(cur_dist, 0.5), 0.65, 3.0))
+                near_center = np.clip((np.array([xf, yf]) + 1) / 2 + part_offset * mag, 0.0, 1.0)
+                part_stage = "part"
+                stage_events.append({"step": len(steps), "stage": part_stage, "depth_m": round(cur_dist, 3)})
+                xf = yf = None
+                confirm_count = 0
+
+            # Fire velocity pulse non-blockingly so next perception tick overrides seamlessly.
             await drone.move_by_velocity_body_frame_async(
                 f, r, d_cmd, duration=0.45, yaw=yaw_rate, yaw_is_rate=True
             )
@@ -1123,8 +1214,13 @@ async def run_dino_visual_servo(
         "template_image": str(template_image_path),
         "template_roi": roi,
         "template_patches": patch_count,
+        "part_tracking": None if part_cfg is None else {
+            **part_cfg, "switch_depth_m": switch_depth, "part_patches": part_patch_count,
+            "final_stage": part_stage, "stage_events": stage_events,
+        },
         "stop_reason": stop_reason,
-        "succeeded": stop_reason in ("range_confirmed", "depth_guard", "altitude_guard"),
+        "succeeded": (stop_reason == "range_confirmed" or
+                      (part_cfg is None and stop_reason in ("depth_guard", "altitude_guard"))),
         "start_wall_s": round(t0_wall, 3),
         "duration_s": round(time.monotonic() - t0, 2),
         "steps": len(steps),

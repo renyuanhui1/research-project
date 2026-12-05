@@ -13,7 +13,7 @@
     360
   ],
   "budget": {
-    "max_duration_s": 100.0,
+    "max_duration_s": 103.0,
     "max_captures": 3,
     "target_stop_dist_m": 6.5,
     "orbit_speed_mps": 4.2,
@@ -46,13 +46,14 @@
     "max_alt_m": 62,
     "depth_guard_m": 2.5,
     "confirm_frames": 3,
-    "max_duration_s": 65.0,
+    "max_duration_s": 68.0,
     "template_roi": [
       0.34,
       0.46,
       0.66,
       0.72
-    ]
+    ],
+    "part_switch_depth_m": 16.0
   },
   "targets": [
     {
@@ -60,14 +61,14 @@
       "neutral_id": "AIRPORT-T1-01",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.67,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.13854166666666667,
+        0.36666666666666664,
+        0.790625,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -87,7 +88,9 @@
         ],
         "part_radius_m": 4.06,
         "part_name_cn": "近侧机身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "机身、两侧主翼与尾翼外形完整。"
       },
       "starts": {
         "direct": {
@@ -108,6 +111,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/01-aircraft-a-intact/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.13854166666666667,
+          0.36666666666666664,
+          0.790625,
+          1.0
+        ],
+        "whole_roi": [
+          0.13854166666666667,
+          0.36666666666666664,
+          0.790625,
+          1.0
+        ],
+        "reference_depth_m": 23.922
       }
     },
     {
@@ -115,14 +136,14 @@
       "neutral_id": "AIRPORT-T1-02",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.67,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.6238174690165236,
+        0.24301216128591283,
+        0.6685441173410186,
+        0.3867178389582907
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -131,18 +152,32 @@
           3.632123232701606
         ],
         "part_center_ue_m": [
-          377.245,
-          231.72,
-          3.705
+          372.3593921375093,
+          224.6271379140817,
+          5.136737105086714
         ],
         "part_normal_ue": [
-          0.707106,
-          -0.707107,
-          0.0
+          -0.550431001312744,
+          -0.8170182112136221,
+          0.17177588695490187
         ],
-        "part_radius_m": 3.17,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.2638538958123964,
+        "part_name_cn": "主翼",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            370.4694462828879,
+            222.03745154670196,
+            3.1577196741958224
+          ],
+          [
+            374.2493379921307,
+            227.21682428146138,
+            7.115754535977604
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "一侧主翼大段向上卷折，翼根蒙皮撕开但主翼仍相连，撕口露出金属折边与内层。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -151,8 +186,8 @@
             216.86,
             -15.838
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 158.527,
+          "camera_pitch_deg": -26.764
         },
         "occluded": {
           "position_ned": [
@@ -163,6 +198,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/02-aircraft-a-wing-curl/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.6238174690165236,
+          0.24301216128591283,
+          0.6685441173410186,
+          0.3867178389582907
+        ],
+        "whole_roi": [
+          0.24895833333333334,
+          0.16944444444444445,
+          0.734375,
+          0.825
+        ],
+        "reference_depth_m": 27.641
       }
     },
     {
@@ -170,14 +223,14 @@
       "neutral_id": "AIRPORT-T1-03",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查机鼻侧壳及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 12.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.0,
+        0.1287037037037037,
+        0.7177083333333333,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -186,18 +239,32 @@
           3.064359704954161
         ],
         "part_center_ue_m": [
-          1002.443,
-          660.435,
-          3.668
+          1009.8222132499338,
+          664.6829934191032,
+          3.5412326072430678
         ],
         "part_normal_ue": [
-          0.707107,
-          -0.707106,
-          0.0
+          0.9035657435574396,
+          0.42497040406688624,
+          0.05448947363224355
         ],
-        "part_radius_m": 6.14,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.6352062640231582,
+        "part_name_cn": "机鼻侧壳",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            1009.1526727472349,
+            664.0803607236535,
+            3.271166209427902
+          ],
+          [
+            1010.4917537526329,
+            665.2856261145529,
+            3.8112990050582334
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "机鼻侧上壳局部压溃并撕开，保留相连翘边及凹入内衬，机身主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -206,8 +273,8 @@
             643.424,
             -17.558
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 114.374,
+          "camera_pitch_deg": -30.988
         },
         "occluded": {
           "position_ned": [
@@ -218,6 +285,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/03-aircraft-a-nose-damage/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.0,
+          0.1287037037037037,
+          0.7177083333333333,
+          1.0
+        ],
+        "whole_roi": [
+          0.0,
+          0.1287037037037037,
+          0.7177083333333333,
+          1.0
+        ],
+        "reference_depth_m": 25.172
       }
     },
     {
@@ -225,14 +310,14 @@
       "neutral_id": "AIRPORT-T1-04",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查水平尾翼、后机身及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.86,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.013541666666666667,
+        0.20277777777777778,
+        0.665625,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -241,18 +326,32 @@
           3.064359704954161
         ],
         "part_center_ue_m": [
-          237.556,
-          221.434,
-          3.732
+          247.4542487247548,
+          223.72619157311897,
+          4.320978084083286
         ],
         "part_normal_ue": [
-          -0.642788,
-          0.766045,
-          0.0
+          0.9430922833553976,
+          0.30706238744348396,
+          0.12763085556796266
         ],
-        "part_radius_m": 4.06,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.5395678425873933,
+        "part_name_cn": "水平尾翼、后机身",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            246.15885891134644,
+            222.3245987455787,
+            2.6298527477122997
+          ],
+          [
+            248.7496385381631,
+            225.12778440065924,
+            6.012103420454272
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: large horizontal-tail/rear fuselage top tear, bent source tail panel and dark scorched recessed opening; original gear/base retained."
       },
       "starts": {
         "direct": {
@@ -261,8 +360,8 @@
             237.869,
             -16.119
           ],
-          "yaw_deg": -50.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -30.838,
+          "camera_pitch_deg": -23.153
         },
         "occluded": {
           "position_ned": [
@@ -273,6 +372,24 @@
           "yaw_deg": 130.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/04-aircraft-a-horizontal-tail/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.013541666666666667,
+          0.20277777777777778,
+          0.665625,
+          1.0
+        ],
+        "whole_roi": [
+          0.013541666666666667,
+          0.20277777777777778,
+          0.665625,
+          1.0
+        ],
+        "reference_depth_m": 22.859
       }
     },
     {
@@ -280,14 +397,14 @@
       "neutral_id": "AIRPORT-T1-05",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 11.5,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.20052083333333334,
+        0.18611111111111112,
+        0.7734375,
+        0.9222222222222223
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -307,7 +424,9 @@
         ],
         "part_radius_m": 5.19,
         "part_name_cn": "近侧机身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "机身、两侧主翼与尾翼外形完整。"
       },
       "starts": {
         "direct": {
@@ -328,6 +447,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/05-aircraft-b-intact/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.20052083333333334,
+          0.18611111111111112,
+          0.7734375,
+          0.9222222222222223
+        ],
+        "whole_roi": [
+          0.20052083333333334,
+          0.18611111111111112,
+          0.7734375,
+          0.9222222222222223
+        ],
+        "reference_depth_m": 25.719
       }
     },
     {
@@ -335,14 +472,14 @@
       "neutral_id": "AIRPORT-T1-06",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.54,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.45583810004466374,
+        0.2911105730913151,
+        0.5134579727903323,
+        0.42098518097398535
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -351,18 +488,32 @@
           3.0812445277955876
         ],
         "part_center_ue_m": [
-          377.979,
-          480.784,
-          3.359
+          372.93868625893697,
+          475.7194997158205,
+          4.154227492764713
         ],
         "part_normal_ue": [
-          0.707106,
-          -0.707107,
-          0.0
+          -0.663102560738103,
+          -0.7336868764518575,
+          0.14831911968754127
         ],
-        "part_radius_m": 3.08,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.6980998314201377,
+        "part_name_cn": "主翼",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            370.3361735745605,
+            472.9223019369157,
+            2.6768001484836783
+          ],
+          [
+            375.54119894331336,
+            478.51669749472535,
+            5.631654837045748
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "一侧主翼大段折叠，翼根出现相连撕裂折边和内部凹入结构，另一侧主翼保持完整。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -371,8 +522,8 @@
             466.136,
             -15.32
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 154.045,
+          "camera_pitch_deg": -27.018
         },
         "occluded": {
           "position_ned": [
@@ -383,6 +534,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/06-aircraft-b-folded-wing/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.45583810004466374,
+          0.2911105730913151,
+          0.5134579727903323,
+          0.42098518097398535
+        ],
+        "whole_roi": [
+          0.0,
+          0.14814814814814814,
+          0.625,
+          0.9583333333333334
+        ],
+        "reference_depth_m": 23.062
       }
     },
     {
@@ -390,14 +559,14 @@
       "neutral_id": "AIRPORT-T1-07",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查座舱外壳及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 11.67,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.0,
+        0.1259259259259259,
+        0.7104166666666667,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -406,18 +575,32 @@
           3.060309659624747
         ],
         "part_center_ue_m": [
-          922.702,
-          800.974,
-          3.358
+          927.9697638461123,
+          804.0579443792667,
+          4.279865523529333
         ],
         "part_normal_ue": [
-          0.707106,
-          -0.707107,
-          0.0
+          0.8738580140848706,
+          0.4463292061981349,
+          0.19277554542573316
         ],
-        "part_radius_m": 5.68,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.6897701711726502,
+        "part_name_cn": "座舱外壳",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            927.1400341161603,
+            803.4845252623369,
+            4.14153827465256
+          ],
+          [
+            928.7994935760644,
+            804.6313634961966,
+            4.4181927724061065
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "座舱外壳局部明显压陷与开裂，凹陷边缘仍附着，机身外形和主翼连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -426,8 +609,8 @@
             784.495,
             -16.813
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 119.816,
+          "camera_pitch_deg": -29.067
         },
         "occluded": {
           "position_ned": [
@@ -438,6 +621,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/07-aircraft-b-collapsed-cockpit/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.0,
+          0.1259259259259259,
+          0.7104166666666667,
+          1.0
+        ],
+        "whole_roi": [
+          0.0,
+          0.1259259259259259,
+          0.7104166666666667,
+          1.0
+        ],
+        "reference_depth_m": 24.172
       }
     },
     {
@@ -445,14 +646,14 @@
       "neutral_id": "AIRPORT-T1-08",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查垂尾和机背及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.34,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.30545209960820746,
+        0.6101780939286313,
+        0.5154843579508024,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -461,18 +662,32 @@
           2.8689545237166727
         ],
         "part_center_ue_m": [
-          237.31,
-          509.654,
-          3.343
+          246.48082271843714,
+          510.47121298155,
+          2.729560971060018
         ],
         "part_normal_ue": [
-          0.707106,
-          -0.707107,
-          0.0
+          0.9990136965968993,
+          0.04195921331104797,
+          -0.014527850154663416
         ],
-        "part_radius_m": 3.62,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 3.766159305888126,
+        "part_name_cn": "垂尾和机背",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            244.9337112330127,
+            505.2747890127068,
+            2.638500613367856e-08
+          ],
+          [
+            248.02793420386158,
+            515.6676369503933,
+            5.45912191573503
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "后机身与尾段整体折弯，一侧垂尾大幅翻折并伴随机背蒙皮撕裂，受损结构仍连着主体。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -481,8 +696,8 @@
             495.333,
             -15.036
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 108.789,
+          "camera_pitch_deg": -37.583
         },
         "occluded": {
           "position_ned": [
@@ -493,6 +708,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/08-aircraft-b-tail-back/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.30545209960820746,
+          0.6101780939286313,
+          0.5154843579508024,
+          1.0
+        ],
+        "whole_roi": [
+          0.2760416666666667,
+          0.39351851851851855,
+          0.778125,
+          1.0
+        ],
+        "reference_depth_m": 21.703
       }
     },
     {
@@ -500,14 +733,14 @@
       "neutral_id": "AIRPORT-T1-09",
       "category": "tower",
       "target_class_hint": "塔台",
-      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "focus_part_request": "检查塔身柱体及外缘及相邻可见构件",
       "min_alt_m": 2.6,
       "stop_dist_m": 8.74,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.43658014521161836,
+        0.37334547526965184,
+        0.5432833330301351,
+        0.7640224542284959
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -516,18 +749,32 @@
           28.68351
         ],
         "part_center_ue_m": [
-          51.731,
-          497.857,
-          35.422
+          46.612403555436835,
+          493.9956129211155,
+          33.53705176920495
         ],
         "part_normal_ue": [
-          0.707107,
-          0.707107,
-          0.0
+          -0.9695862388275238,
+          2.1529139334120458e-16,
+          0.24474992436422932
         ],
-        "part_radius_m": 3.85,
-        "part_name_cn": "近侧塔身",
-        "damage_gt": "damaged"
+        "part_radius_m": 10.673806074679362,
+        "part_name_cn": "塔身柱体及外缘",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            40.698214530944824,
+            489.16175483082327,
+            14.273187248126694
+          ],
+          [
+            52.526592579928845,
+            498.82947101140775,
+            52.800916290283205
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "主柱表层局部剥落，附带窗带和屋檐边缘破损，主柱仍连续。"
       },
       "starts": {
         "direct": {
@@ -536,8 +783,8 @@
             527.673,
             -59.767
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -136.051,
+          "camera_pitch_deg": -28.393
         },
         "occluded": {
           "position_ned": [
@@ -548,6 +795,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/18-tower-7889/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.43658014521161836,
+          0.37334547526965184,
+          0.5432833330301351,
+          0.7640224542284959
+        ],
+        "whole_roi": [
+          0.38229166666666664,
+          0.19074074074074074,
+          0.6151041666666667,
+          1.0
+        ],
+        "reference_depth_m": 47.531
       }
     },
     {
@@ -555,14 +820,14 @@
       "neutral_id": "AIRPORT-T1-10",
       "category": "tower",
       "target_class_hint": "塔台",
-      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "focus_part_request": "检查塔身柱体及外缘及相邻可见构件",
       "min_alt_m": 2.6,
       "stop_dist_m": 9.26,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.43819604569784315,
+        0.18776718298725942,
+        0.5722531652012876,
+        0.6362674051481247
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -571,18 +836,32 @@
           28.68351
         ],
         "part_center_ue_m": [
-          49.872,
-          310.997,
-          32.267
+          47.88380118342916,
+          309.70263555893257,
+          31.309709759853046
         ],
         "part_normal_ue": [
-          0.707107,
-          0.707106,
-          0.0
+          0.09706066395018392,
+          0.205019717557536,
+          0.97393333597643
         ],
-        "part_radius_m": 3.85,
-        "part_name_cn": "近侧塔身",
-        "damage_gt": "damaged"
+        "part_radius_m": 12.426863111455088,
+        "part_name_cn": "塔身柱体及外缘",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            40.698214530944824,
+            303.8898473120266,
+            9.818503229422888
+          ],
+          [
+            55.0693878359135,
+            315.5154238058386,
+            52.800916290283205
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "主柱深部缺损，并伴随塔顶一侧明显折塌。"
       },
       "starts": {
         "direct": {
@@ -591,8 +870,8 @@
             344.677,
             -59.767
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -135.563,
+          "camera_pitch_deg": -29.669
         },
         "occluded": {
           "position_ned": [
@@ -603,6 +882,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/19-tower-7892_r2.jpg",
+        "view": "frozen_r2",
+        "kind": "damage_part",
+        "part_roi": [
+          0.43819604569784315,
+          0.18776718298725942,
+          0.5722531652012876,
+          0.6362674051481247
+        ],
+        "whole_roi": [
+          0.3765625,
+          0.058333333333333334,
+          0.6213541666666667,
+          0.7888888888888889
+        ],
+        "reference_depth_m": 55.5
       }
     },
     {
@@ -610,14 +907,14 @@
       "neutral_id": "AIRPORT-T1-11",
       "category": "tower",
       "target_class_hint": "塔台",
-      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "focus_part_request": "检查塔身柱体及外缘及相邻可见构件",
       "min_alt_m": 2.6,
       "stop_dist_m": 9.93,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4339932662224775,
+        0.3760405147629423,
+        0.544170975437688,
+        0.8763568229621254
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -626,18 +923,32 @@
           28.68351
         ],
         "part_center_ue_m": [
-          -179.827,
-          1224.178,
-          35.748
+          -183.94589866695935,
+          1218.6692610361279,
+          33.53705176920492
         ],
         "part_normal_ue": [
-          0.707107,
-          0.707107,
-          0.0
+          0.10231318527113073,
+          -0.9785161418461709,
+          0.17899210112784208
         ],
-        "part_radius_m": 4.94,
-        "part_name_cn": "近侧塔身",
-        "damage_gt": "damaged"
+        "part_radius_m": 10.835381871232569,
+        "part_name_cn": "塔身柱体及外缘",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -188.61015332091418,
+            1212.5746635493686,
+            14.273187248126675
+          ],
+          [
+            -179.28164401300455,
+            1224.7638585228872,
+            52.800916290283176
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "主柱表层局部剥落，附带窗带和屋檐边缘破损，主柱仍连续。"
       },
       "starts": {
         "direct": {
@@ -646,8 +957,8 @@
             1253.594,
             -59.767
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -133.837,
+          "camera_pitch_deg": -28.446
         },
         "occluded": {
           "position_ned": [
@@ -658,6 +969,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Survey_Tower_05/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4339932662224775,
+          0.3760405147629423,
+          0.544170975437688,
+          0.8763568229621254
+        ],
+        "whole_roi": [
+          0.3494791666666667,
+          0.18796296296296297,
+          0.6484375,
+          1.0
+        ],
+        "reference_depth_m": 49.406
       }
     },
     {
@@ -665,14 +994,14 @@
       "neutral_id": "AIRPORT-T1-12",
       "category": "tower",
       "target_class_hint": "塔台",
-      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "focus_part_request": "检查塔身柱体及外缘及相邻可见构件",
       "min_alt_m": 2.6,
       "stop_dist_m": 9.26,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.37864583333333335,
+        0.058333333333333334,
+        0.6234375,
+        0.7888888888888889
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -681,18 +1010,32 @@
           28.68351
         ],
         "part_center_ue_m": [
-          63.411,
-          1291.357,
-          36.06
+          58.24736444106738,
+          1287.1338011834291,
+          31.309709759853064
         ],
         "part_normal_ue": [
-          0.707107,
-          0.707107,
-          0.0
+          -0.205019717557536,
+          0.09706066395018392,
+          0.97393333597643
         ],
-        "part_radius_m": 3.85,
-        "part_name_cn": "近侧塔身",
-        "damage_gt": "damaged"
+        "part_radius_m": 12.426863111455043,
+        "part_name_cn": "塔身柱体及外缘",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            52.43457619416135,
+            1279.9482145309448,
+            9.818503229422905
+          ],
+          [
+            64.06015268797341,
+            1294.3193878359134,
+            52.80091629028322
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "主柱深部缺损，并伴随塔顶一侧明显折塌。"
       },
       "starts": {
         "direct": {
@@ -701,8 +1044,8 @@
             1320.392,
             -59.767
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -135.799,
+          "camera_pitch_deg": -30.818
         },
         "occluded": {
           "position_ned": [
@@ -713,6 +1056,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/Survey_Tower_06_r2.jpg",
+        "view": "frozen_r2",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.37864583333333335,
+          0.058333333333333334,
+          0.6234375,
+          0.7888888888888889
+        ],
+        "whole_roi": [
+          0.37864583333333335,
+          0.058333333333333334,
+          0.6234375,
+          0.7888888888888889
+        ],
+        "reference_depth_m": 92.5
       }
     },
     {
@@ -720,14 +1081,14 @@
       "neutral_id": "AIRPORT-T1-13",
       "category": "tower",
       "target_class_hint": "塔台",
-      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.64,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.42083333333333334,
+        0.0,
+        0.7776041666666667,
+        0.8814814814814815
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -747,7 +1108,9 @@
         ],
         "part_radius_m": 4.67,
         "part_name_cn": "近侧塔身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "现有完好塔台，主柱与顶部控制室外壳完整。"
       },
       "starts": {
         "direct": {
@@ -768,6 +1131,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Survey_Tower_03/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.42083333333333334,
+          0.0,
+          0.7776041666666667,
+          0.8814814814814815
+        ],
+        "whole_roi": [
+          0.42083333333333334,
+          0.0,
+          0.7776041666666667,
+          0.8814814814814815
+        ],
+        "reference_depth_m": 73.25
       }
     },
     {
@@ -775,14 +1156,14 @@
       "neutral_id": "AIRPORT-T1-14",
       "category": "tower",
       "target_class_hint": "塔台",
-      "focus_part_request": "检查近侧塔身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.74,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.38229166666666664,
+        0.19074074074074074,
+        0.6151041666666667,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -802,7 +1183,9 @@
         ],
         "part_radius_m": 3.85,
         "part_name_cn": "近侧塔身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "现有完好塔台，主柱与顶部控制室外壳完整。"
       },
       "starts": {
         "direct": {
@@ -823,6 +1206,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Survey_Tower_04/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.38229166666666664,
+          0.19074074074074074,
+          0.6151041666666667,
+          1.0
+        ],
+        "whole_roi": [
+          0.38229166666666664,
+          0.19074074074074074,
+          0.6151041666666667,
+          1.0
+        ],
+        "reference_depth_m": 60.219
       }
     },
     {
@@ -830,14 +1231,14 @@
       "neutral_id": "AIRPORT-T1-15",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查单侧水平尾翼外半段及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.72,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4536111678714723,
+        0.3019496998786557,
+        0.49294459157904263,
+        0.37562883271814823
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -846,18 +1247,32 @@
           2.031905670166034
         ],
         "part_center_ue_m": [
-          377.352,
-          124.58,
-          1.649
+          380.5837031054016,
+          117.63264875547866,
+          1.535988236943888
         ],
         "part_normal_ue": [
-          -0.642788,
-          0.766044,
-          0.0
+          0.5698611093180405,
+          0.0004229768784701997,
+          -0.8217409185244294
         ],
-        "part_radius_m": 3.39,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.2370557310652135,
+        "part_name_cn": "单侧水平尾翼外半段",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            379.7904681328766,
+            115.70345131113248,
+            0.9291617635164625
+          ],
+          [
+            381.37693807792664,
+            119.56184619982483,
+            2.1428147103713133
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "D1：单侧水平尾翼外半段不规则撕裂缺口，残留翼尖上卷；座舱、机头、中央机身与双主翼完整。"
       },
       "starts": {
         "direct": {
@@ -866,8 +1281,8 @@
             139.024,
             -12.534
           ],
-          "yaw_deg": -50.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -54.335,
+          "camera_pitch_deg": -22.67
         },
         "occluded": {
           "position_ned": [
@@ -878,6 +1293,24 @@
           "yaw_deg": 130.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/Aircraft_009_r1.jpg",
+        "view": "frozen_r1",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4536111678714723,
+          0.3019496998786557,
+          0.49294459157904263,
+          0.37562883271814823
+        ],
+        "whole_roi": [
+          0.35208333333333336,
+          0.2388888888888889,
+          0.6536458333333334,
+          0.7768518518518519
+        ],
+        "reference_depth_m": 43.0
       }
     },
     {
@@ -885,14 +1318,14 @@
       "neutral_id": "AIRPORT-T1-16",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.36,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4183937214660795,
+        0.39347661313876753,
+        0.5459275800933344,
+        0.45975097462477316
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -901,18 +1334,32 @@
           1.9469378662109558
         ],
         "part_center_ue_m": [
-          378.014,
-          178.036,
-          1.906
+          374.07766165070507,
+          175.006925328381,
+          1.4932164812947706
         ],
         "part_normal_ue": [
-          0.707106,
-          -0.707107,
-          0.0
+          -0.5789014999644676,
+          -0.8153974764598557,
+          9.33905149200478e-05
         ],
-        "part_radius_m": 2.81,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.7981263192558454,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            372.4325226337862,
+            173.04158487584218,
+            0.9754345886224234
+          ],
+          [
+            375.72280066762397,
+            176.97226578091977,
+            2.010998373967118
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -921,8 +1368,8 @@
             165.291,
             -12.312
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 149.782,
+          "camera_pitch_deg": -29.267
         },
         "occluded": {
           "position_ned": [
@@ -933,6 +1380,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_010/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4183937214660795,
+          0.39347661313876753,
+          0.5459275800933344,
+          0.45975097462477316
+        ],
+        "whole_roi": [
+          0.08177083333333333,
+          0.16574074074074074,
+          0.6442708333333333,
+          0.9305555555555556
+        ],
+        "reference_depth_m": 20.453
       }
     },
     {
@@ -940,14 +1405,14 @@
       "neutral_id": "AIRPORT-T1-17",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.84,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5798295634653694,
+        0.2934116462739716,
+        0.6965193906005821,
+        0.5560790914049343
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -956,18 +1421,32 @@
           2.786669311523474
         ],
         "part_center_ue_m": [
-          371.324,
-          80.513,
-          2.201
+          376.3436489348022,
+          77.70742896530349,
+          3.236981896997295
         ],
         "part_normal_ue": [
-          0.707107,
-          -0.707107,
-          0.0
+          0.9862001754929853,
+          0.04323684693196043,
+          0.15981172962266238
         ],
-        "part_radius_m": 3.18,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.135203549850348,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            374.6222459677967,
+            75.24926177628024,
+            1.3823097576685357
+          ],
+          [
+            378.0650519018077,
+            80.16559615432675,
+            5.091654036326055
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -976,8 +1455,8 @@
             66.995,
             -13.238
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 128.426,
+          "camera_pitch_deg": -36.181
         },
         "occluded": {
           "position_ned": [
@@ -988,6 +1467,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_011/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5798295634653694,
+          0.2934116462739716,
+          0.6965193906005821,
+          0.5560790914049343
+        ],
+        "whole_roi": [
+          0.3609375,
+          0.037037037037037035,
+          0.9817708333333334,
+          0.737037037037037
+        ],
+        "reference_depth_m": 19.688
       }
     },
     {
@@ -995,14 +1492,14 @@
       "neutral_id": "AIRPORT-T1-18",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查尾部、机背蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.51,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.3599295878417204,
+        0.38874098018948855,
+        0.4871916930533626,
+        0.5753195184274245
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1011,18 +1508,32 @@
           2.3265029907226746
         ],
         "part_center_ue_m": [
-          293.993,
-          614.198,
-          2.322
+          299.962475462407,
+          614.6386141245705,
+          2.868059440570068
         ],
         "part_normal_ue": [
-          0.707107,
-          -0.707106,
-          0.0
+          0.9761001289583894,
+          0.13581110006543268,
+          0.1696581366938611
         ],
-        "part_radius_m": 3.77,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.153826280599363,
+        "part_name_cn": "尾部、机背蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            298.3891206663829,
+            611.7984531520253,
+            1.2347127071124064
+          ],
+          [
+            301.5358302584311,
+            617.4787750971155,
+            4.50140617402773
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -1031,8 +1542,8 @@
             599.589,
             -14.25
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 119.859,
+          "camera_pitch_deg": -33.261
         },
         "occluded": {
           "position_ned": [
@@ -1043,6 +1554,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_012/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3599295878417204,
+          0.38874098018948855,
+          0.4871916930533626,
+          0.5753195184274245
+        ],
+        "whole_roi": [
+          0.25052083333333336,
+          0.1962962962962963,
+          0.7546875,
+          0.8194444444444444
+        ],
+        "reference_depth_m": 24.155
       }
     },
     {
@@ -1050,14 +1579,14 @@
       "neutral_id": "AIRPORT-T1-19",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.83,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4883770266569372,
+        0.5300619151740023,
+        0.5854808001325875,
+        0.7937072644527556
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1066,18 +1595,32 @@
           2.611126708984393
         ],
         "part_center_ue_m": [
-          354.141,
-          597.333,
-          1.629
+          356.85261577774446,
+          592.3413671862204,
+          3.033416898687146
         ],
         "part_normal_ue": [
-          0.707105,
-          -0.707108,
-          0.0
+          0.527470525372754,
+          -0.7944950982764507,
+          0.3009192311529521
         ],
-        "part_radius_m": 3.05,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.4484437719532446,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            354.59224699120307,
+            589.6891995664447,
+            1.169609216855635
+          ],
+          [
+            359.11298456428585,
+            594.993534805996,
+            4.897224580518657
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -1086,8 +1629,8 @@
             585.451,
             -11.331
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 143.08,
+          "camera_pitch_deg": -35.881
         },
         "occluded": {
           "position_ned": [
@@ -1098,6 +1641,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/Aircraft_013_r2.jpg",
+        "view": "frozen_r2",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4883770266569372,
+          0.5300619151740023,
+          0.5854808001325875,
+          0.7937072644527556
+        ],
+        "whole_roi": [
+          0.253125,
+          0.24351851851851852,
+          0.725,
+          0.9416666666666667
+        ],
+        "reference_depth_m": 20.281
       }
     },
     {
@@ -1105,14 +1666,14 @@
       "neutral_id": "AIRPORT-T1-20",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查单侧主翼外侧约28%翼尖及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.65,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.6412199357893129,
+        0.26405089312936947,
+        0.7092287733741293,
+        0.3346431929555028
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1121,18 +1682,32 @@
           2.5902932739258175
         ],
         "part_center_ue_m": [
-          348.94,
-          648.95,
-          2.645
+          351.23998359668747,
+          653.2376321101362,
+          2.1543082982728143
         ],
         "part_normal_ue": [
-          -0.766043,
-          -0.642789,
-          0.0
+          0.019017430840462632,
+          0.9998173160980036,
+          0.0019161823537468035
         ],
-        "part_radius_m": 2.35,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.8869397638540436,
+        "part_name_cn": "单侧主翼外侧约28%翼尖",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            349.94179488333634,
+            652.7787769033995,
+            1.548339276500312
+          ],
+          [
+            352.53817231003853,
+            653.696487316873,
+            2.760277320045317
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "D1：单侧主翼外侧约28%翼尖局部撕缺并卷折；内翼段、中央机身、座舱与另一翼完整。"
       },
       "starts": {
         "direct": {
@@ -1141,8 +1716,8 @@
             638.405,
             -12.116
           ],
-          "yaw_deg": 40.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 44.936,
+          "camera_pitch_deg": -25.378
         },
         "occluded": {
           "position_ned": [
@@ -1153,6 +1728,24 @@
           "yaw_deg": -140.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_014/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.6412199357893129,
+          0.26405089312936947,
+          0.7092287733741293,
+          0.3346431929555028
+        ],
+        "whole_roi": [
+          0.415625,
+          0.10462962962962963,
+          1.0,
+          0.8814814814814815
+        ],
+        "reference_depth_m": 22.594
       }
     },
     {
@@ -1160,14 +1753,14 @@
       "neutral_id": "AIRPORT-T1-21",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.72,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5841524787824104,
+        0.48544166645586045,
+        0.7361294011364551,
+        0.6331730670683783
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1176,18 +1769,32 @@
           2.422971801757831
         ],
         "part_center_ue_m": [
-          301.513,
-          403.674,
-          1.653
+          297.40333246268824,
+          400.4237837647058,
+          2.659931535938914
         ],
         "part_normal_ue": [
-          0.707107,
-          -0.707106,
-          0.0
+          -0.9783725554186475,
+          -0.08041101923574641,
+          -0.1905812445888992
         ],
-        "part_radius_m": 2.8,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.8789945694731838,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            294.5693961146472,
+            397.49901456980643,
+            0.8317498431269897
+          ],
+          [
+            300.23726881072935,
+            403.3485529596051,
+            4.488113228750838
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -1196,8 +1803,8 @@
             390.341,
             -12.539
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 149.968,
+          "camera_pitch_deg": -26.122
         },
         "occluded": {
           "position_ned": [
@@ -1208,6 +1815,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_015/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5841524787824104,
+          0.48544166645586045,
+          0.7361294011364551,
+          0.6331730670683783
+        ],
+        "whole_roi": [
+          0.3265625,
+          0.4046296296296296,
+          0.859375,
+          1.0
+        ],
+        "reference_depth_m": 23.891
       }
     },
     {
@@ -1215,14 +1840,14 @@
       "neutral_id": "AIRPORT-T1-22",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.35,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.128125,
+        0.412962962962963,
+        0.8114583333333333,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1242,7 +1867,9 @@
         ],
         "part_radius_m": 4.05,
         "part_name_cn": "近侧机身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "外壳、主翼与尾翼外形完整。"
       },
       "starts": {
         "direct": {
@@ -1263,6 +1890,24 @@
           "yaw_deg": 48.366,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_016/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.128125,
+          0.412962962962963,
+          0.8114583333333333,
+          1.0
+        ],
+        "whole_roi": [
+          0.128125,
+          0.412962962962963,
+          0.8114583333333333,
+          1.0
+        ],
+        "reference_depth_m": 19.75
       }
     },
     {
@@ -1270,14 +1915,14 @@
       "neutral_id": "AIRPORT-T1-23",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查中机身、背部蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.89,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5322851756916537,
+        0.5049177130087195,
+        0.6166509682992166,
+        0.5826348864081213
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1286,18 +1931,32 @@
           2.283662261962927
         ],
         "part_center_ue_m": [
-          356.278,
-          366.669,
-          1.981
+          356.08156919238957,
+          367.0336995258656,
+          2.832301638730968
         ],
         "part_normal_ue": [
-          -0.642788,
-          0.766044,
-          0.0
+          0.046527840421522054,
+          -0.08982917928497834,
+          0.9948697797273253
         ],
-        "part_radius_m": 3.54,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.2940694645487316,
+        "part_name_cn": "中机身、背部蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            355.1853046009364,
+            365.1652604565922,
+            2.439069171633437
+          ],
+          [
+            356.9778337838427,
+            368.902138595139,
+            3.225534105828499
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: original dorsal tear expanded to about 2.4 times its area, irregular curled source skin, deep dark cavity and internal stiffeners; cockpit/gear retained."
       },
       "starts": {
         "direct": {
@@ -1306,8 +1965,8 @@
             381.399,
             -13.083
           ],
-          "yaw_deg": -50.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -49.744,
+          "camera_pitch_deg": -28.572
         },
         "occluded": {
           "position_ned": [
@@ -1318,6 +1977,24 @@
           "yaw_deg": 130.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_017/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5322851756916537,
+          0.5049177130087195,
+          0.6166509682992166,
+          0.5826348864081213
+        ],
+        "whole_roi": [
+          0.32447916666666665,
+          0.35462962962962963,
+          0.875,
+          1.0
+        ],
+        "reference_depth_m": 23.438
       }
     },
     {
@@ -1325,14 +2002,14 @@
       "neutral_id": "AIRPORT-T1-24",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查单侧垂尾上部、同侧局部尾缘及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.36,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.43047779445210094,
+        0.4576374428522265,
+        0.46007072814529903,
+        0.5007616842706468
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1341,18 +2018,32 @@
           1.9469378662109558
         ],
         "part_center_ue_m": [
-          347.947,
-          830.955,
-          1.898
+          340.97388709322263,
+          828.6396499518826,
+          2.332661798468693
         ],
         "part_normal_ue": [
-          0.766046,
-          0.642786,
-          0.0
+          -0.03139030085622874,
+          -0.9988836852025768,
+          -0.03529918481034551
         ],
-        "part_radius_m": 2.84,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.2380093753585513,
+        "part_name_cn": "单侧垂尾上部、同侧局部尾缘",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            339.8845298180821,
+            828.1100475000923,
+            0.9257154747495675
+          ],
+          [
+            342.0632443683632,
+            829.169252403673,
+            3.739608122187818
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "D1：单侧垂尾上部折裂缺口、残片外倾，同侧局部尾缘撕裂焦黑；双主翼、座舱、中央机身与双喷口主体完整。"
       },
       "starts": {
         "direct": {
@@ -1361,8 +2052,8 @@
             842.541,
             -12.304
           ],
-          "yaw_deg": -140.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -146.219,
+          "camera_pitch_deg": -21.744
         },
         "occluded": {
           "position_ned": [
@@ -1373,6 +2064,24 @@
           "yaw_deg": 40.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_018/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.43047779445210094,
+          0.4576374428522265,
+          0.46007072814529903,
+          0.5007616842706468
+        ],
+        "whole_roi": [
+          0.2526041666666667,
+          0.3814814814814815,
+          0.8645833333333334,
+          1.0
+        ],
+        "reference_depth_m": 23.666
       }
     },
     {
@@ -1380,14 +2089,14 @@
       "neutral_id": "AIRPORT-T1-25",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.84,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4828121997377072,
+        0.2927393737446199,
+        0.5106686383222535,
+        0.35849528313718854
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1396,18 +2105,32 @@
           2.549379119873065
         ],
         "part_center_ue_m": [
-          321.855,
-          884.037,
-          2.384
+          319.6245922833085,
+          888.451862238289,
+          2.3369209540481
         ],
         "part_normal_ue": [
-          0.707105,
-          -0.707109,
-          0.0
+          0.5218371854395761,
+          0.8275084674654348,
+          -0.2071610198987953
         ],
-        "part_radius_m": 3.21,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.062855670132058,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            317.42212033836086,
+            886.5197724672671,
+            1.762696252376116
+          ],
+          [
+            321.8270642282561,
+            890.3839520093109,
+            2.9111456557200843
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -1416,8 +2139,8 @@
             870.519,
             -13.421
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 131.287,
+          "camera_pitch_deg": -24.912
         },
         "occluded": {
           "position_ned": [
@@ -1428,6 +2151,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_019/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4828121997377072,
+          0.2927393737446199,
+          0.5106686383222535,
+          0.35849528313718854
+        ],
+        "whole_roi": [
+          0.25729166666666664,
+          0.18703703703703703,
+          0.7385416666666667,
+          0.7962962962962963
+        ],
+        "reference_depth_m": 30.514
       }
     },
     {
@@ -1435,14 +2176,14 @@
       "neutral_id": "AIRPORT-T1-26",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查后机身、尾段、发动机尾部连接及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.23,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.3291634100660363,
+        0.5069944486183077,
+        0.4365456223056538,
+        0.6875579998181703
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1451,18 +2192,32 @@
           2.2098472595215024
         ],
         "part_center_ue_m": [
-          362.349,
-          866.458,
-          2.418
+          355.68201522440677,
+          865.5449346870693,
+          2.5531384573801033
         ],
         "part_normal_ue": [
-          0.659982,
-          0.751281,
-          0.0
+          -0.7504665360935496,
+          -0.595123880535835,
+          0.2874500739601895
         ],
-        "part_radius_m": 2.35,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.457279725826636,
+        "part_name_cn": "后机身、尾段、发动机尾部连接",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            354.0536864979567,
+            862.8332719856263,
+            0.3263778622125967
+          ],
+          [
+            357.3103439508569,
+            868.2565973885122,
+            4.77989905254761
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Uneven aft separation with broad continuous source-skin folds, unequal attached peeled edges, thin shell hems, open cavity and short irregular broken stringers. Detached tail also has missing/folded fin skin, rotated and nominally grounded; no physical contact claim."
       },
       "starts": {
         "direct": {
@@ -1471,8 +2226,8 @@
             879.776,
             -12.653
           ],
-          "yaw_deg": -131.299,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -142.229,
+          "camera_pitch_deg": -23.494
         },
         "occluded": {
           "position_ned": [
@@ -1483,6 +2238,24 @@
           "yaw_deg": 48.701,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_020/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3291634100660363,
+          0.5069944486183077,
+          0.4365456223056538,
+          0.6875579998181703
+        ],
+        "whole_roi": [
+          0.21979166666666666,
+          0.4305555555555556,
+          0.7796875,
+          1.0
+        ],
+        "reference_depth_m": 23.25
       }
     },
     {
@@ -1490,14 +2263,14 @@
       "neutral_id": "AIRPORT-T1-27",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查机头、雷达罩、前机背及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.66,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.49926232988716296,
+        0.7522156072210849,
+        0.5706919472844004,
+        0.8852069522704564
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1506,18 +2279,32 @@
           2.0005085754395076
         ],
         "part_center_ue_m": [
-          998.146,
-          629.873,
-          2.139
+          992.1122822690074,
+          630.0160988175337,
+          1.7583292660796321
         ],
         "part_normal_ue": [
-          -0.766046,
-          -0.642785,
-          0.0
+          -0.5463015829444858,
+          -0.004585335540132805,
+          0.8375759996384408
         ],
-        "part_radius_m": 3.29,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.9310526782854116,
+        "part_name_cn": "机头、雷达罩、前机背",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            990.5954748895988,
+            629.4603405602481,
+            1.1868268449347465
+          ],
+          [
+            993.629089648416,
+            630.5718570748193,
+            2.3298316872245177
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: broad top-facing radome and forward dorsal tear, crushed nose skin and recessed black interior; original main wings and gear retained."
       },
       "starts": {
         "direct": {
@@ -1526,8 +2313,8 @@
             619.312,
             -11.625
           ],
-          "yaw_deg": 40.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 58.532,
+          "camera_pitch_deg": -38.175
         },
         "occluded": {
           "position_ned": [
@@ -1538,6 +2325,24 @@
           "yaw_deg": -140.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_021/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.49926232988716296,
+          0.7522156072210849,
+          0.5706919472844004,
+          0.8852069522704564
+        ],
+        "whole_roi": [
+          0.22447916666666667,
+          0.44722222222222224,
+          0.7130208333333333,
+          1.0
+        ],
+        "reference_depth_m": 17.672
       }
     },
     {
@@ -1545,14 +2350,14 @@
       "neutral_id": "AIRPORT-T1-28",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.99,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5227655361161493,
+        0.48427373178643895,
+        0.6033542795204814,
+        0.6458732099379192
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1561,18 +2366,32 @@
           3.3141635131836664
         ],
         "part_center_ue_m": [
-          1036.14,
-          615.515,
-          0.045
+          1038.9912563226076,
+          605.9062287641422,
+          3.5553707655700606
         ],
         "part_normal_ue": [
-          0.707107,
-          -0.707107,
-          0.0
+          -0.05004870132560028,
+          -0.990457375982513,
+          0.12841072329620917
         ],
-        "part_radius_m": 4.05,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.5517279046622208,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            1037.3817157244912,
+            603.4213055847196,
+            0.9350421560776575
+          ],
+          [
+            1040.600796920724,
+            608.3911519435648,
+            6.175699375062464
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -1581,8 +2400,8 @@
             603.323,
             -10.0
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 164.541,
+          "camera_pitch_deg": -33.623
         },
         "occluded": {
           "position_ned": [
@@ -1593,6 +2412,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/Aircraft_022_r1.jpg",
+        "view": "frozen_r1",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5227655361161493,
+          0.48427373178643895,
+          0.6033542795204814,
+          0.6458732099379192
+        ],
+        "whole_roi": [
+          0.3494791666666667,
+          0.33611111111111114,
+          0.6510416666666666,
+          0.7462962962962963
+        ],
+        "reference_depth_m": 38.469
       }
     },
     {
@@ -1600,14 +2437,14 @@
       "neutral_id": "AIRPORT-T1-29",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.52,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.0,
+        0.11018518518518519,
+        0.6432291666666666,
+        0.975
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1627,7 +2464,9 @@
         ],
         "part_radius_m": 3.7,
         "part_name_cn": "近侧机身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "外壳、主翼与尾翼外形完整。"
       },
       "starts": {
         "direct": {
@@ -1648,6 +2487,24 @@
           "yaw_deg": 138.366,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_023/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.0,
+          0.11018518518518519,
+          0.6432291666666666,
+          0.975
+        ],
+        "whole_roi": [
+          0.0,
+          0.11018518518518519,
+          0.6432291666666666,
+          0.975
+        ],
+        "reference_depth_m": 20.359
       }
     },
     {
@@ -1655,14 +2512,14 @@
       "neutral_id": "AIRPORT-T1-30",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查后机身、发动机尾段、尾段及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.21,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.34485993299891887,
+        0.34483448569778724,
+        0.4913780862076235,
+        0.4963411900632829
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1671,18 +2528,32 @@
           2.338935394287164
         ],
         "part_center_ue_m": [
-          982.426,
-          731.808,
-          1.167
+          985.2396987938557,
+          736.3601004642787,
+          2.1238634961330445
         ],
         "part_normal_ue": [
-          0.751281,
-          -0.659983,
-          0.0
+          0.08526052473498043,
+          0.9683238747398667,
+          -0.23469025657382325
         ],
-        "part_radius_m": 2.84,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.7899702842265754,
+        "part_name_cn": "后机身、发动机尾段、尾段",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            981.864673561497,
+            734.0537668368328,
+            0.28523319743426584
+          ],
+          [
+            988.6147240262145,
+            738.6664340917246,
+            3.9624937948318233
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Uneven aft separation with broad continuous source-skin folds, unequal attached peeled edges, thin shell hems, open cavity and short irregular broken stringers. Detached tail also has missing/folded fin skin, rotated and nominally grounded; no physical contact claim."
       },
       "starts": {
         "direct": {
@@ -1691,8 +2562,8 @@
             718.631,
             -12.694
           ],
-          "yaw_deg": 138.701,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 124.503,
+          "camera_pitch_deg": -26.166
         },
         "occluded": {
           "position_ned": [
@@ -1703,6 +2574,24 @@
           "yaw_deg": -41.299,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_024/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.34485993299891887,
+          0.34483448569778724,
+          0.4913780862076235,
+          0.4963411900632829
+        ],
+        "whole_roi": [
+          0.2859375,
+          0.24074074074074073,
+          0.8328125,
+          0.8657407407407407
+        ],
+        "reference_depth_m": 27.438
       }
     },
     {
@@ -1710,14 +2599,14 @@
       "neutral_id": "AIRPORT-T1-31",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查单侧主翼外后缘副翼区及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.89,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4112918476623803,
+        0.2997590820751018,
+        0.44076838185988415,
+        0.36568119074788225
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1726,18 +2615,32 @@
           2.283662261962945
         ],
         "part_center_ue_m": [
-          946.743,
-          760.115,
-          3.092
+          939.971945852243,
+          765.1593901468277,
+          2.8146667839517483
         ],
         "part_normal_ue": [
-          0.642786,
-          -0.766046,
-          0.0
+          -0.8920950200626828,
+          -0.03456537934843996,
+          -0.45052381705061967
         ],
-        "part_radius_m": 3.54,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.8945794891943141,
+        "part_name_cn": "单侧主翼外后缘副翼区",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            938.9692524249522,
+            764.361267370009,
+            2.283294123158935
+          ],
+          [
+            940.9746392795339,
+            765.9575129236463,
+            3.3460394447445614
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：单侧主翼外后缘/副翼区局部撕裂缺口、残边上卷；中央机身、座舱、双主翼主体与另一翼完整。"
       },
       "starts": {
         "direct": {
@@ -1746,8 +2649,8 @@
             745.385,
             -14.194
           ],
-          "yaw_deg": 130.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 134.051,
+          "camera_pitch_deg": -22.47
         },
         "occluded": {
           "position_ned": [
@@ -1758,6 +2661,24 @@
           "yaw_deg": -50.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_025/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4112918476623803,
+          0.2997590820751018,
+          0.44076838185988415,
+          0.36568119074788225
+        ],
+        "whole_roi": [
+          0.10364583333333334,
+          0.21574074074074073,
+          0.6619791666666667,
+          1.0
+        ],
+        "reference_depth_m": 28.734
       }
     },
     {
@@ -1765,14 +2686,14 @@
       "neutral_id": "AIRPORT-T1-32",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查座舱盖、前机身蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.72,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.40086702205585123,
+        0.5428948960277807,
+        0.46738445739744433,
+        0.6359423720772912
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1781,18 +2702,32 @@
           2.0319056701660703
         ],
         "part_center_ue_m": [
-          919.648,
-          843.42,
-          1.649
+          920.0103776865128,
+          838.2525056164244,
+          1.9954904641042048
         ],
         "part_normal_ue": [
-          0.642786,
-          -0.766045,
-          0.0
+          0.024215162444271392,
+          -0.8475561325657459,
+          0.5301530232470558
         ],
-        "part_radius_m": 3.39,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.8555327412050522,
+        "part_name_cn": "座舱盖、前机身蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            919.4452447803774,
+            836.9573478520692,
+            1.670324055187809
+          ],
+          [
+            920.5755105926481,
+            839.5476633807796,
+            2.3206568730206008
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: enlarged broken/sunken canopy and forward skin tear with soot rim, recessed cockpit and bent frame; gear and main wings retained."
       },
       "starts": {
         "direct": {
@@ -1801,8 +2736,8 @@
             828.976,
             -12.534
           ],
-          "yaw_deg": 130.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 141.725,
+          "camera_pitch_deg": -35.134
         },
         "occluded": {
           "position_ned": [
@@ -1813,6 +2748,24 @@
           "yaw_deg": -50.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_026/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.40086702205585123,
+          0.5428948960277807,
+          0.46738445739744433,
+          0.6359423720772912
+        ],
+        "whole_roi": [
+          0.0734375,
+          0.20462962962962963,
+          0.678125,
+          1.0
+        ],
+        "reference_depth_m": 18.078
       }
     },
     {
@@ -1820,14 +2773,14 @@
       "neutral_id": "AIRPORT-T1-33",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.84,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.2677083333333333,
+        0.2037037037037037,
+        0.7411458333333333,
+        0.8185185185185185
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1847,7 +2800,9 @@
         ],
         "part_radius_m": 3.26,
         "part_name_cn": "近侧机身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "外壳、主翼与尾翼外形完整。"
       },
       "starts": {
         "direct": {
@@ -1868,6 +2823,24 @@
           "yaw_deg": -41.634,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_027/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.2677083333333333,
+          0.2037037037037037,
+          0.7411458333333333,
+          0.8185185185185185
+        ],
+        "whole_roi": [
+          0.2677083333333333,
+          0.2037037037037037,
+          0.7411458333333333,
+          0.8185185185185185
+        ],
+        "reference_depth_m": 22.812
       }
     },
     {
@@ -1875,14 +2848,14 @@
       "neutral_id": "AIRPORT-T1-34",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查机背蒙皮、机身上部及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.65,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4833939636206356,
+        0.7939901558359801,
+        0.6364570053910462,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1891,18 +2864,32 @@
           2.590293273925854
         ],
         "part_center_ue_m": [
-          795.207,
-          1009.793,
-          1.684
+          795.4190812033492,
+          1009.5105903359579,
+          2.4385344655978547
         ],
         "part_normal_ue": [
-          0.707105,
-          -0.707109,
-          0.0
+          -0.17051716023074787,
+          0.9693842920200348,
+          0.1766861410854217
         ],
-        "part_radius_m": 2.35,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.02579803364467,
+        "part_name_cn": "机背蒙皮、机身上部",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            792.5106118250324,
+            1008.0995877984329,
+            1.6123751987466173
+          ],
+          [
+            798.327550581666,
+            1010.9215928734828,
+            3.2646937324490923
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -1911,8 +2898,8 @@
             998.194,
             -11.155
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 135.177,
+          "camera_pitch_deg": -28.5
         },
         "occluded": {
           "position_ned": [
@@ -1923,6 +2910,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_028/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4833939636206356,
+          0.7939901558359801,
+          0.6364570053910462,
+          1.0
+        ],
+        "whole_roi": [
+          0.20520833333333333,
+          0.6,
+          0.8427083333333333,
+          1.0
+        ],
+        "reference_depth_m": 17.312
       }
     },
     {
@@ -1930,14 +2935,14 @@
       "neutral_id": "AIRPORT-T1-35",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查尾部、垂尾、后机身及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 10.52,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.3904598934582594,
+        0.3233668868828446,
+        0.4490619123995558,
+        0.3823633710759421
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1946,18 +2951,32 @@
           2.4311405944824402
         ],
         "part_center_ue_m": [
-          776.964,
-          961.97,
-          2.398
+          770.6256126210026,
+          961.0691893545969,
+          2.836081239411811
         ],
         "part_normal_ue": [
-          0.766045,
-          0.642787,
-          0.0
+          -0.9817854961751054,
+          -0.14569183720807286,
+          -0.1219472347826646
         ],
-        "part_radius_m": 3.7,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.3343597160995884,
+        "part_name_cn": "尾部、垂尾、后机身",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            769.3496943814432,
+            959.8913351922932,
+            1.440603224641681
+          ],
+          [
+            771.901530860562,
+            962.2470435169006,
+            4.231559254181941
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: broad rear dorsal tear and charred cavity, one fin visibly folded outward and rear skin buckled; forward fuselage and main wings retained."
       },
       "starts": {
         "direct": {
@@ -1966,8 +2985,8 @@
             975.252,
             -14.328
           ],
-          "yaw_deg": -140.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -147.389,
+          "camera_pitch_deg": -23.59
         },
         "occluded": {
           "position_ned": [
@@ -1978,6 +2997,24 @@
           "yaw_deg": 40.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_029/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3904598934582594,
+          0.3233668868828446,
+          0.4490619123995558,
+          0.3823633710759421
+        ],
+        "whole_roi": [
+          0.246875,
+          0.21944444444444444,
+          0.7390625,
+          0.8564814814814815
+        ],
+        "reference_depth_m": 32.719
       }
     },
     {
@@ -1985,14 +3022,14 @@
       "neutral_id": "AIRPORT-T1-36",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查发动机短舱、发动机整流罩及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.35,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.47127265638733273,
+        0.3933789040752519,
+        0.49968790647274786,
+        0.44334531007890454
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2001,18 +3038,32 @@
           1.7726170349121275
         ],
         "part_center_ue_m": [
-          298.656,
-          1176.41,
-          2.147
+          300.4750095502951,
+          1172.006265322364,
+          2.358024394595348
         ],
         "part_normal_ue": [
-          -0.642792,
-          0.766041,
-          0.0
+          0.6558880151963838,
+          -0.2815200382620089,
+          0.7003980151161946
         ],
-        "part_radius_m": 4.05,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.8471228519304174,
+        "part_name_cn": "发动机短舱、发动机整流罩",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            299.7474951997425,
+            1171.019869486024,
+            1.910468898142233
+          ],
+          [
+            301.20252390084767,
+            1172.992661158704,
+            2.8055798910484624
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: expanded upper engine nacelle tear, exposed recessed dark engine bay and charred broken cowling; opposite engine retained."
       },
       "starts": {
         "direct": {
@@ -2021,8 +3072,8 @@
             1190.193,
             -12.535
           ],
-          "yaw_deg": -50.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -53.65,
+          "camera_pitch_deg": -24.261
         },
         "occluded": {
           "position_ned": [
@@ -2033,6 +3084,24 @@
           "yaw_deg": 130.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/Aircraft_030_r1.jpg",
+        "view": "frozen_r1",
+        "kind": "damage_part",
+        "part_roi": [
+          0.47127265638733273,
+          0.3933789040752519,
+          0.49968790647274786,
+          0.44334531007890454
+        ],
+        "whole_roi": [
+          0.3494791666666667,
+          0.2490740740740741,
+          0.6510416666666666,
+          0.7685185185185185
+        ],
+        "reference_depth_m": 42.844
       }
     },
     {
@@ -2040,14 +3109,14 @@
       "neutral_id": "AIRPORT-T1-37",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查主翼、翼根蒙皮及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 9.89,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.2481402468711679,
+        0.4489818827663113,
+        0.3822610664279911,
+        0.7634513422842261
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2056,18 +3125,32 @@
           3.2088040161132994
         ],
         "part_center_ue_m": [
-          212.459,
-          1218.102,
-          3.092
+          217.5994917963364,
+          1215.6927741435352,
+          3.9819850155088843
         ],
         "part_normal_ue": [
-          0.707107,
-          -0.707107,
-          0.0
+          0.9151746071648249,
+          0.36626582442591155,
+          0.1682402575435366
         ],
-        "part_radius_m": 3.32,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.6707332679448297,
+        "part_name_cn": "主翼、翼根蒙皮",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            215.4684845747126,
+            1212.3456169325557,
+            2.2000842042309667
+          ],
+          [
+            219.7304990179602,
+            1219.0399313545145,
+            5.763885826786802
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
       },
       "starts": {
         "direct": {
@@ -2076,8 +3159,8 @@
             1204.506,
             -14.193
           ],
-          "yaw_deg": 135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 127.084,
+          "camera_pitch_deg": -36.061
         },
         "occluded": {
           "position_ned": [
@@ -2088,6 +3171,24 @@
           "yaw_deg": -45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/airport_task1_all38_cbf_calm/captures/Aircraft_031/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.2481402468711679,
+          0.4489818827663113,
+          0.3822610664279911,
+          0.7634513422842261
+        ],
+        "whole_roi": [
+          0.051041666666666666,
+          0.11296296296296296,
+          0.6765625,
+          1.0
+        ],
+        "reference_depth_m": 17.703
       }
     },
     {
@@ -2095,14 +3196,14 @@
       "neutral_id": "AIRPORT-T1-38",
       "category": "aircraft",
       "target_class_hint": "飞机",
-      "focus_part_request": "检查近侧机身及相邻可见构件",
+      "focus_part_request": "检查单侧水平尾翼局部、邻近尾缘及相邻可见构件",
       "min_alt_m": 2.5,
       "stop_dist_m": 8.83,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.464824373314049,
+        0.30874887197946665,
+        0.4874364161779948,
+        0.3697374383499178
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2111,18 +3212,32 @@
           2.0005085754394893
         ],
         "part_center_ue_m": [
-          166.816,
-          1260.219,
-          2.201
+          170.28994159859263,
+          1253.5475733557855,
+          1.8838882912317536
         ],
         "part_normal_ue": [
-          -0.642788,
-          0.766044,
-          0.0
+          0.4541800964431245,
+          -0.8907644157926714,
+          -0.016099551312225933
         ],
-        "part_radius_m": 3.29,
-        "part_name_cn": "近侧机身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.7917930091245992,
+        "part_name_cn": "单侧水平尾翼局部、邻近尾缘",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            169.6270249228927,
+            1252.6018494174994,
+            1.3080537032560304
+          ],
+          [
+            170.95285827429257,
+            1254.493297294072,
+            2.459722879207477
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "D1：单侧水平尾翼局部破折缺口，邻近尾缘轻度压凹卷折；机头、金色座舱罩、中央机身与双主翼完整。"
       },
       "starts": {
         "direct": {
@@ -2131,8 +3246,8 @@
             1273.092,
             -11.903
           ],
-          "yaw_deg": -50.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -53.856,
+          "camera_pitch_deg": -22.488
         },
         "occluded": {
           "position_ned": [
@@ -2143,6 +3258,24 @@
           "yaw_deg": 130.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/airport/Aircraft_032_r1.jpg",
+        "view": "frozen_r1",
+        "kind": "damage_part",
+        "part_roi": [
+          0.464824373314049,
+          0.30874887197946665,
+          0.4874364161779948,
+          0.3697374383499178
+        ],
+        "whole_roi": [
+          0.35104166666666664,
+          0.24074074074074073,
+          0.6526041666666667,
+          0.7722222222222223
+        ],
+        "reference_depth_m": 37.75
       }
     }
   ]

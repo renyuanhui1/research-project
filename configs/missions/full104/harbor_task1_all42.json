@@ -13,7 +13,7 @@
     360
   ],
   "budget": {
-    "max_duration_s": 85.0,
+    "max_duration_s": 94.0,
     "max_captures": 3,
     "target_stop_dist_m": 6.5,
     "orbit_speed_mps": 4.2,
@@ -46,13 +46,14 @@
     "max_alt_m": 55.0,
     "depth_guard_m": 2.5,
     "confirm_frames": 3,
-    "max_duration_s": 49.0,
+    "max_duration_s": 59.0,
     "template_roi": [
       0.34,
       0.46,
       0.66,
       0.72
-    ]
+    ],
+    "part_switch_depth_m": 16.0
   },
   "targets": [
     {
@@ -60,14 +61,14 @@
       "neutral_id": "HARBOR-T1-01",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 19.72,
       "stop_dist_m": 10.36,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.184375,
+        0.3277777777777778,
+        0.7427083333333333,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -87,7 +88,9 @@
         ],
         "part_radius_m": 5.15,
         "part_name_cn": "近侧外墙",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "intact exterior"
       },
       "starts": {
         "direct": {
@@ -108,6 +111,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_008/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.184375,
+          0.3277777777777778,
+          0.7427083333333333,
+          1.0
+        ],
+        "whole_roi": [
+          0.184375,
+          0.3277777777777778,
+          0.7427083333333333,
+          1.0
+        ],
+        "reference_depth_m": 31.75
       }
     },
     {
@@ -115,23 +136,23 @@
       "neutral_id": "HARBOR-OBJ-4",
       "category": "Building",
       "target_class_hint": "临街商铺",
-      "focus_part_request": "临街正立面的橱窗与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 4.5,
       "stop_dist_m": 9.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.1953125,
+        0.42407407407407405,
+        0.8447916666666667,
+        1.0
       ],
       "evaluation_gt": {
         "damage_gt": "intact",
         "part_name_cn": "正立面雨棚与橱窗",
         "evidence_gt": "intact exterior",
         "target_center_ue_m": [
-          -273.251,
-          196.287,
-          5.2
+          -273.16584,
+          197.37916,
+          5.26954
         ],
         "part_center_ue_m": [
           -272.817,
@@ -143,7 +164,8 @@
           0.997,
           0.0
         ],
-        "part_radius_m": 2.6
+        "part_radius_m": 2.6,
+        "evaluation_source": "intact_subject_review"
       },
       "starts": {
         "direct": {
@@ -166,6 +188,24 @@
           "yaw_deg": 85.6,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_078/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.1953125,
+          0.42407407407407405,
+          0.8447916666666667,
+          1.0
+        ],
+        "whole_roi": [
+          0.1953125,
+          0.42407407407407405,
+          0.8447916666666667,
+          1.0
+        ],
+        "reference_depth_m": 21.438
       }
     },
     {
@@ -173,14 +213,14 @@
       "neutral_id": "HARBOR-T1-03",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.54,
       "stop_dist_m": 12.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.21197916666666666,
+        0.39351851851851855,
+        0.8572916666666667,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -200,7 +240,9 @@
         ],
         "part_radius_m": 5.92,
         "part_name_cn": "近侧外墙",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "intact exterior"
       },
       "starts": {
         "direct": {
@@ -221,6 +263,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_107/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.21197916666666666,
+          0.39351851851851855,
+          0.8572916666666667,
+          1.0
+        ],
+        "whole_roi": [
+          0.21197916666666666,
+          0.39351851851851855,
+          0.8572916666666667,
+          1.0
+        ],
+        "reference_depth_m": 30.156
       }
     },
     {
@@ -228,25 +288,25 @@
       "neutral_id": "HELDOUT-OBJ-3",
       "category": "Building",
       "target_class_hint": "港务办公楼",
-      "focus_part_request": "办公楼上层檐口及屋顶边缘一侧（面向空地一侧的屋檐与外墙）",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 4.5,
       "stop_dist_m": 9.5,
       "depth_center_offset_m": 4.0,
       "max_orbit_standoff_m": 28.0,
       "template_roi": [
-        0.34,
-        0.44,
-        0.66,
-        0.72
+        0.18385416666666668,
+        0.0,
+        0.8848958333333333,
+        0.675
       ],
       "evaluation_gt": {
         "damage_gt": "intact",
         "part_name_cn": "上层屋檐与外墙",
         "evidence_gt": "intact exterior",
         "target_center_ue_m": [
-          -501.569,
-          473.406,
-          4.962
+          -501.56908,
+          473.40559,
+          16.76666
         ],
         "part_center_ue_m": [
           -495.513,
@@ -258,7 +318,8 @@
           -0.0877,
           0.0
         ],
-        "part_radius_m": 2.6
+        "part_radius_m": 2.6,
+        "evaluation_source": "intact_subject_review"
       },
       "starts": {
         "direct": {
@@ -281,6 +342,24 @@
           "yaw_deg": -5.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_116/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.18385416666666668,
+          0.0,
+          0.8848958333333333,
+          0.675
+        ],
+        "whole_roi": [
+          0.18385416666666668,
+          0.0,
+          0.8848958333333333,
+          0.675
+        ],
+        "reference_depth_m": 31.938
       }
     },
     {
@@ -288,14 +367,14 @@
       "neutral_id": "HARBOR-T1-05",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查尾部龙门架一侧、后作业甲板一角及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 9.86,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.6938794567586665,
+        0.597505250785372,
+        0.7754126012360234,
+        0.7348494196853553
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -304,18 +383,32 @@
           1.1629248813588589
         ],
         "part_center_ue_m": [
-          -646.418,
-          -310.502,
-          0.708
+          -647.4216563179145,
+          -317.8463061907511,
+          0.5174669529143143
         ],
         "part_normal_ue": [
-          0.642787,
-          -0.766045,
-          0.0
+          -0.9832146804897682,
+          -0.1824151179876659,
+          -0.003690094707319213
         ],
-        "part_radius_m": 1.59,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.4866647339924748,
+        "part_name_cn": "尾部龙门架一侧、后作业甲板一角",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -648.1543094650581,
+            -319.16275270781875,
+            -1.1614254309707688
+          ],
+          [
+            -646.6890031707709,
+            -316.52985967368346,
+            2.1963593367993974
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：尾部橙色龙门架一侧内折倾斜，后作业甲板一角撕开凹陷暗腔；船体端正，驾驶楼和主船体完整。"
       },
       "starts": {
         "direct": {
@@ -324,8 +417,8 @@
             -325.188,
             -11.777
           ],
-          "yaw_deg": 130.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 151.15,
+          "camera_pitch_deg": -36.502
         },
         "occluded": {
           "position_ned": [
@@ -336,6 +429,24 @@
           "yaw_deg": -50.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_006/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.6938794567586665,
+          0.597505250785372,
+          0.7754126012360234,
+          0.7348494196853553
+        ],
+        "whole_roi": [
+          0.38177083333333334,
+          0.28703703703703703,
+          0.8708333333333333,
+          1.0
+        ],
+        "reference_depth_m": 21.484
       }
     },
     {
@@ -343,14 +454,14 @@
       "neutral_id": "HARBOR-T1-06",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查后甲板局部、单侧黄色烟囱及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 8.28,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5329709996616028,
+        0.6416270053722147,
+        0.576086666247852,
+        0.6959010459903272
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -359,18 +470,32 @@
           0.5476216682818363
         ],
         "part_center_ue_m": [
-          -140.162,
-          -532.03,
-          1.973
+          -143.16931488588,
+          -532.4088385736662,
+          -0.530614661998358
         ],
         "part_normal_ue": [
-          -0.07936,
-          -0.996846,
-          0.0
+          -0.8681636087726011,
+          0.00985494774815436,
+          -0.49618023782473963
         ],
-        "part_radius_m": 3.41,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.7522216203999045,
+        "part_name_cn": "后甲板局部、单侧黄色烟囱",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -143.9496301894098,
+            -533.1339779674952,
+            -0.674150068185809
+          ],
+          [
+            -142.38899958235018,
+            -531.6836991798373,
+            -0.3870792558109071
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：后甲板中后段局部撕裂凹口露暗腔，单侧黄色烟囱上段歪折缺口；驾驶楼主体和直立船体保留。"
       },
       "starts": {
         "direct": {
@@ -379,8 +504,8 @@
             -547.569,
             -10.973
           ],
-          "yaw_deg": 85.448,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 96.661,
+          "camera_pitch_deg": -37.005
         },
         "occluded": {
           "position_ned": [
@@ -391,6 +516,24 @@
           "yaw_deg": -94.552,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_029/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5329709996616028,
+          0.6416270053722147,
+          0.576086666247852,
+          0.6959010459903272
+        ],
+        "whole_roi": [
+          0.22135416666666666,
+          0.2824074074074074,
+          0.709375,
+          0.9481481481481482
+        ],
+        "reference_depth_m": 21.328
       }
     },
     {
@@ -398,25 +541,25 @@
       "neutral_id": "HELDOUT-OBJ-6",
       "category": "Vessel",
       "target_class_hint": "搁浅快艇",
-      "focus_part_request": "快艇右侧船舷与船舷护栏（面对船头方向的右舷外侧）",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 1.5,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 20.0,
       "template_roi": [
-        0.43,
-        0.45,
-        0.59,
-        0.62
+        0.3494791666666667,
+        0.5740740740740741,
+        0.5244791666666667,
+        0.7611111111111111
       ],
       "evaluation_gt": {
         "damage_gt": "intact",
         "part_name_cn": "右舷船壳与栏杆",
         "evidence_gt": "intact visible hull",
         "target_center_ue_m": [
-          88.052,
-          -189.897,
-          0.699
+          88.0,
+          -189.678,
+          0.17361
         ],
         "part_center_ue_m": [
           87.33,
@@ -428,7 +571,8 @@
           -0.9731,
           0.0
         ],
-        "part_radius_m": 1.5
+        "part_radius_m": 1.5,
+        "evaluation_source": "intact_subject_review"
       },
       "starts": {
         "direct": {
@@ -451,6 +595,24 @@
           "yaw_deg": -76.7,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_033/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.3494791666666667,
+          0.5740740740740741,
+          0.5244791666666667,
+          0.7611111111111111
+        ],
+        "whole_roi": [
+          0.3494791666666667,
+          0.5740740740740741,
+          0.5244791666666667,
+          0.7611111111111111
+        ],
+        "reference_depth_m": 24.281
       }
     },
     {
@@ -458,25 +620,25 @@
       "neutral_id": "HARBOR-OBJ-2",
       "category": "Vessel",
       "target_class_hint": "搁浅小渔船",
-      "focus_part_request": "船体左侧船舷及船舷栏杆（面对船头方向的左舷，即船尾偏左舷外侧）",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 1.2,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 20.0,
       "template_roi": [
-        0.43,
-        0.45,
-        0.59,
-        0.62
+        0.3046875,
+        0.15833333333333333,
+        0.5677083333333334,
+        0.5018518518518519
       ],
       "evaluation_gt": {
         "damage_gt": "intact",
         "part_name_cn": "左舷船壳与栏杆",
         "evidence_gt": "intact visible hull",
         "target_center_ue_m": [
-          914.27,
-          -190.084,
-          -0.2
+          914.0,
+          -189.96,
+          -0.07492
         ],
         "part_center_ue_m": [
           914.801,
@@ -488,7 +650,8 @@
           -0.4188,
           0.0
         ],
-        "part_radius_m": 1.6
+        "part_radius_m": 1.6,
+        "evaluation_source": "intact_subject_review"
       },
       "starts": {
         "direct": {
@@ -511,6 +674,24 @@
           "yaw_deg": -24.8,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_040/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.3046875,
+          0.15833333333333333,
+          0.5677083333333334,
+          0.5018518518518519
+        ],
+        "whole_roi": [
+          0.3046875,
+          0.15833333333333333,
+          0.5677083333333334,
+          0.5018518518518519
+        ],
+        "reference_depth_m": 25.297
       }
     },
     {
@@ -518,14 +699,14 @@
       "neutral_id": "HARBOR-T1-09",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查前机盖、局部发动机暗腔及相邻可见构件",
       "min_alt_m": 2.68,
       "stop_dist_m": 5.82,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.29195522633950693,
+        0.3845286379971451,
+        0.34516922379812626,
+        0.4368846560837942
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -534,18 +715,32 @@
           0.8721560354896362
         ],
         "part_center_ue_m": [
-          -719.504,
-          -184.348,
-          1.494
+          -718.7826107856445,
+          -186.78849290448645,
+          1.1240334052897083
         ],
         "part_normal_ue": [
-          -0.679865,
-          0.733337,
-          0.0
+          0.014670545130178377,
+          -0.20601700199940576,
+          0.9784384344417181
         ],
-        "part_radius_m": 0.56,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.6199476142012924,
+        "part_name_cn": "前机盖、局部发动机暗腔",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -719.5211774061491,
+            -187.3088725610857,
+            0.9425330896803836
+          ],
+          [
+            -718.0440441651399,
+            -186.2681132478872,
+            1.305533720899033
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：前机盖大部掀翘压凹，局部撕裂露暗腔；乘员舱车顶、前后窗和四轮完整。"
       },
       "starts": {
         "direct": {
@@ -554,8 +749,8 @@
             -172.917,
             -10.494
           ],
-          "yaw_deg": -47.167,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -50.785,
+          "camera_pitch_deg": -27.625
         },
         "occluded": {
           "position_ned": [
@@ -566,6 +761,24 @@
           "yaw_deg": 132.833,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_026/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.29195522633950693,
+          0.3845286379971451,
+          0.34516922379812626,
+          0.4368846560837942
+        ],
+        "whole_roi": [
+          0.2760416666666667,
+          0.3638888888888889,
+          0.4140625,
+          0.5722222222222222
+        ],
+        "reference_depth_m": 19.656
       }
     },
     {
@@ -573,14 +786,14 @@
       "neutral_id": "HARBOR-T1-10",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 3.72,
       "stop_dist_m": 5.86,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.39427083333333335,
+        0.5888888888888889,
+        0.56875,
+        0.8851851851851852
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -600,7 +813,9 @@
         ],
         "part_radius_m": 0.64,
         "part_name_cn": "近侧车身",
-        "damage_gt": "intact"
+        "damage_gt": "intact",
+        "evaluation_source": "intact_subject_review",
+        "evidence_gt": "intact exterior"
       },
       "starts": {
         "direct": {
@@ -621,6 +836,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_053/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.39427083333333335,
+          0.5888888888888889,
+          0.56875,
+          0.8851851851851852
+        ],
+        "whole_roi": [
+          0.39427083333333335,
+          0.5888888888888889,
+          0.56875,
+          0.8851851851851852
+        ],
+        "reference_depth_m": 16.031
       }
     },
     {
@@ -628,25 +861,25 @@
       "neutral_id": "HELDOUT-OBJ-9",
       "category": "Vehicle",
       "target_class_hint": "皮卡货车",
-      "focus_part_request": "皮卡驾驶室车顶、引擎盖及侧面车身上沿",
+      "focus_part_request": "复核主体及可见构件是否完好",
       "min_alt_m": 2.0,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 19.0,
       "template_roi": [
-        0.43,
-        0.45,
-        0.59,
-        0.63
+        0.5276041666666667,
+        0.7157407407407408,
+        0.7192708333333333,
+        0.987037037037037
       ],
       "evaluation_gt": {
         "damage_gt": "intact",
         "part_name_cn": "驾驶室顶棚与车身侧面",
         "evidence_gt": "intact exterior",
         "target_center_ue_m": [
-          -380.108,
-          252.275,
-          3.136
+          -380.10818,
+          252.27537,
+          2.58063
         ],
         "part_center_ue_m": [
           -380.103,
@@ -658,7 +891,8 @@
           -0.8766,
           0.0
         ],
-        "part_radius_m": 1.4
+        "part_radius_m": 1.4,
+        "evaluation_source": "intact_subject_review"
       },
       "starts": {
         "direct": {
@@ -681,6 +915,24 @@
           "yaw_deg": -118.8,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_075/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "intact_subject",
+        "part_roi": [
+          0.5276041666666667,
+          0.7157407407407408,
+          0.7192708333333333,
+          0.987037037037037
+        ],
+        "whole_roi": [
+          0.5276041666666667,
+          0.7157407407407408,
+          0.7192708333333333,
+          0.987037037037037
+        ],
+        "reference_depth_m": 20.578
       }
     },
     {
@@ -688,14 +940,14 @@
       "neutral_id": "HARBOR-T1-12",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查护顶架一角、后部配重机罩盖及相邻可见构件",
       "min_alt_m": 2.67,
       "stop_dist_m": 5.52,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5219014942462851,
+        0.6414457134788298,
+        0.553139157728784,
+        0.7259266951273895
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -704,18 +956,32 @@
           1.2462949156529697
         ],
         "part_center_ue_m": [
-          -458.668,
-          -165.721,
-          0.943
+          -460.3676359389672,
+          -165.87445609217838,
+          1.703003437866285
         ],
         "part_normal_ue": [
-          -0.766043,
-          -0.642789,
-          0.0
+          -0.6564016237628272,
+          0.0554937576405782,
+          0.752367829711274
         ],
-        "part_radius_m": 0.5,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.39997343363370746,
+        "part_name_cn": "护顶架一角、后部配重机罩盖",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -460.68838826487365,
+            -166.22039237077053,
+            1.2405519474825812
+          ],
+          [
+            -460.0468836130608,
+            -165.5285198135862,
+            2.165454928249989
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：顶部黑色护顶架一角折塌，后部黄色机罩局部撕裂凹陷露暗腔；底盘直立、前门架主体完整。"
       },
       "starts": {
         "direct": {
@@ -724,8 +990,8 @@
             -175.805,
             -10.0
           ],
-          "yaw_deg": 40.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 43.906,
+          "camera_pitch_deg": -30.088
         },
         "occluded": {
           "position_ned": [
@@ -736,6 +1002,24 @@
           "yaw_deg": -140.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_113/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5219014942462851,
+          0.6414457134788298,
+          0.553139157728784,
+          0.7259266951273895
+        ],
+        "whole_roi": [
+          0.440625,
+          0.562962962962963,
+          0.5692708333333333,
+          0.7953703703703704
+        ],
+        "reference_depth_m": 14.273
       }
     },
     {
@@ -743,35 +1027,48 @@
       "neutral_id": "HARBOR-OBJ-3",
       "category": "Building",
       "target_class_hint": "临街鱼市商铺",
-      "focus_part_request": "临街正立面的招牌与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "focus_part_request": "检查屋顶、女儿墙、顶角及相邻可见构件",
       "min_alt_m": 3.0,
       "stop_dist_m": 9.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5730973824044209,
+        0.515208658325457,
+        0.6974907451889377,
+        0.614255177251314
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "正立面条纹雨棚",
-        "evidence_gt": "one end of striped shop awning torn loose and hanging from facade",
+        "part_name_cn": "屋顶、女儿墙、顶角",
+        "evidence_gt": "Jagged edge-connected roof and parapet collapse with recessed dark interior; front right failure, preserved original facade UV.",
         "target_center_ue_m": [
-          -666.882,
-          -39.855,
-          3.5
+          -666.8551887039494,
+          -39.135548971550136,
+          3.8699996948242186
         ],
         "part_center_ue_m": [
-          -664.201,
-          -34.553,
-          2.435
+          -662.6216545359821,
+          -36.91703773633085,
+          6.835908408443016
         ],
         "part_normal_ue": [
-          -0.1612,
-          0.9869,
-          0.0
+          0.0562944148474307,
+          0.5781032359187468,
+          0.8140194023960726
         ],
-        "part_radius_m": 2.4
+        "part_radius_m": 2.453163263198366,
+        "part_bounds_ue_m": [
+          [
+            -665.5250610663986,
+            -38.98977881921412,
+            6.524217648376672
+          ],
+          [
+            -659.7182480055654,
+            -34.84429665344757,
+            7.147599168509361
+          ]
+        ],
+        "evaluation_source": "documented_opening_on_current_mesh"
       },
       "starts": {
         "direct": {
@@ -781,8 +1078,8 @@
             -16.17,
             -17.5
           ],
-          "yaw_deg": -80.7,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -68.606,
+          "camera_pitch_deg": -25.575
         },
         "occluded": {
           "description": "有遮挡起点：位于鱼市背面约 24 m，正立面雨棚被建筑主体完全遮挡",
@@ -794,6 +1091,24 @@
           "yaw_deg": 99.3,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_071/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5730973824044209,
+          0.515208658325457,
+          0.6974907451889377,
+          0.614255177251314
+        ],
+        "whole_roi": [
+          0.3614583333333333,
+          0.40185185185185185,
+          0.7588541666666667,
+          0.9324074074074075
+        ],
+        "reference_depth_m": 26.328
       }
     },
     {
@@ -801,37 +1116,50 @@
       "neutral_id": "HELDOUT-OBJ-2",
       "category": "Building",
       "target_class_hint": "临街鱼市商铺",
-      "focus_part_request": "临街正立面的招牌与遮阳雨棚（带大门、橱窗与雨棚的正面立面）",
+      "focus_part_request": "检查屋顶、女儿墙、顶角及相邻可见构件",
       "min_alt_m": 3.0,
       "stop_dist_m": 9.0,
       "depth_center_offset_m": 4.0,
       "max_orbit_standoff_m": 28.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.29214174323371966,
+        0.42520487162839304,
+        0.41531527805477075,
+        0.47864487271571415
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "正立面条纹雨棚",
-        "evidence_gt": "one end of striped shop awning torn loose and hanging from facade",
+        "part_name_cn": "屋顶、女儿墙、顶角",
+        "evidence_gt": "Jagged edge-connected roof and parapet collapse with recessed dark interior; rear left elongated failure, preserved original facade UV.",
         "target_center_ue_m": [
-          -410.956,
-          50.638,
-          1.666
+          -410.7673240872888,
+          49.95823829980249,
+          4.000786052552924
         ],
         "part_center_ue_m": [
-          -413.048,
-          45.079,
-          2.566
+          -408.50055069844905,
+          54.52934619256637,
+          6.955737619305971
         ],
         "part_normal_ue": [
-          0.2667,
-          -0.9638,
-          0.0
+          0.2562294931079155,
+          0.7534160763460024,
+          0.6055663983124028
         ],
-        "part_radius_m": 2.4
+        "part_radius_m": 2.4885666508034086,
+        "part_bounds_ue_m": [
+          [
+            -412.1503886739918,
+            52.83256841311715,
+            6.657724667696678
+          ],
+          [
+            -404.8507127229063,
+            56.22612397201559,
+            7.253750570915264
+          ]
+        ],
+        "evaluation_source": "documented_opening_on_current_mesh"
       },
       "starts": {
         "direct": {
@@ -841,8 +1169,8 @@
             21.95,
             -16.57
           ],
-          "yaw_deg": 105.5,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 93.251,
+          "camera_pitch_deg": -16.416
         },
         "occluded": {
           "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
@@ -854,6 +1182,24 @@
           "yaw_deg": -74.5,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_085/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.29214174323371966,
+          0.42520487162839304,
+          0.41531527805477075,
+          0.47864487271571415
+        ],
+        "whole_roi": [
+          0.2046875,
+          0.40370370370370373,
+          0.5807291666666666,
+          0.85
+        ],
+        "reference_depth_m": 34.281
       }
     },
     {
@@ -861,14 +1207,14 @@
       "neutral_id": "HARBOR-T1-15",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "复核主体及相邻可见构件",
       "min_alt_m": 2.58,
       "stop_dist_m": 12.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.13385416666666666,
+        0.025,
+        0.7166666666666667,
+        0.7129629629629629
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -876,19 +1222,19 @@
           17.063359309326458,
           5.349163963777857
         ],
-        "part_center_ue_m": [
-          -382.06,
-          7.656,
-          8.878
-        ],
-        "part_normal_ue": [
-          -0.409946,
-          -0.91211,
-          0.0
-        ],
-        "part_radius_m": 8.38,
+        "part_center_ue_m": null,
+        "part_normal_ue": null,
+        "part_radius_m": null,
         "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "damage_gt": "damaged",
+        "part_scoring_available": false,
+        "evaluation_source": "documented_point_only",
+        "reported_inspection_point_ue_m": [
+          -376.9444471360877,
+          15.601769358718027,
+          5.057434039458104
+        ],
+        "evidence_gt": "positive-Y retained two-bay slope and connected side wall collapse; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole."
       },
       "starts": {
         "direct": {
@@ -909,6 +1255,24 @@
           "yaw_deg": -114.201,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_101/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.13385416666666666,
+          0.025,
+          0.7166666666666667,
+          0.7129629629629629
+        ],
+        "whole_roi": [
+          0.13385416666666666,
+          0.025,
+          0.7166666666666667,
+          0.7129629629629629
+        ],
+        "reference_depth_m": 42.062
       }
     },
     {
@@ -916,14 +1280,14 @@
       "neutral_id": "HARBOR-T1-16",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "复核主体及相邻可见构件",
       "min_alt_m": 2.53,
       "stop_dist_m": 12.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.0,
+        0.2759259259259259,
+        1.0,
+        1.0
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -931,19 +1295,19 @@
           -65.45571551880265,
           4.933032808820105
         ],
-        "part_center_ue_m": [
-          -204.008,
-          -63.752,
-          0.235
-        ],
-        "part_normal_ue": [
-          0.992275,
-          -0.12406,
-          0.0
-        ],
-        "part_radius_m": 9.37,
+        "part_center_ue_m": null,
+        "part_normal_ue": null,
+        "part_radius_m": null,
         "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "damage_gt": "damaged",
+        "part_scoring_available": false,
+        "evaluation_source": "documented_point_only",
+        "reported_inspection_point_ue_m": [
+          -189.43725477034397,
+          -63.840694415240144,
+          2.6909400522408946
+        ],
+        "evidence_gt": "positive-X end wall breach and existing roof/frame remnants folded inward; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole."
       },
       "starts": {
         "direct": {
@@ -964,6 +1328,24 @@
           "yaw_deg": -7.126,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_104/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.0,
+          0.2759259259259259,
+          1.0,
+          1.0
+        ],
+        "whole_roi": [
+          0.0,
+          0.2759259259259259,
+          1.0,
+          1.0
+        ],
+        "reference_depth_m": 27.641
       }
     },
     {
@@ -971,14 +1353,14 @@
       "neutral_id": "HARBOR-T1-17",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "复核主体及相邻可见构件",
       "min_alt_m": 2.55,
       "stop_dist_m": 12.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.13645833333333332,
+        0.001851851851851852,
+        0.7072916666666667,
+        0.6842592592592592
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -986,19 +1368,19 @@
           10.37956374079394,
           3.883868610586
         ],
-        "part_center_ue_m": [
-          -611.83,
-          15.321,
-          5.779
-        ],
-        "part_normal_ue": [
-          0.452295,
-          0.891868,
-          0.0
-        ],
-        "part_radius_m": 5.91,
+        "part_center_ue_m": null,
+        "part_normal_ue": null,
+        "part_radius_m": null,
         "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "damage_gt": "damaged",
+        "part_scoring_available": false,
+        "evaluation_source": "documented_point_only",
+        "reported_inspection_point_ue_m": [
+          -615.413606320426,
+          11.631531422719606,
+          2.128502203374074
+        ],
+        "evidence_gt": "long negative-Y eave/upper-wall strip failure with retained slope hinging at ridge; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole."
       },
       "starts": {
         "direct": {
@@ -1019,6 +1401,24 @@
           "yaw_deg": 63.109,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_106/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "whole_target_review",
+        "part_roi": [
+          0.13645833333333332,
+          0.001851851851851852,
+          0.7072916666666667,
+          0.6842592592592592
+        ],
+        "whole_roi": [
+          0.13645833333333332,
+          0.001851851851851852,
+          0.7072916666666667,
+          0.6842592592592592
+        ],
+        "reference_depth_m": 31.719
       }
     },
     {
@@ -1026,14 +1426,14 @@
       "neutral_id": "HARBOR-T1-18",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 6.97,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5600959989487699,
+        0.5047419126407715,
+        0.6303355142810346,
+        0.5848494004957087
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1042,18 +1442,32 @@
           -0.962284358089168
         ],
         "part_center_ue_m": [
-          -807.991,
-          -333.584,
-          -0.429
+          -808.6935226355432,
+          -334.0042248522361,
+          -0.15848236132251858
         ],
         "part_normal_ue": [
-          0.642787,
-          -0.766045,
-          0.0
+          -0.21381965577365852,
+          -0.37340965400137616,
+          0.9026884208315773
         ],
-        "part_radius_m": 1.11,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.0859775173027355,
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -809.6728609775632,
+            -335.2084533782575,
+            -0.805758101152906
+          ],
+          [
+            -807.7141842935232,
+            -332.7999963262147,
+            0.48879337850786886
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: broad front/starboard cabin roof/side crush and torn dark opening, bent connected upper frame; lower hull retained."
       },
       "starts": {
         "direct": {
@@ -1062,8 +1476,8 @@
             -347.421,
             -10.0
           ],
-          "yaw_deg": 130.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 132.545,
+          "camera_pitch_deg": -29.154
         },
         "occluded": {
           "position_ned": [
@@ -1074,6 +1488,24 @@
           "yaw_deg": -50.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_002/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5600959989487699,
+          0.5047419126407715,
+          0.6303355142810346,
+          0.5848494004957087
+        ],
+        "whole_roi": [
+          0.46927083333333336,
+          0.41574074074074074,
+          0.6911458333333333,
+          0.7509259259259259
+        ],
+        "reference_depth_m": 22.948
       }
     },
     {
@@ -1081,37 +1513,50 @@
       "neutral_id": "HELDOUT-OBJ-5",
       "category": "Vessel",
       "target_class_hint": "水上快艇",
-      "focus_part_request": "快艇右侧船舷与船舷护栏（面对船头方向的右舷外侧）",
+      "focus_part_request": "检查舷墙、驾驶挡风玻璃、上甲板及相邻可见构件",
       "min_alt_m": 1.5,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 20.0,
       "template_roi": [
-        0.43,
-        0.45,
-        0.59,
-        0.62
+        0.5263924133050647,
+        0.372366502194715,
+        0.5782544967818398,
+        0.44548736901962627
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "右舷船壳与栏杆",
-        "evidence_gt": "locally indented hull side and bent rail",
+        "part_name_cn": "舷墙、驾驶挡风玻璃、上甲板",
+        "evidence_gt": "Long irregular missing upper starboard side with crushed adjacent cockpit and folded windshield; continuous low hull, bow and engines retained; no black artificial cavity 原有开放驾驶区不作为新增破口。",
         "target_center_ue_m": [
-          -860.0,
-          -530.0,
-          -1.57
+          -859.9225119056509,
+          -529.7888696489474,
+          -1.9686591854045212
         ],
         "part_center_ue_m": [
-          -858.731,
-          -529.289,
-          -2.123
+          -859.1852858549037,
+          -529.6143452300116,
+          -1.8257895939628284
         ],
         "part_normal_ue": [
-          0.3445,
-          0.9388,
-          0.0
+          0.6693182085673594,
+          0.7223636964473698,
+          0.1737924789370159
         ],
-        "part_radius_m": 1.5
+        "part_radius_m": 1.0173870045912563,
+        "part_bounds_ue_m": [
+          [
+            -860.2650302220572,
+            -530.5729761324721,
+            -2.3693358145558943
+          ],
+          [
+            -858.1055414877501,
+            -528.655714327551,
+            -1.2822433733697625
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference"
       },
       "starts": {
         "direct": {
@@ -1121,8 +1566,8 @@
             -510.51,
             -9.38
           ],
-          "yaw_deg": -110.2,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -111.031,
+          "camera_pitch_deg": -28.7
         },
         "occluded": {
           "description": "有遮挡起点：位于目标对侧约 20 m，指定部位被主体遮挡",
@@ -1134,6 +1579,24 @@
           "yaw_deg": 69.8,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_026/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5263924133050647,
+          0.372366502194715,
+          0.5782544967818398,
+          0.44548736901962627
+        ],
+        "whole_roi": [
+          0.45208333333333334,
+          0.3333333333333333,
+          0.6229166666666667,
+          0.5018518518518519
+        ],
+        "reference_depth_m": 25.844
       }
     },
     {
@@ -1141,37 +1604,50 @@
       "neutral_id": "HARBOR-OBJ-1",
       "category": "Vessel",
       "target_class_hint": "搁浅小渔船",
-      "focus_part_request": "船体左侧船舷及船舷栏杆（面对船头方向的左舷，即船尾偏左舷外侧）",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 20.0,
       "template_roi": [
-        0.43,
-        0.45,
-        0.59,
-        0.62
+        0.4914372890219013,
+        0.5958448320985791,
+        0.5517366856275702,
+        0.6713519541362575
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "左舷船壳与栏杆",
-        "evidence_gt": "locally indented hull side and bent rail",
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "evidence_gt": "D1: broad aft/port cabin roof/side crush and torn dark opening, bent connected upper frame; lower hull retained.",
         "target_center_ue_m": [
-          560.291,
-          -227.919,
-          -0.1
+          560.5614505005346,
+          -228.29186421955572,
+          -0.22730093096966755
         ],
         "part_center_ue_m": [
-          559.737,
-          -229.709,
-          -0.3
+          561.3715851214911,
+          -227.5878861510489,
+          0.7088501999497054
         ],
         "part_normal_ue": [
-          0.5872,
-          -0.8094,
-          0.0
+          0.3622648466109999,
+          0.01607578079437662,
+          0.9319365590971094
         ],
-        "part_radius_m": 1.6
+        "part_radius_m": 1.1954291790943519,
+        "part_bounds_ue_m": [
+          [
+            560.1123724124715,
+            -228.7227626591988,
+            0.14604643207967438
+          ],
+          [
+            562.6307978305108,
+            -226.45300964289902,
+            1.2716539678197365
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening"
       },
       "starts": {
         "direct": {
@@ -1181,8 +1657,8 @@
             -245.73,
             -11.9
           ],
-          "yaw_deg": 126.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 123.126,
+          "camera_pitch_deg": -27.321
         },
         "occluded": {
           "description": "有遮挡起点：位于船体对侧约 22 m，指定船舷被船体与驾驶室遮挡",
@@ -1194,6 +1670,24 @@
           "yaw_deg": -54.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_037/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4914372890219013,
+          0.5958448320985791,
+          0.5517366856275702,
+          0.6713519541362575
+        ],
+        "whole_roi": [
+          0.3932291666666667,
+          0.46944444444444444,
+          0.7166666666666667,
+          0.9703703703703703
+        ],
+        "reference_depth_m": 21.391
       }
     },
     {
@@ -1201,37 +1695,50 @@
       "neutral_id": "HELDOUT-OBJ-4",
       "category": "Vessel",
       "target_class_hint": "搁浅港作拖船",
-      "focus_part_request": "船体右侧船舷、护栏及驾驶室上方桅杆（面对船头方向的右舷一侧）",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 2.0,
       "stop_dist_m": 7.5,
       "depth_center_offset_m": 2.0,
       "max_orbit_standoff_m": 22.0,
       "template_roi": [
-        0.4,
-        0.44,
-        0.62,
-        0.65
+        0.5791588407799302,
+        0.2203938044792702,
+        0.656337461893493,
+        0.3428722297864157
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "右舷船壳与弯折桅杆",
-        "evidence_gt": "upper mast folded sideways above the wheelhouse; locally indented hull side and bent rail",
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "evidence_gt": "D1: broad bridge roof corner ripped/crushed into a dark room, connected upper funnel visibly bent; most hull and deck intact.",
         "target_center_ue_m": [
-          322.57,
-          -207.271,
-          0.465
+          322.0489271911629,
+          -207.7231873798958,
+          1.2871033330071373
         ],
         "part_center_ue_m": [
-          321.892,
-          -206.99,
-          0.489
+          321.1730311597537,
+          -208.5883060709893,
+          3.941983405325846
         ],
         "part_normal_ue": [
-          -0.7554,
-          -0.6552,
-          0.0
+          -0.2998533004121613,
+          -0.27383737459216956,
+          0.9138386567159446
         ],
-        "part_radius_m": 2.2
+        "part_radius_m": 1.3526613054627776,
+        "part_bounds_ue_m": [
+          [
+            320.16566375030504,
+            -209.85622443514134,
+            2.4989152559660157
+          ],
+          [
+            322.18039856920234,
+            -207.3203877068372,
+            5.385051554685676
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening"
       },
       "starts": {
         "direct": {
@@ -1241,8 +1748,8 @@
             -221.4,
             -12.99
           ],
-          "yaw_deg": 40.9,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 38.855,
+          "camera_pitch_deg": -23.896
         },
         "occluded": {
           "description": "有遮挡起点：位于目标对侧约 22 m，指定部位被主体遮挡",
@@ -1254,6 +1761,24 @@
           "yaw_deg": -139.1,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_035/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5791588407799302,
+          0.2203938044792702,
+          0.656337461893493,
+          0.3428722297864157
+        ],
+        "whole_roi": [
+          0.378125,
+          0.06388888888888888,
+          0.9,
+          0.7888888888888889
+        ],
+        "reference_depth_m": 22.828
       }
     },
     {
@@ -1261,14 +1786,14 @@
       "neutral_id": "HARBOR-T1-22",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 7.34,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.44817322673373217,
+        0.479272728348427,
+        0.5425805293529369,
+        0.5782612931373269
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1277,18 +1802,32 @@
           -1.4905289700989919
         ],
         "part_center_ue_m": [
-          206.655,
-          -236.639,
-          -1.077
+          206.39617752000785,
+          -236.39721127116002,
+          0.110794580977008
         ],
         "part_normal_ue": [
-          0.082067,
-          0.996627,
-          0.0
+          0.13462744900671328,
+          0.5187881878661165,
+          0.8442359066662207
         ],
-        "part_radius_m": 2.58,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.9021367979745256,
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            204.2540283299859,
+            -238.08622733739008,
+            -1.0167772964618746
+          ],
+          [
+            208.5383267100298,
+            -234.70819520492995,
+            1.2383664584158907
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D2: most pilothouse/roof torn away, broad dark wrecked deck cavity, folded cabin remnants, fallen arch and torn upper hull."
       },
       "starts": {
         "direct": {
@@ -1297,8 +1836,8 @@
             -217.518,
             -10.0
           ],
-          "yaw_deg": -94.707,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -95.548,
+          "camera_pitch_deg": -27.536
         },
         "occluded": {
           "position_ned": [
@@ -1309,6 +1848,24 @@
           "yaw_deg": 85.293,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_034/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.44817322673373217,
+          0.479272728348427,
+          0.5425805293529369,
+          0.5782612931373269
+        ],
+        "whole_roi": [
+          0.3546875,
+          0.3768518518518518,
+          0.6291666666666667,
+          0.7666666666666667
+        ],
+        "reference_depth_m": 23.938
       }
     },
     {
@@ -1316,14 +1873,14 @@
       "neutral_id": "HARBOR-T1-23",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 8.94,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4807012440669081,
+        0.39840077478294045,
+        0.5604460655864528,
+        0.5508398783872221
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1332,18 +1889,32 @@
           0.8985095164085259
         ],
         "part_center_ue_m": [
-          680.405,
-          -186.338,
-          2.443
+          677.5218638575986,
+          -187.94945100472225,
+          2.055233729427604
         ],
         "part_normal_ue": [
-          0.994902,
-          0.100845,
-          0.0
+          -0.230853940141571,
+          -0.7538442154389283,
+          0.6151628704419493
         ],
-        "part_radius_m": 3.63,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.396605703368518,
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            674.9754634245132,
+            -190.0892453706592,
+            -0.20038907945603923
+          ],
+          [
+            680.0682642906839,
+            -185.8096566387853,
+            4.310856538311247
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D2: forward-starboard diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved."
       },
       "starts": {
         "direct": {
@@ -1352,8 +1923,8 @@
             -184.617,
             -12.296
           ],
-          "yaw_deg": -174.212,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -170.476,
+          "camera_pitch_deg": -26.953
         },
         "occluded": {
           "position_ned": [
@@ -1364,6 +1935,24 @@
           "yaw_deg": 5.788,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/harbor/Vessel_038_r1.jpg",
+        "view": "frozen_r1",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4807012440669081,
+          0.39840077478294045,
+          0.5604460655864528,
+          0.5508398783872221
+        ],
+        "whole_roi": [
+          0.35833333333333334,
+          0.20925925925925926,
+          0.6598958333333333,
+          0.775
+        ],
+        "reference_depth_m": 30.875
       }
     },
     {
@@ -1371,14 +1960,14 @@
       "neutral_id": "HARBOR-T1-24",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 12.0,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.43973301208278454,
+        0.38542870668024515,
+        0.5298909920263299,
+        0.5533528220244709
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1387,18 +1976,32 @@
           -0.1576511257632842
         ],
         "part_center_ue_m": [
-          576.192,
-          -529.989,
-          4.419
+          583.9662137911225,
+          -526.5783413737602,
+          5.097688567790005
         ],
         "part_normal_ue": [
-          -0.849862,
-          -0.527005,
-          0.0
+          0.19731887601026313,
+          0.31252186296763196,
+          0.9291906942803975
         ],
-        "part_radius_m": 4.77,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 4.2213432272459634,
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            578.7463416963279,
+            -529.9921680573653,
+            1.7566665603437386
+          ],
+          [
+            589.186085885917,
+            -523.1645146901551,
+            8.438710575236271
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D2: wheelhouse largely ripped out, mast and gantry fallen diagonally onto torn working deck, two broad dark exposed wreck zones and folded source remnants."
       },
       "starts": {
         "direct": {
@@ -1407,8 +2010,8 @@
             -544.323,
             -20.121
           ],
-          "yaw_deg": 31.803,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 29.877,
+          "camera_pitch_deg": -22.867
         },
         "occluded": {
           "position_ned": [
@@ -1419,6 +2022,24 @@
           "yaw_deg": -148.197,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/captures/20261204-frozen104-airsim/images/harbor/Vessel_032_r1.jpg",
+        "view": "frozen_r1",
+        "kind": "damage_part",
+        "part_roi": [
+          0.43973301208278454,
+          0.38542870668024515,
+          0.5298909920263299,
+          0.5533528220244709
+        ],
+        "whole_roi": [
+          0.3546875,
+          0.20462962962962963,
+          0.65625,
+          0.7925925925925926
+        ],
+        "reference_depth_m": 59.748
       }
     },
     {
@@ -1426,14 +2047,14 @@
       "neutral_id": "HARBOR-T1-25",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 8.83,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.45585459123904476,
+        0.3967867872027587,
+        0.5720062431281104,
+        0.556995558070896
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1442,18 +2063,32 @@
           -0.9163167636310067
         ],
         "part_center_ue_m": [
-          -618.44,
-          -663.981,
-          0.762
+          -619.2982996425201,
+          -666.7966444967687,
+          1.3827523690601993
         ],
         "part_normal_ue": [
-          0.123169,
-          0.992386,
-          0.0
+          0.07144669073787911,
+          -0.3796444630055371,
+          0.9223694769948988
         ],
-        "part_radius_m": 3.86,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.65839129661727,
+        "part_name_cn": "舱顶、驾驶楼、上层甲板",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -621.9822837510571,
+            -669.4296870186869,
+            -0.5135939762722543
+          ],
+          [
+            -616.614315533983,
+            -664.1636019748507,
+            3.279098714392653
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D2: aft-port diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved."
       },
       "starts": {
         "direct": {
@@ -1462,8 +2097,8 @@
             -647.286,
             -10.475
           ],
-          "yaw_deg": -97.075,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -98.541,
+          "camera_pitch_deg": -24.742
         },
         "occluded": {
           "position_ned": [
@@ -1474,6 +2109,24 @@
           "yaw_deg": 82.925,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_027/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.45585459123904476,
+          0.3967867872027587,
+          0.5720062431281104,
+          0.556995558070896
+        ],
+        "whole_roi": [
+          0.265625,
+          0.2962962962962963,
+          0.7723958333333333,
+          0.9074074074074074
+        ],
+        "reference_depth_m": 24.406
       }
     },
     {
@@ -1481,14 +2134,14 @@
       "neutral_id": "HARBOR-T1-26",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 2.68,
       "stop_dist_m": 5.85,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.37614283681628996,
+        0.5602471409128859,
+        0.45918598160012714,
+        0.6666447188081059
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1497,18 +2150,32 @@
           0.7427248881699876
         ],
         "part_center_ue_m": [
-          -718.344,
-          -202.963,
-          0.83
+          -718.3619550866536,
+          -202.5897889659266,
+          0.8962607897139004
         ],
         "part_normal_ue": [
-          0.707116,
-          0.707097,
-          0.0
+          0.0570549610080355,
+          0.2747872368211332,
+          0.9598107656744521
         ],
-        "part_radius_m": 0.92,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.3117681102896028,
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -719.6028114756131,
+            -203.9765212183315,
+            0.24650900456327624
+          ],
+          [
+            -717.1210986976942,
+            -201.2030567135217,
+            1.5460125748645246
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk"
       },
       "starts": {
         "direct": {
@@ -1517,8 +2184,8 @@
             -191.732,
             -10.0
           ],
-          "yaw_deg": -135.001,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -136.014,
+          "camera_pitch_deg": -30.212
         },
         "occluded": {
           "position_ned": [
@@ -1529,6 +2196,24 @@
           "yaw_deg": 44.999,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_002/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.37614283681628996,
+          0.5602471409128859,
+          0.45918598160012714,
+          0.6666447188081059
+        ],
+        "whole_roi": [
+          0.34427083333333336,
+          0.5296296296296297,
+          0.5020833333333333,
+          0.7055555555555556
+        ],
+        "reference_depth_m": 19.922
       }
     },
     {
@@ -1536,14 +2221,14 @@
       "neutral_id": "HARBOR-T1-27",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 2.68,
       "stop_dist_m": 5.85,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.45556405110711856,
+        0.3458838636493241,
+        0.5273550630914873,
+        0.44460621602833655
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1552,18 +2237,32 @@
           0.7427248881699876
         ],
         "part_center_ue_m": [
-          -697.394,
-          -194.001,
-          0.838
+          -697.4155272005214,
+          -193.6334954565071,
+          0.896260789735551
         ],
         "part_normal_ue": [
-          0.707105,
-          0.707109,
-          0.0
+          0.056597377501377985,
+          0.2741829926942168,
+          0.9600106371166987
         ],
-        "part_radius_m": 0.93,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.3122272401977286,
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -698.6580209151265,
+            -195.01936993593193,
+            0.24650900456528663
+          ],
+          [
+            -696.1730334859163,
+            -192.24762097708225,
+            1.5460125749058153
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk"
       },
       "starts": {
         "direct": {
@@ -1572,8 +2271,8 @@
             -182.78,
             -10.0
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -136.009,
+          "camera_pitch_deg": -30.224
         },
         "occluded": {
           "position_ned": [
@@ -1584,6 +2283,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_017/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.45556405110711856,
+          0.3458838636493241,
+          0.5273550630914873,
+          0.44460621602833655
+        ],
+        "whole_roi": [
+          0.42239583333333336,
+          0.32222222222222224,
+          0.5651041666666666,
+          0.47685185185185186
+        ],
+        "reference_depth_m": 21.312
       }
     },
     {
@@ -1591,14 +2308,14 @@
       "neutral_id": "HARBOR-T1-28",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 6.13,
       "stop_dist_m": 6.23,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.4521699073491595,
+        0.6060025183132517,
+        0.5496648947840087,
+        0.7991673245131461
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1607,18 +2324,32 @@
           4.7746599328585635
         ],
         "part_center_ue_m": [
-          -272.899,
-          308.143,
-          5.653
+          -273.6456385954194,
+          307.3776730024954,
+          4.790848347817672
         ],
         "part_normal_ue": [
-          0.707107,
-          0.707107,
-          0.0
+          -0.8431120517744383,
+          0.5145436931810659,
+          0.1562269373708833
         ],
-        "part_radius_m": 1.42,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.5089820719200817,
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -275.0320609980416,
+            305.7352969927961,
+            3.679746346645036
+          ],
+          [
+            -272.2592161927973,
+            309.02004901219465,
+            5.901950348990307
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk"
       },
       "starts": {
         "direct": {
@@ -1627,8 +2358,8 @@
             319.166,
             -14.653
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -134.955,
+          "camera_pitch_deg": -30.627
         },
         "occluded": {
           "position_ned": [
@@ -1639,6 +2370,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_069/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.4521699073491595,
+          0.6060025183132517,
+          0.5496648947840087,
+          0.7991673245131461
+        ],
+        "whole_roi": [
+          0.3458333333333333,
+          0.5453703703703704,
+          0.61875,
+          0.9787037037037037
+        ],
+        "reference_depth_m": 16.094
       }
     },
     {
@@ -1646,37 +2395,50 @@
       "neutral_id": "HELDOUT-OBJ-8",
       "category": "Vehicle",
       "target_class_hint": "厢式送货车",
-      "focus_part_request": "厢式货车顶部前段与右侧/驾驶室上方车身（车顶与车身上沿）",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 2.0,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 19.0,
       "template_roi": [
-        0.43,
-        0.45,
-        0.59,
-        0.63
+        0.3918289303660559,
+        0.3765533926685628,
+        0.47481387576116624,
+        0.5135128720344042
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "车顶与上车身",
-        "evidence_gt": "local roof and upper body indentation",
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
         "target_center_ue_m": [
-          -109.824,
-          226.966,
-          5.548
+          -110.13282715818224,
+          227.08240872271105,
+          5.192251012689418
         ],
         "part_center_ue_m": [
-          -110.846,
-          226.78,
-          5.83
+          -110.33384233241554,
+          226.8809565362276,
+          5.208439428467489
         ],
         "part_normal_ue": [
-          -0.9357,
-          0.3529,
-          0.0
+          -0.8772212577014586,
+          0.3763254235235407,
+          0.2980973677282285
         ],
-        "part_radius_m": 1.5
+        "part_radius_m": 1.522247156527216,
+        "part_bounds_ue_m": [
+          [
+            -111.70168033599307,
+            225.18686966373645,
+            4.097337426510672
+          ],
+          [
+            -108.96600432883803,
+            228.57504340871876,
+            6.319541430424307
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference"
       },
       "starts": {
         "direct": {
@@ -1686,8 +2448,8 @@
             233.13,
             -16.33
           ],
-          "yaw_deg": -20.7,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -19.801,
+          "camera_pitch_deg": -31.086
         },
         "occluded": {
           "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
@@ -1699,6 +2461,24 @@
           "yaw_deg": 159.3,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_084/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3918289303660559,
+          0.3765533926685628,
+          0.47481387576116624,
+          0.5135128720344042
+        ],
+        "whole_roi": [
+          0.33645833333333336,
+          0.3333333333333333,
+          0.5213541666666667,
+          0.575
+        ],
+        "reference_depth_m": 21.875
       }
     },
     {
@@ -1706,37 +2486,50 @@
       "neutral_id": "HELDOUT-OBJ-7",
       "category": "Vehicle",
       "target_class_hint": "侧翻自卸货车",
-      "focus_part_request": "自卸货车驾驶室顶棚与翻倒一侧的车厢上沿（货车车顶与货斗开口侧）",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 2.0,
       "stop_dist_m": 6.5,
       "depth_center_offset_m": 1.5,
       "max_orbit_standoff_m": 19.0,
       "template_roi": [
-        0.42,
-        0.45,
-        0.6,
-        0.64
+        0.3662007034366334,
+        0.30205308267001935,
+        0.4679349604304794,
+        0.4267080382628064
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "驾驶室与货斗侧壁",
-        "evidence_gt": "truck resting on its side with localized body deformation",
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
         "target_center_ue_m": [
-          -675.816,
-          331.676,
-          3.464
+          -675.9141634489662,
+          331.43387742558133,
+          1.9784308660333725
         ],
         "part_center_ue_m": [
-          -674.973,
-          332.808,
-          2.49
+          -676.3539589960476,
+          332.58935932780065,
+          2.10469287531377
         ],
         "part_normal_ue": [
-          0.376,
-          0.9266,
-          0.0
+          0.25834970488445463,
+          0.9567720465946968,
+          0.13357649808671596
         ],
-        "part_radius_m": 1.8
+        "part_radius_m": 2.580024305281,
+        "part_bounds_ue_m": [
+          [
+            -678.6707198447206,
+            329.7161558119292,
+            0.47750032562151556
+          ],
+          [
+            -674.0371981473745,
+            335.4625628436721,
+            3.7318854250060243
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference"
       },
       "starts": {
         "direct": {
@@ -1746,8 +2539,8 @@
             349.49,
             -12.99
           ],
-          "yaw_deg": -112.1,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -115.756,
+          "camera_pitch_deg": -30.118
         },
         "occluded": {
           "description": "有遮挡起点：位于目标对侧约 18 m，指定部位被主体遮挡",
@@ -1759,6 +2552,24 @@
           "yaw_deg": 67.9,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_092/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3662007034366334,
+          0.30205308267001935,
+          0.4679349604304794,
+          0.4267080382628064
+        ],
+        "whole_roi": [
+          0.2765625,
+          0.16666666666666666,
+          0.5739583333333333,
+          0.5537037037037037
+        ],
+        "reference_depth_m": 22.969
       }
     },
     {
@@ -1766,14 +2577,14 @@
       "neutral_id": "HARBOR-T1-31",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 2.96,
       "stop_dist_m": 7.03,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.3835340153732375,
+        0.48835567946621816,
+        0.5099184264453726,
+        0.7332129265705413
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1782,18 +2593,32 @@
           2.233647936309578
         ],
         "part_center_ue_m": [
-          -781.397,
-          131.022,
-          1.61
+          -780.0434805374713,
+          131.41444869759331,
+          2.273143358585541
         ],
         "part_normal_ue": [
-          0.707112,
-          0.707102,
-          0.0
+          0.46917895338850496,
+          -0.8730456423860097,
+          0.13290002260371012
         ],
-        "part_radius_m": 1.68,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 2.0414021155824313,
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -782.0576554213166,
+            129.34545129775057,
+            0.7102363331255654
+          ],
+          [
+            -778.029305653626,
+            133.48344609743606,
+            3.8360503840455165
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk"
       },
       "starts": {
         "direct": {
@@ -1802,8 +2627,8 @@
             142.044,
             -10.61
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -132.292,
+          "camera_pitch_deg": -30.121
         },
         "occluded": {
           "position_ned": [
@@ -1814,6 +2639,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_099/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3835340153732375,
+          0.48835567946621816,
+          0.5099184264453726,
+          0.7332129265705413
+        ],
+        "whole_roi": [
+          0.2791666666666667,
+          0.42777777777777776,
+          0.5765625,
+          0.8592592592592593
+        ],
+        "reference_depth_m": 18.281
       }
     },
     {
@@ -1821,14 +2664,14 @@
       "neutral_id": "HARBOR-T1-32",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 2.61,
       "stop_dist_m": 6.23,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.592392727652102,
+        0.34310901615370154,
+        0.7296928603298698,
+        0.5317052552258679
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1837,18 +2680,32 @@
           1.2691704570788953
         ],
         "part_center_ue_m": [
-          689.061,
-          -6.203,
-          0.545
+          689.4150699083992,
+          -5.445735455228527,
+          1.276600357845828
         ],
         "part_normal_ue": [
-          0.707103,
-          0.70711,
-          0.0
+          -0.2336171373274184,
+          0.7792060824375696,
+          0.5816020239297982
         ],
-        "part_radius_m": 1.34,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.6202776361037552,
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            687.9077852179313,
+            -7.187476504321874,
+            0.17615149864119956
+          ],
+          [
+            690.9223545988672,
+            -3.703994406135179,
+            2.3770492170504567
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk"
       },
       "starts": {
         "direct": {
@@ -1857,8 +2714,8 @@
             5.377,
             -10.0
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -136.048,
+          "camera_pitch_deg": -29.224
         },
         "occluded": {
           "position_ned": [
@@ -1869,6 +2726,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_071/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.592392727652102,
+          0.34310901615370154,
+          0.7296928603298698,
+          0.5317052552258679
+        ],
+        "whole_roi": [
+          0.5333333333333333,
+          0.2712962962962963,
+          0.796875,
+          0.6287037037037037
+        ],
+        "reference_depth_m": 17.016
       }
     },
     {
@@ -1876,14 +2751,14 @@
       "neutral_id": "HARBOR-T1-33",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件",
       "min_alt_m": 3.09,
       "stop_dist_m": 6.23,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.36743352778997185,
+        0.5374539569266016,
+        0.46856567979259955,
+        0.649486252282155
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1892,18 +2767,32 @@
           1.3051559412088847
         ],
         "part_center_ue_m": [
-          -676.393,
-          150.932,
-          1.362
+          -676.8894999782055,
+          150.68061505249136,
+          1.5655985974375648
         ],
         "part_normal_ue": [
-          0.707108,
-          0.707106,
-          0.0
+          -0.4688744436726045,
+          -0.3916492822979084,
+          0.7916865514496497
         ],
-        "part_radius_m": 1.3,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.8010486141000923,
+        "part_name_cn": "驾驶室或顶棚、车窗、局部车斗或货厢",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -678.8346015150878,
+            149.01295089777008,
+            0.6563415797422963
+          ],
+          [
+            -674.9443984413232,
+            152.3482792072126,
+            2.4748556151328334
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "Source body crushed with broken dark glass, twisted bed/hood, small original-building UV-mapped roof remnants; no trunk"
       },
       "starts": {
         "direct": {
@@ -1912,8 +2801,8 @@
             161.955,
             -10.362
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -135.616,
+          "camera_pitch_deg": -28.623
         },
         "occluded": {
           "position_ned": [
@@ -1924,6 +2813,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_090/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.36743352778997185,
+          0.5374539569266016,
+          0.46856567979259955,
+          0.649486252282155
+        ],
+        "whole_roi": [
+          0.32135416666666666,
+          0.5083333333333333,
+          0.5260416666666666,
+          0.7555555555555555
+        ],
+        "reference_depth_m": 20.406
       }
     },
     {
@@ -1931,14 +2838,14 @@
       "neutral_id": "HARBOR-T1-34",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "检查多跨屋面、檩条与屋架、屋角及相邻可见构件",
       "min_alt_m": 18.4,
       "stop_dist_m": 8.31,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.26010484938223016,
+        0.4869638273952691,
+        0.5929005289249855,
+        0.8979978286837591
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -1947,18 +2854,32 @@
           22.327
         ],
         "part_center_ue_m": [
-          44.801,
-          472.838,
-          24.575
+          42.568695597332116,
+          473.10570702911355,
+          25.5084978248248
         ],
         "part_normal_ue": [
-          0.707108,
-          0.707106,
-          0.0
+          0.10153432237939647,
+          0.2689903736344753,
+          0.9577760491215794
         ],
-        "part_radius_m": 3.25,
-        "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "part_radius_m": 4.0728643667549305,
+        "part_name_cn": "多跨屋面、檩条与屋架、屋角",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            38.82083137832486,
+            468.67965977108986,
+            22.96575985378796
+          ],
+          [
+            46.31655981633937,
+            477.5317542871372,
+            28.051235795861643
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted"
       },
       "starts": {
         "direct": {
@@ -1967,8 +2888,8 @@
             483.883,
             -33.594
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -140.933,
+          "camera_pitch_deg": -25.305
         },
         "occluded": {
           "position_ned": [
@@ -1979,6 +2900,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_001/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.26010484938223016,
+          0.4869638273952691,
+          0.5929005289249855,
+          0.8979978286837591
+        ],
+        "whole_roi": [
+          0.1609375,
+          0.29907407407407405,
+          0.7932291666666667,
+          1.0
+        ],
+        "reference_depth_m": 14.695
       }
     },
     {
@@ -1986,14 +2925,14 @@
       "neutral_id": "HARBOR-T1-35",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "检查多跨屋面、檩条与屋架、屋角及相邻可见构件",
       "min_alt_m": 31.14,
       "stop_dist_m": 10.15,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.29339766594342565,
+        0.4078232303357719,
+        0.5282358337237238,
+        0.7074560191042141
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2002,18 +2941,32 @@
           36.66096
         ],
         "part_center_ue_m": [
-          -525.401,
-          850.903,
-          39.074
+          -528.9154240009992,
+          851.3918488625324,
+          40.63023400398886
         ],
         "part_normal_ue": [
-          0.707106,
-          0.707108,
-          0.0
+          -0.0302509999470618,
+          0.3326527906644276,
+          0.9425640550463249
         ],
-        "part_radius_m": 4.98,
-        "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "part_radius_m": 5.282831831555637,
+        "part_name_cn": "多跨屋面、檩条与屋架、屋角",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -534.8613417921413,
+            846.6981559557663,
+            37.45788456547129
+          ],
+          [
+            -522.9695062098572,
+            856.0855417692984,
+            43.80258344250643
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted"
       },
       "starts": {
         "direct": {
@@ -2022,8 +2975,8 @@
             864.922,
             -50.52
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -142.343,
+          "camera_pitch_deg": -24.063
         },
         "occluded": {
           "position_ned": [
@@ -2034,6 +2987,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_013/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.29339766594342565,
+          0.4078232303357719,
+          0.5282358337237238,
+          0.7074560191042141
+        ],
+        "whole_roi": [
+          0.16614583333333333,
+          0.30648148148148147,
+          0.753125,
+          1.0
+        ],
+        "reference_depth_m": 24.516
       }
     },
     {
@@ -2041,14 +3012,14 @@
       "neutral_id": "HARBOR-T1-36",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "检查单侧局部屋面、少量椽条及相邻可见构件",
       "min_alt_m": 8.0,
       "stop_dist_m": 8.72,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5779981446435697,
+        0.5788723223183524,
+        0.6617425639017893,
+        0.7427094927161946
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2057,18 +3028,32 @@
           11.937966461278883
         ],
         "part_center_ue_m": [
-          -792.41,
-          517.099,
-          14.954
+          -796.8432376391995,
+          515.4865823248235,
+          14.110179274800238
         ],
         "part_normal_ue": [
-          0.808782,
-          -0.588109,
-          0.0
+          0.16945282561759165,
+          -0.6807953352335256,
+          0.7126032917510875
         ],
-        "part_radius_m": 3.66,
-        "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.7359983082992665,
+        "part_name_cn": "单侧局部屋面、少量椽条",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -798.9326106764005,
+            514.0975740675514,
+            12.667789585281085
+          ],
+          [
+            -794.7538646019987,
+            516.8755905820958,
+            15.55256896431939
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：右侧单坡偏中段不规则瓦面破口，约占单坡20%，裸露少量椽条与暗腔；屋脊、另一坡、烟囱和四面外墙保留。"
       },
       "starts": {
         "direct": {
@@ -2077,8 +3062,8 @@
             507.362,
             -24.513
           ],
-          "yaw_deg": 143.977,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 155.496,
+          "camera_pitch_deg": -27.971
         },
         "occluded": {
           "position_ned": [
@@ -2089,6 +3074,24 @@
           "yaw_deg": -36.023,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_020/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5779981446435697,
+          0.5788723223183524,
+          0.6617425639017893,
+          0.7427094927161946
+        ],
+        "whole_roi": [
+          0.28854166666666664,
+          0.41574074074074074,
+          0.7322916666666667,
+          1.0
+        ],
+        "reference_depth_m": 24.797
       }
     },
     {
@@ -2096,14 +3099,14 @@
       "neutral_id": "HARBOR-T1-37",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "检查多跨屋面、檩条与屋架、屋角及相邻可见构件",
       "min_alt_m": 16.06,
       "stop_dist_m": 8.92,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.43946473655262164,
+        0.24205521302030095,
+        0.7342038591567263,
+        0.56047610030861
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2112,18 +3115,32 @@
           20.57641
         ],
         "part_center_ue_m": [
-          386.208,
-          355.053,
-          23.304
+          383.8569951310128,
+          355.2656695946407,
+          24.047733719687006
         ],
         "part_normal_ue": [
-          0.707107,
-          0.707107,
-          0.0
+          0.11219364966636994,
+          0.27169450206073553,
+          0.9558214700060409
         ],
-        "part_radius_m": 3.81,
-        "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "part_radius_m": 4.373146171554888,
+        "part_name_cn": "多跨屋面、檩条与屋架、屋角",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            380.00568224232865,
+            350.2999843879217,
+            21.273359117865937
+          ],
+          [
+            387.708308019697,
+            360.2313548013597,
+            26.822108321508075
+          ]
+        ],
+        "evaluation_source": "bidirectional_mesh_difference",
+        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted"
       },
       "starts": {
         "direct": {
@@ -2132,8 +3149,8 @@
             367.087,
             -33.13
           ],
-          "yaw_deg": -135.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -140.587,
+          "camera_pitch_deg": -26.003
         },
         "occluded": {
           "position_ned": [
@@ -2144,6 +3161,24 @@
           "yaw_deg": 45.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_036/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.43946473655262164,
+          0.24205521302030095,
+          0.7342038591567263,
+          0.56047610030861
+        ],
+        "whole_roi": [
+          0.346875,
+          0.04722222222222222,
+          1.0,
+          1.0
+        ],
+        "reference_depth_m": 17.938
       }
     },
     {
@@ -2151,14 +3186,14 @@
       "neutral_id": "HARBOR-T1-38",
       "category": "building",
       "target_class_hint": "建筑",
-      "focus_part_request": "检查近侧外墙及相邻可见构件",
+      "focus_part_request": "检查单侧局部屋面、少量椽条、局部檐边及相邻可见构件",
       "min_alt_m": 17.86,
       "stop_dist_m": 9.08,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.5634960683603443,
+        0.6360438759074256,
+        0.6586463994314702,
+        0.8267460765999548
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2167,18 +3202,32 @@
           22.648307181784947
         ],
         "part_center_ue_m": [
-          322.649,
-          400.121,
-          26.04
+          322.5930746830146,
+          393.83417926169136,
+          24.70787422806341
         ],
         "part_normal_ue": [
-          0.866272,
-          0.499573,
-          0.0
+          0.7124353371007099,
+          -0.12598470417443436,
+          0.6903359651389157
         ],
-        "part_radius_m": 3.95,
-        "part_name_cn": "近侧外墙",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.8649592124397882,
+        "part_name_cn": "单侧局部屋面、少量椽条、局部檐边",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            320.94639871686087,
+            391.7220011917168,
+            23.07072798896478
+          ],
+          [
+            324.2397506491683,
+            395.9463573316659,
+            26.345020467162037
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：右侧单坡靠山墙/檐口一端撕裂缺口，约占单坡20%，局部檐边折损；屋脊、另一坡、烟囱和四面外墙保留。"
       },
       "starts": {
         "direct": {
@@ -2187,8 +3236,8 @@
             408.805,
             -36.076
           ],
-          "yaw_deg": -150.028,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -135.273,
+          "camera_pitch_deg": -28.119
         },
         "occluded": {
           "position_ned": [
@@ -2199,6 +3248,24 @@
           "yaw_deg": 29.972,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_049/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.5634960683603443,
+          0.6360438759074256,
+          0.6586463994314702,
+          0.8267460765999548
+        ],
+        "whole_roi": [
+          0.3098958333333333,
+          0.43703703703703706,
+          0.7552083333333334,
+          1.0
+        ],
+        "reference_depth_m": 26.25
       }
     },
     {
@@ -2206,37 +3273,50 @@
       "neutral_id": "HELDOUT-OBJ-1",
       "category": "Building",
       "target_class_hint": "港务办公楼",
-      "focus_part_request": "办公楼上层檐口及受损掀起的屋顶边缘一侧（屋顶转角翘起处所在的立面）",
+      "focus_part_request": "检查屋顶、女儿墙、顶角及相邻可见构件",
       "min_alt_m": 4.5,
       "stop_dist_m": 9.5,
       "depth_center_offset_m": 4.0,
       "max_orbit_standoff_m": 28.0,
       "template_roi": [
-        0.34,
-        0.44,
-        0.66,
-        0.72
+        0.49178921004413606,
+        0.3906215239352149,
+        0.5943226564256082,
+        0.4502499819736205
       ],
       "evaluation_gt": {
         "damage_gt": "damaged",
-        "part_name_cn": "上层屋檐与掀翻屋角",
-        "evidence_gt": "locally lifted roof edge",
+        "part_name_cn": "屋顶、女儿墙、顶角",
+        "evidence_gt": "Office roof corner torn over a broad dark recessed cavity, adjoining roof/upper wall crushed; original textures and building base retained.",
         "target_center_ue_m": [
-          646.426,
-          648.041,
-          10.695
+          646.4261959849808,
+          648.0409193229758,
+          18.5084507293374
         ],
         "part_center_ue_m": [
-          650.8,
-          644.07,
-          15.543
+          642.5529503197804,
+          648.2682848064287,
+          26.5456693853801
         ],
         "part_normal_ue": [
-          0.376,
-          -0.9266,
-          0.0
+          -0.1235388591541799,
+          -0.04541718140745688,
+          0.9912998688146216
         ],
-        "part_radius_m": 2.6
+        "part_radius_m": 4.059363108493493,
+        "part_bounds_ue_m": [
+          [
+            639.2432095277874,
+            645.1130443794092,
+            21.56690220020865
+          ],
+          [
+            645.8626911117733,
+            651.4235252334482,
+            31.524436570551554
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening"
       },
       "starts": {
         "direct": {
@@ -2246,8 +3326,8 @@
             621.83,
             -29.54
           ],
-          "yaw_deg": 112.1,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": 123.149,
+          "camera_pitch_deg": -5.417
         },
         "occluded": {
           "description": "有遮挡起点：位于目标对侧约 24 m，指定部位被主体遮挡",
@@ -2259,6 +3339,24 @@
           "yaw_deg": -67.9,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Building_112/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.49178921004413606,
+          0.3906215239352149,
+          0.5943226564256082,
+          0.4502499819736205
+        ],
+        "whole_roi": [
+          0.2682291666666667,
+          0.25277777777777777,
+          0.79375,
+          1.0
+        ],
+        "reference_depth_m": 30.453
       }
     },
     {
@@ -2266,14 +3364,14 @@
       "neutral_id": "HARBOR-T1-40",
       "category": "vessel",
       "target_class_hint": "船只",
-      "focus_part_request": "检查近侧船舷及相邻可见构件",
+      "focus_part_request": "检查中段单侧舷墙、甲板局部舱口及相邻可见构件",
       "min_alt_m": 1.2,
       "stop_dist_m": 9.86,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.3181779313142841,
+        0.6171887627732269,
+        0.3532488934183707,
+        0.686476291263011
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2282,18 +3380,32 @@
           1.1629248813588589
         ],
         "part_center_ue_m": [
-          -467.533,
-          -399.557,
-          0.654
+          -470.6687747246231,
+          -396.1053462770817,
+          -0.589067088994367
         ],
         "part_normal_ue": [
-          -0.642788,
-          0.766044,
-          0.0
+          -0.9743911956946011,
+          1.9618956630414243e-07,
+          -0.2248595066987541
         ],
-        "part_radius_m": 1.59,
-        "part_name_cn": "近侧船舷",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.42910266406047337,
+        "part_name_cn": "中段单侧舷墙、甲板局部舱口",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -470.72352488697084,
+            -397.1021098972127,
+            -0.7737940318573076
+          ],
+          [
+            -470.6140245622754,
+            -395.1085826569507,
+            -0.40434014613142644
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：中段一侧舷墙不规则撕缺、残边翻折，邻近甲板舱口压裂凹陷；主船体端正、驾驶楼完整。"
       },
       "starts": {
         "direct": {
@@ -2302,8 +3414,8 @@
             -384.871,
             -11.723
           ],
-          "yaw_deg": -50.0,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -50.724,
+          "camera_pitch_deg": -40.31
         },
         "occluded": {
           "position_ned": [
@@ -2314,6 +3426,24 @@
           "yaw_deg": 130.0,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vessel_015/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3181779313142841,
+          0.6171887627732269,
+          0.3532488934183707,
+          0.686476291263011
+        ],
+        "whole_roi": [
+          0.1484375,
+          0.1,
+          0.6473958333333333,
+          1.0
+        ],
+        "reference_depth_m": 19.328
       }
     },
     {
@@ -2321,14 +3451,14 @@
       "neutral_id": "HARBOR-T1-41",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查后货斗单侧栏板、尾板局部及相邻可见构件",
       "min_alt_m": 2.68,
       "stop_dist_m": 6.06,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.3894440611862641,
+        0.555039421785446,
+        0.4237633738450644,
+        0.6079585276700894
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2337,18 +3467,32 @@
           1.1243564020244436
         ],
         "part_center_ue_m": [
-          -676.985,
-          -202.043,
-          1.948
+          -675.5149897800725,
+          -200.9060031371389,
+          1.265577419297665
         ],
         "part_normal_ue": [
-          -0.582043,
-          0.813158,
-          0.0
+          0.7154520704943207,
+          0.6970007341798429,
+          0.04814884607287723
         ],
-        "part_radius_m": 0.68,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 0.4541615674605575,
+        "part_name_cn": "后货斗单侧栏板、尾板局部",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -675.9020683799959,
+            -201.43887353968515,
+            1.0124563570144602
+          ],
+          [
+            -675.127911180149,
+            -200.37313273459267,
+            1.5186984815808697
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1：后货斗一侧栏板和尾板局部撕裂砸凹，货斗轮廓不对称；驾驶室顶棚、风挡和四轮底面保留。"
       },
       "starts": {
         "direct": {
@@ -2357,8 +3501,8 @@
             -189.367,
             -10.948
           ],
-          "yaw_deg": -54.406,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -47.583,
+          "camera_pitch_deg": -31.777
         },
         "occluded": {
           "position_ned": [
@@ -2369,6 +3513,24 @@
           "yaw_deg": 125.594,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_008/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.3894440611862641,
+          0.555039421785446,
+          0.4237633738450644,
+          0.6079585276700894
+        ],
+        "whole_roi": [
+          0.284375,
+          0.42314814814814816,
+          0.43125,
+          0.6861111111111111
+        ],
+        "reference_depth_m": 17.516
       }
     },
     {
@@ -2376,14 +3538,14 @@
       "neutral_id": "HARBOR-T1-42",
       "category": "vehicle",
       "target_class_hint": "车辆",
-      "focus_part_request": "检查近侧车身及相邻可见构件",
+      "focus_part_request": "检查车顶、前机盖及相邻可见构件",
       "min_alt_m": 2.68,
       "stop_dist_m": 5.8,
       "template_roi": [
-        0.34,
-        0.46,
-        0.66,
-        0.72
+        0.2997851434436792,
+        0.4442826920046054,
+        0.3868571205577872,
+        0.5438331165449973
       ],
       "evaluation_gt": {
         "target_center_ue_m": [
@@ -2392,18 +3554,32 @@
           0.7156275795516859
         ],
         "part_center_ue_m": [
-          -711.893,
-          -175.865,
-          0.82
+          -711.7855783271099,
+          -175.80868597033364,
+          1.3096549409518006
         ],
         "part_normal_ue": [
-          -0.624933,
-          0.780679,
-          0.0
+          0.0034650519176000517,
+          2.0214919996237537e-05,
+          0.9999939964852614
         ],
-        "part_radius_m": 0.53,
-        "part_name_cn": "近侧车身",
-        "damage_gt": "damaged"
+        "part_radius_m": 1.0629824506965693,
+        "part_name_cn": "车顶、前机盖",
+        "damage_gt": "damaged",
+        "part_bounds_ue_m": [
+          [
+            -712.6263820757589,
+            -177.15255687041517,
+            1.06697801521457
+          ],
+          [
+            -710.9447745784609,
+            -174.46481507025211,
+            1.5523318666890311
+          ]
+        ],
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "evidence_gt": "D1: broad roof and bonnet crushed/opened into recessed dark cavities, buckled original rim and glazing, preserved wheels/base contact."
       },
       "starts": {
         "direct": {
@@ -2412,8 +3588,8 @@
             -163.452,
             -10.0
           ],
-          "yaw_deg": -51.323,
-          "camera_pitch_deg": -30.0
+          "yaw_deg": -50.893,
+          "camera_pitch_deg": -28.623
         },
         "occluded": {
           "position_ned": [
@@ -2424,6 +3600,24 @@
           "yaw_deg": 128.677,
           "camera_pitch_deg": -30.0
         }
+      },
+      "inspection_reference": {
+        "image": "/home/hui/research-project/runs/flight/20261204-full104-control/harbor_task1_all42_cbf_calm/captures/Vehicle_039/direct/round1_far.jpg",
+        "view": "round1_far",
+        "kind": "damage_part",
+        "part_roi": [
+          0.2997851434436792,
+          0.4442826920046054,
+          0.3868571205577872,
+          0.5438331165449973
+        ],
+        "whole_roi": [
+          0.2791666666666667,
+          0.41203703703703703,
+          0.4083333333333333,
+          0.6148148148148148
+        ],
+        "reference_depth_m": 17.531
       }
     }
   ]

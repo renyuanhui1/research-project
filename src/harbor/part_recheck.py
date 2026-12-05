@@ -39,10 +39,14 @@ if str(ROOT / "src") not in sys.path:
 from common.paths import CONFIGS, RUNS, SIMULATION_DIR, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode_image
-from coordination.visual_servo import NativeWindDriver, SharedDinoMatcher, hold_dob_hover, run_dino_visual_servo
+from coordination.visual_servo import (
+    DEFAULT_DINO_WEIGHTS, DEFAULT_STATS_EPISODE, NativeWindDriver, SharedDinoMatcher,
+    hold_dob_hover, run_dino_visual_servo,
+)
 from control.capture_quality import evaluate_capture_quality
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
 from harbor.recorder import HarborVideoRecorder
+from perception.inspection_template import crop_image, register_reference_rois, write_inspection_template
 
 
 DEFAULT_CONFIG = CONFIGS / "missions" / "coastal_harbor_part_recheck.json"
@@ -540,6 +544,25 @@ def evaluate_capture_geometry(
     3. Depth consistency at the projected pixel (no foreground occlusion > tol_m)
     4. Resolution / standoff clarity (dist <= clear_max_dist_m and projected span >= min_span_px)
     """
+    center_depth_m = None
+    if depth_arr is not None:
+        d = np.asarray(depth_arr, dtype=np.float32)
+        if d.ndim == 3:
+            d = d[..., 0]
+        dh, dw = d.shape[:2]
+        patch = d[max(0, dh // 2 - 12):dh // 2 + 12, max(0, dw // 2 - 12):dw // 2 + 12]
+        valid = patch[np.isfinite(patch) & (patch > 0.2) & (patch < 500.0)]
+        if valid.size:
+            center_depth_m = float(np.median(valid))
+    if not evaluation_gt.get("part_scoring_available", True):
+        return {
+            "in_front": None, "in_frame": None, "front_facing": None, "depth_occluded": None,
+            "part_visible": False, "part_clear": False, "part_scoring_available": False,
+            "dist_to_part_m": None, "planar_depth_to_part_m": None, "measured_part_depth_m": None,
+            "depth_occlusion_gap_m": None, "center_depth_m": center_depth_m, "view_angle_deg": None,
+            "part_pixel_uv": None, "part_span_px": None,
+        }
+
     w, h = int(rgb_wh[0]), int(rgb_wh[1])
     fx = (w / 2.0) / math.tan(math.radians(fov_deg) / 2.0)
     fy = fx
@@ -584,16 +607,7 @@ def evaluate_capture_geometry(
     measured_part_depth = None
     depth_occlusion_gap = None
     depth_occluded = False
-    center_depth_m = None
     if depth_arr is not None:
-        d = np.asarray(depth_arr, dtype=np.float32)
-        if d.ndim == 3:
-            d = d[..., 0]
-        dh, dw = d.shape[:2]
-        c_patch = d[dh // 2 - 12 : dh // 2 + 12, dw // 2 - 12 : dw // 2 + 12]
-        c_valid = c_patch[np.isfinite(c_patch) & (c_patch > 0.2) & (c_patch < 500.0)]
-        if c_valid.size:
-            center_depth_m = float(np.median(c_valid))
         if in_frame and u_norm is not None and v_norm is not None:
             du = int(np.clip(round(u_norm * dw), 2, dw - 3))
             dv = int(np.clip(round(v_norm * dh), 2, dh - 3))
@@ -615,6 +629,7 @@ def evaluate_capture_geometry(
         "depth_occluded": depth_occluded,
         "part_visible": part_visible,
         "part_clear": part_clear,
+        "part_scoring_available": True,
         "dist_to_part_m": round(dist_3d, 3),
         "planar_depth_to_part_m": round(planar_depth, 3),
         "measured_part_depth_m": round(measured_part_depth, 3) if measured_part_depth is not None else None,
@@ -915,12 +930,78 @@ def _needs_sim_reset(
 def _strip_runtime_arrays(cap: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in cap.items() if k not in ("depth_arr", "cam_rot_matrix")}
 
+def prepare_round1_template(cap, out_dir, legacy_roi, reference=None, *, capture_role="round1_far"):
+    """Prepare an image-only servo input, persisting the selected part and provenance."""
+    image_path = Path(cap["jpg_path"])
+    image = cv2.imread(str(image_path))
+    if image is None:
+        raise FileNotFoundError(f"First capture image not found: {image_path}")
+    reference_path = None
+    selected_path = image_path
+    source = "live_legacy_roi"
+    registration = None
+    part_roi, whole_roi = legacy_roi, None
+    use_part_stage = False
+    if reference is not None:
+        reference_path = project_path(reference["image"])
+        ref_rgb = cv2.imread(str(reference_path))
+        if ref_rgb is None:
+            raise FileNotFoundError(f"Inspection reference image not found: {reference_path}")
+        part_roi, whole_roi = reference["part_roi"], reference["whole_roi"]
+        registration_result = register_reference_rois(ref_rgb, image, part_roi, whole_roi)
+        if registration_result is not None:
+            part_roi, whole_roi, registration = registration_result
+            source = "live_registered_reference"
+        else:
+            source = "historical_reference_registration_failed"
+            selected_path = reference_path
+        use_part_stage = reference["kind"] == "damage_part"
+
+    if selected_path == image_path:
+        files = write_inspection_template(out_dir, image, part_roi, whole_roi)
+    else:
+        files = write_inspection_template(out_dir, ref_rgb, part_roi, whole_roi)
+        historical_overlay = out_dir / "reference_roi_overlay.jpg"
+        Path(files["round1_roi_overlay"]).replace(historical_overlay)
+        cv2.putText(image, "Reference could not be registered", (20, 38), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.8, (40, 220, 255), 2, cv2.LINE_AA)
+        overlay = out_dir / "round1_roi_overlay.jpg"
+        if not cv2.imwrite(str(overlay), image):
+            raise OSError(f"Failed to write {overlay}")
+        files.update(round1_roi_overlay=str(overlay), reference_roi_overlay=str(historical_overlay))
+
+    metadata = {
+        **files, "source": source, "capture_role": capture_role, "live_image": str(image_path),
+        "reference_image": str(reference_path) if reference_path else None,
+        "reference_view": reference.get("view") if reference else None,
+        "reference_kind": reference.get("kind") if reference else None,
+        "template_image": str(selected_path), "part_roi": part_roi, "whole_roi": whole_roi,
+        "registration": registration, "two_stage": use_part_stage,
+    }
+    servo_input = {"template_roi": whole_roi if whole_roi is not None else part_roi}
+    if use_part_stage:
+        ref_depth = reference.get("reference_depth_m")
+        if selected_path == image_path and cap.get("depth_arr") is not None:
+            depth = crop_image(cap["depth_arr"], part_roi)
+            valid = depth[np.isfinite(depth) & (depth > 0.2) & (depth < 500)]
+            if valid.size:
+                ref_depth = round(float(np.quantile(valid, 0.35)), 3)
+        metadata["reference_depth_m"] = ref_depth
+        servo_input["part_tracking"] = {
+            "part_roi": part_roi, "template_source": source, "damage_template": files["damage_template"],
+            "reference_depth_m": ref_depth,
+        }
+    (out_dir / "template_metadata.json").write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8")
+    return selected_path, servo_input, metadata
+
 
 def _part_capture_record(cap: dict[str, Any], geometry: dict[str, Any]) -> dict[str, Any]:
     record = _strip_runtime_arrays(cap)
     h, w = cap["rgb_shape"][:2]
     pixel = geometry["part_pixel_uv"]
-    part_uv = (pixel[0] / w, pixel[1] / h) if pixel is not None else (-1.0, -1.0)
+    part_uv = (pixel[0] / w, pixel[1] / h) if pixel is not None else (
+        (-1.0, -1.0) if geometry.get("part_scoring_available", True) else None
+    )
     record["capture_quality"] = evaluate_capture_quality(
         cap["depth_arr"], part_uv_norm=part_uv,
         target_span_px=geometry["part_span_px"], view_angle_deg=geometry["view_angle_deg"],
@@ -1007,8 +1088,9 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
             n = len(sub)
             if n == 0:
                 continue
-            clear_cnt = sum(1 for t in sub if t["best_part_clear"])
-            vis_cnt = sum(1 for t in sub if t["best_part_visible"])
+            scored = [t for t in sub if t.get("part_scoring_available", True)]
+            clear_cnt = sum(1 for t in scored if t["best_part_clear"])
+            vis_cnt = sum(1 for t in scored if t["best_part_visible"])
             corr_cnt = sum(1 for t in sub if t["verdict_correct"])
             fp_cnt = sum(1 for t in sub if t["damage_gt"] == "intact" and t["verdict"] == "confirmed")
             fn_cnt = sum(1 for t in sub if t["damage_gt"] == "damaged" and t["verdict"] == "ruled_out")
@@ -1026,9 +1108,10 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 "n_trials": n,
                 "n_unique_targets": len({t["target_id"] for t in sub}),
                 "part_clear_count": clear_cnt,
-                "part_clear_rate": round(clear_cnt / n, 4),
+                "part_scoring_denominator": len(scored),
+                "part_clear_rate": round(clear_cnt / len(scored), 4) if scored else None,
                 "part_visible_count": vis_cnt,
-                "part_visible_rate": round(vis_cnt / n, 4),
+                "part_visible_rate": round(vis_cnt / len(scored), 4) if scored else None,
                 "verdict_correct_count": corr_cnt,
                 "verdict_accuracy": round(corr_cnt / n, 4),
                 "false_positive_count": fp_cnt,
@@ -1074,10 +1157,11 @@ def render_report_md(
             if not s:
                 continue
             se = f"{s['mean_stop_dist_err_m']:.2f}" if s["mean_stop_dist_err_m"] is not None else "—"
+            clear_rate = f"{s['part_clear_rate']:.1%}" if s["part_clear_rate"] is not None else "—"
             pd = f"{s['mean_best_dist_to_part_m']:.2f}" if s["mean_best_dist_to_part_m"] is not None else "—"
             lines.append(
                 f"| {regime_cn[regime]} | {cond_cn[cond]} | {s['n_trials']} ({s['n_unique_targets']}) "
-                f"| {s['part_clear_count']}/{s['n_trials']} ({s['part_clear_rate']*100:.1f}%) "
+                f"| {s['part_clear_count']}/{s.get('part_scoring_denominator', s['n_trials'])} ({clear_rate}) "
                 f"| {s['verdict_correct_count']}/{s['n_trials']} ({s['verdict_accuracy']*100:.1f}%) "
                 f"| {s['false_positive_count']}/{s['false_negative_count']}/{s['uncertain_count']} "
                 f"| {se} | {pd} | {s['mean_flight_time_s']:.1f} | {s['mean_captures']:.2f} | {s['total_collisions']} |"
@@ -1211,6 +1295,8 @@ async def run_benchmark(
     wind_gust_amp_mps: float = 0.0,
     wind_gust_period_s: float = 10.0,
     dino_device: str = "auto",
+    dino_weights: Path = DEFAULT_DINO_WEIGHTS,
+    dino_stats_episode: Path = DEFAULT_STATS_EPISODE,
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -1231,7 +1317,8 @@ async def run_benchmark(
     stop_dist_m = float(budget["target_stop_dist_m"])
 
     print(f"Loading shared DINOv2 ViT-S/14 matcher (device={dino_device})...", flush=True)
-    matcher = SharedDinoMatcher(device=None if dino_device == "auto" else dino_device)
+    matcher = SharedDinoMatcher(device=None if dino_device == "auto" else dino_device,
+                                weights_path=dino_weights, stats_episode=dino_stats_episode)
     print(f"DINOv2 ready on device={matcher.device}", flush=True)
     tmpl_planner = TemplateViewpointPlanner(matcher) if planner_mode == "template" else None
 
@@ -1322,8 +1409,16 @@ async def run_benchmark(
                     flush=True,
                 )
 
+                legacy_roi = tgt.get("template_roi", servo_defaults["template_roi"])
+                reference = tgt.get("inspection_reference")
+                template_path, template_input, template_metadata = prepare_round1_template(
+                    r1_cap, r1_stem.parent, legacy_roi, reference)
+
                 for cond in conditions:
                     t_cond_start = time.monotonic()
+                    condition_template_path = template_path
+                    condition_template_input = template_input
+                    condition_template_metadata = template_metadata
                     ep_dir = out_dir / "captures" / tid / vname / cond
                     ep_dir.mkdir(parents=True, exist_ok=True)
                     ep_captures: list[dict[str, Any]] = [
@@ -1367,7 +1462,7 @@ async def run_benchmark(
                                 "camera_pitch_deg": scfg["camera_pitch_deg"],
                                 "stop_dist_m": tgt_stop_dist,
                                 "min_alt_m": float(tgt["min_alt_m"]),
-                                "template_roi": tgt.get("template_roi", servo_defaults["template_roi"]),
+                                **condition_template_input,
                                 "max_duration_s": min(float(servo_defaults["max_duration_s"]), max_duration_s - 6.0),
                                 "controller": controller,
                                 "cbf_config": dict(cbf_overrides or {}),
@@ -1378,7 +1473,7 @@ async def run_benchmark(
                                 drone_id=drone_id,
                                 target_id=tgt["neutral_id"],
                                 matcher=matcher,
-                                template_image_path=r1_cap["jpg_path"],
+                                template_image_path=condition_template_path,
                                 servo_cfg=servo_cfg,
                                 collision_flags=collision_flags,
                                 recorder=rec,
@@ -1456,13 +1551,16 @@ async def run_benchmark(
                                         if cand.exists():
                                             ref_path = cand
                                             break
+                                if ref_path is None and reference is not None:
+                                    ref_path = project_path(reference["image"])
+                                    ref_roi = reference["part_roi"]
                                 if ref_path is None and tgt.get("reference_template"):
                                     ref_path = project_path(tgt["reference_template"])
                                 if ref_path is None:
                                     raise FileNotFoundError(
                                         f"--planner template requires a reference template for {tid} via --template-dir or target.reference_template"
                                     )
-                                ref_roi = tgt.get(
+                                ref_roi = ref_roi or tgt.get(
                                     "reference_template_roi",
                                     [0.22, 0.35, 0.78, 0.75] if tgt.get("category") == "Vessel" else [0.15, 0.35, 0.85, 0.78],
                                 )
@@ -1490,7 +1588,6 @@ async def run_benchmark(
 
                             maneuver = plan_res["recommended_maneuver"]
                             maneuver_taken = maneuver
-                            template_path = Path(r1_cap["jpg_path"])
                             cur_cap = r1_cap
 
                             print(
@@ -1519,7 +1616,9 @@ async def run_benchmark(
                                     min_radius_m=float(budget["reposition_min_radius_m"]),
                                     max_radius_m=float(budget["reposition_max_radius_m"]),
                                     depth_center_offset_m=depth_off,
-                                    roi=tgt.get("template_roi"),
+                                    roi=(tgt.get("template_roi") if reference is None else
+                                         template_input["template_roi"]
+                                         if template_metadata["source"] == "live_registered_reference" else None),
                                 )
                                 start_alt = -float(cur_cap["drone_pos_ned"][2])
                                 orbit_alt = max(start_alt, float(budget["orbit_min_alt_m"]))
@@ -1580,8 +1679,10 @@ async def run_benchmark(
                                     image_path=Path(relay_cap["jpg_path"]),
                                 )
                                 vlm_imgs.append(relay_img)
-                                template_path = Path(relay_cap["jpg_path"])
-                                cur_cap = relay_cap
+                                condition_template_path, condition_template_input, condition_template_metadata = (
+                                    prepare_round1_template(relay_cap, ep_dir / "relay_template", legacy_roi, reference,
+                                                            capture_role="round2_relay")
+                                )
                                 print(
                                     f"  [Relay captured] vis={relay_geom['part_visible']} ang={relay_geom['view_angle_deg']}deg "
                                     f"dist={relay_geom['dist_to_part_m']}m uv={relay_geom['part_pixel_uv']}",
@@ -1596,7 +1697,7 @@ async def run_benchmark(
                                     "camera_pitch_deg": scfg["camera_pitch_deg"],
                                     "stop_dist_m": tgt_stop_dist,
                                     "min_alt_m": float(tgt["min_alt_m"]),
-                                    "template_roi": tgt.get("template_roi", servo_defaults["template_roi"]),
+                                    **condition_template_input,
                                     "max_duration_s": min(float(servo_defaults["max_duration_s"]), max(8.0, rem_s - 4.0)),
                                     "controller": controller,
                                     "cbf_config": dict(cbf_overrides or {}),
@@ -1608,7 +1709,7 @@ async def run_benchmark(
                                     drone_id=drone_id,
                                     target_id=tgt["neutral_id"],
                                     matcher=matcher,
-                                    template_image_path=template_path,
+                                    template_image_path=condition_template_path,
                                     servo_cfg=servo_cfg,
                                     collision_flags=collision_flags,
                                     recorder=rec,
@@ -1616,17 +1717,20 @@ async def run_benchmark(
                                 if rec is not None:
                                     rec.set_status(tgt["neutral_id"], "悬停近景取证")
                                 cbf_sum = servo_res.get("cbf_summary") or {}
+                                hover = None
                                 if (
                                     controller == "cbf_qp"
                                     and cbf_sum.get("enable_dob", True)
                                     and cbf_sum.get("final_dob_ned_mps") is not None
                                 ):
-                                    await hold_dob_hover(
+                                    hover = await hold_dob_hover(
                                         drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
                                     )
                                 else:
                                     await asyncio.sleep(0.5)
                                 close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_active_close")
+                                if hover is not None:
+                                    await hover["final_pulse"]
                                 close_geom = evaluate_capture_geometry(
                                     cam_pos_ned=close_cap["cam_pos_ned"],
                                     cam_rot=close_cap["cam_rot_matrix"],
@@ -1678,8 +1782,9 @@ async def run_benchmark(
                     best_clear = any(c["geometry"]["part_clear"] for c in ep_captures)
                     best_vis = any(c["geometry"]["part_visible"] for c in ep_captures)
                     vis_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures if c["geometry"]["part_visible"]]
-                    all_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures]
-                    best_dist = min(vis_dists) if vis_dists else min(all_dists)
+                    all_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures
+                                 if c["geometry"]["dist_to_part_m"] is not None]
+                    best_dist = min(vis_dists or all_dists, default=None)
                     final_depth_m = servo_summary.get("final_depth_m") if servo_summary else None
                     if final_depth_m is None and len(ep_captures) > 1:
                         final_depth_m = ep_captures[-1]["geometry"].get("center_depth_m")
@@ -1697,7 +1802,8 @@ async def run_benchmark(
                         "stop_dist_err_m": round(abs(float(final_depth_m) - tgt_stop_dist), 3) if final_depth_m is not None else None,
                         "best_part_visible": best_vis,
                         "best_part_clear": best_clear,
-                        "best_dist_to_part_m": round(float(best_dist), 3),
+                        "best_dist_to_part_m": round(best_dist, 3) if best_dist is not None else None,
+                        "part_scoring_available": bool(eval_gt.get("part_scoring_available", True)),
                         "verdict": verdict,
                         "damage_severity": assess.result["damage_severity"],
                         "damaged_parts": assess.result.get("damaged_parts", []),
@@ -1713,12 +1819,15 @@ async def run_benchmark(
                             "result": assess.result,
                         },
                         "servo_summary": servo_summary,
+                        "round1_template": template_metadata,
+                        "servo_template": condition_template_metadata if servo_summary is not None else None,
                         "video": video_info,
                         "captures": ep_captures,
                     }
                     trials.append(trial)
+                    distance_label = f"{best_dist:.2f}m" if best_dist is not None else "—"
                     print(
-                        f"  [{cond}] clear={best_clear} dist={best_dist:.2f}m stop_d={final_depth_m} "
+                        f"  [{cond}] clear={best_clear} dist={distance_label} stop_d={final_depth_m} "
                         f"verdict={verdict} (gt={eval_gt['damage_gt']}, ok={verdict_correct}) "
                         f"t={flight_time_s}s caps={len(vlm_imgs)} col={col_delta}",
                         flush=True,
@@ -1794,6 +1903,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--controller", choices=("baseline_p", "cbf_qp"), default="baseline_p")
     p.add_argument("--dino-device", choices=("auto", "cpu", "cuda"), default="auto")
+    p.add_argument("--dino-weights", type=Path, default=DEFAULT_DINO_WEIGHTS)
+    p.add_argument("--dino-stats-episode", type=Path, default=DEFAULT_STATS_EPISODE)
     p.add_argument("--cbf-fov", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--cbf-depth", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
@@ -1857,6 +1968,8 @@ def main(argv: list[str] | None = None) -> None:
                 wind_gust_amp_mps=float(args.wind_gust_amp_mps),
                 wind_gust_period_s=float(args.wind_gust_period_s),
                 dino_device=args.dino_device,
+                dino_weights=args.dino_weights,
+                dino_stats_episode=args.dino_stats_episode,
             )
         )
 

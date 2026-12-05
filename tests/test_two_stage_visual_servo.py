@@ -1,0 +1,86 @@
+import asyncio
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, Mock, patch
+
+import cv2
+import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from coordination import visual_servo as servo
+
+
+class TwoStageServoTests(unittest.TestCase):
+    def test_subpatch_roi_is_area_weighted(self):
+        matcher = servo.SharedDinoMatcher.__new__(servo.SharedDinoMatcher)
+        matcher.device, matcher.grid = "cpu", 32
+        matcher.zm, matcher.zs = torch.zeros(2), torch.ones(2)
+        tokens = torch.zeros(32 * 32, 2)
+        tokens[0, 0], tokens[1, 1] = 1, 1
+        matcher._encode = Mock(return_value=tokens[None])
+        img = np.zeros((32, 32, 3), np.uint8)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rgb.jpg"
+            cv2.imwrite(str(path), img)
+            proto, count = matcher.build_prototype(path, [0.01875, .001, 0.0375, .004])
+        self.assertEqual(count, 2)
+        torch.testing.assert_close(proto, torch.tensor([2.0, 1.0]) / np.sqrt(5))
+
+    def test_local_queries_keep_camera_aspect_and_remap_the_response(self):
+        rgb = np.zeros((1080, 1920, 3), np.uint8)
+        depth = np.ones((360, 640), np.float32)
+        matcher = Mock()
+        matcher.query.return_value = (0.0, 0.0, 0.2, 0.7, np.ones((32, 32)))
+        x, y, _, _, response, window = servo.query_part_window(matcher, rgb, depth, None, [0.65, 0.4], 0.25, 12)
+        self.assertAlmostEqual(x, 0.3, delta=0.002)
+        self.assertAlmostEqual(y, -0.2, delta=0.002)
+        self.assertEqual(matcher.query.call_args.args[0].shape[:2], (270, 480))
+        self.assertEqual(matcher.query.call_args.kwargs["depth_arr"].shape, (90, 160))
+        self.assertEqual(matcher.query.call_args.kwargs["max_depth_m"], 12)
+        self.assertAlmostEqual(window[2] - window[0], 0.25, delta=0.001)
+        self.assertEqual(response[0, 0], -1)
+
+    def test_switch_requires_fresh_depth_and_part_lock_before_range_stop(self):
+        drone = Mock()
+        drone.get_ground_truth_kinematics.return_value = {
+            "pose": {"position": {"x": 0, "y": 0, "z": -15}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
+        }
+        drone.move_by_velocity_body_frame_async = AsyncMock()
+        matcher = Mock()
+        matcher.build_prototype.return_value = ("whole", 20)
+        matcher.build_part_prototype.return_value = ("part", 4, 0.4)
+        matcher.query.return_value = (0.0, 0.0, 0.2, 0.8, None)
+        pairs = []
+        for rgb_ts, (depth_ts, dist) in enumerate([(1, 18), (2, 6.3), (2, 6.3), (3, 6.3), (4, 6.2), (5, 6.1)], 1):
+            pairs.append((rgb_ts, None, depth_ts, np.full((60, 80), dist, dtype=np.float32)))
+        frames = Mock(next_pair=AsyncMock(side_effect=pairs))
+        with (
+            patch.object(servo, "ServoFrameBuffer", return_value=frames),
+            patch.object(servo, "decode_image", return_value=(np.zeros((120, 160, 3), np.uint8), None)),
+            patch.object(servo, "decode_depth_msg", side_effect=lambda depth: depth),
+            patch.object(servo, "_quat_to_rot", return_value=None),
+            patch.object(servo, "_hover_zero", new_callable=AsyncMock),
+            patch.object(servo.asyncio, "sleep", new_callable=AsyncMock),
+        ):
+            result = asyncio.run(servo.run_dino_visual_servo(
+                client=None, drone=drone, drone_id="Drone1", target_id="part", matcher=matcher,
+                template_image_path="unused", collision_flags={},
+                servo_cfg={"template_roi": [.2, .2, .8, .8], "part_tracking": {"part_roi": [.45, .45, .55, .55]},
+                           "stop_dist_m": 6.5, "confirm_frames": 2, "ema_alpha_depth": 1.0,
+                           "evaluate_capture_quality": False},
+            ))
+        self.assertEqual(result["stop_reason"], "range_confirmed")
+        self.assertEqual([row["tracking_stage"] for row in result["trace"]], ["whole"] * 4 + ["part"] * 2)
+        self.assertEqual([row["confirm"] for row in result["trace"]], [0, 0, 0, 0, 1, 2])
+        self.assertEqual(result["part_tracking"]["stage_events"][0]["step"], 4)
+        self.assertEqual([call.args[1] for call in matcher.query.call_args_list], ["whole"] * 4 + ["part"] * 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

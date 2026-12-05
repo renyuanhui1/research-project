@@ -6,8 +6,11 @@ import json
 import math
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
+import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,10 +25,12 @@ from harbor.part_recheck import (
     estimate_target_center_from_depth,
     evaluate_capture_geometry,
     plan_orbit_waypoints,
+    prepare_round1_template,
     score_verdict_correct,
     summarize_trials,
 )
 from harbor.recorder import HarborVideoRecorder
+from perception.inspection_template import register_reference_rois
 from coordination.vlm import VLMImage
 
 
@@ -34,6 +39,70 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.cfg = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
         self.scoring = self.cfg["scoring"]
         self.fish_gt = next(t["evaluation_gt"] for t in self.cfg["targets"] if t["target_id"] == "Building_071")
+
+    def test_writes_live_registered_damage_crop_and_overlay(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            image = np.zeros((120, 200, 3), dtype=np.uint8)
+            image[24:48, 100:140] = (10, 130, 220)
+            reference_image, live_image = root / "reference.jpg", root / "round1_far.jpg"
+            cv2.imwrite(str(reference_image), image)
+            cv2.imwrite(str(live_image), image)
+            ref = {"image": str(reference_image), "kind": "damage_part", "view": "round1_far",
+                   "part_roi": [.5, .2, .7, .4], "whole_roi": [.2, .1, .9, .9]}
+            path, servo_input, info = prepare_round1_template(
+                {"jpg_path": str(live_image)}, root / "output", [.3, .3, .6, .6], ref)
+            self.assertEqual(path, live_image)
+            self.assertEqual(info["source"], "live_registered_reference")
+            self.assertEqual(servo_input["part_tracking"]["part_roi"], ref["part_roi"])
+            self.assertEqual(servo_input["template_roi"], ref["whole_roi"])
+            crop = cv2.imread(info["damage_template"])
+            self.assertEqual(crop.shape, (24, 40, 3))
+            self.assertGreater(float(crop[..., 2].mean()), 205)
+            self.assertEqual(cv2.imread(info["round1_roi_overlay"]).shape, image.shape)
+            self.assertEqual(json.loads((root / "output/template_metadata.json").read_text()), info)
+
+    def test_failed_reference_registration_retains_historical_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            reference_image, live_image = root / "reference.jpg", root / "round1_far.jpg"
+            cv2.imwrite(str(reference_image), np.zeros((100, 160, 3), dtype=np.uint8))
+            cv2.imwrite(str(live_image), np.ones((100, 160, 3), dtype=np.uint8) * 140)
+            reference = {"image": str(reference_image), "kind": "damage_part", "view": "frozen_r1",
+                         "part_roi": [.4, .4, .6, .6], "whole_roi": [.3, .3, .7, .7]}
+            with patch("harbor.part_recheck.register_reference_rois", return_value=None):
+                path, _, info = prepare_round1_template({"jpg_path": str(live_image)}, root / "output",
+                                                        [.3, .3, .6, .6], reference)
+            self.assertEqual(path, reference_image)
+            self.assertEqual(info["source"], "historical_reference_registration_failed")
+            self.assertEqual(info["live_image"], str(live_image))
+            self.assertTrue(Path(info["reference_roi_overlay"]).is_file())
+            self.assertTrue(Path(info["round1_roi_overlay"]).is_file())
+
+    def test_registration_transfers_rois_after_camera_framing_shift(self) -> None:
+        rand = np.random.default_rng(27)
+        image = rand.integers(0, 255, (360, 640, 3), dtype=np.uint8)
+        image = cv2.GaussianBlur(image, (7, 7), 1.5)
+        offset = np.array([20, -14])
+        transform = np.c_[np.eye(2), offset]
+        shifted = cv2.warpAffine(image, transform, image.shape[1::-1])
+        part_roi, whole_roi = [.45, .45, .55, .55], [.24, .22, .78, .75]
+        part, whole, diag = register_reference_rois(image, shifted, part_roi, whole_roi)
+        delta = np.tile(offset / image.shape[1::-1], 2)
+        np.testing.assert_allclose(part, np.array(part_roi) + delta, atol=0.002)
+        np.testing.assert_allclose(whole, np.array(whole_roi) + delta, atol=0.002)
+        self.assertGreaterEqual(diag["inliers"], 8)
+
+    def test_unavailable_damage_geometry_does_not_report_a_part_hit(self) -> None:
+        geometry = evaluate_capture_geometry(
+            cam_pos_ned=[0, 0, 0], cam_rot=np.eye(3), depth_arr=np.full((20, 20), 8.0),
+            evaluation_gt={"part_scoring_available": False, "part_center_ue_m": None},
+            scoring_cfg=self.scoring,
+        )
+        self.assertFalse(geometry["part_visible"])
+        self.assertFalse(geometry["part_scoring_available"])
+        self.assertIsNone(geometry["dist_to_part_m"])
+        self.assertEqual(geometry["center_depth_m"], 8.0)
 
     def test_sim_reset_checks_camera_and_expected_positions(self) -> None:
         expected = [0.0, 0.0, -12.0]
