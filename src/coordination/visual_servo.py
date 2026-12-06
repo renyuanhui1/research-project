@@ -19,7 +19,7 @@ from pathlib import Path
 import threading
 import time
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Callable
 
 import cv2
 import h5py
@@ -786,6 +786,8 @@ async def run_dino_visual_servo(
     servo_cfg: dict[str, Any],
     collision_flags: dict[str, int],
     recorder: Any | None = None,
+    midrange_reselect_cb: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
+    midrange_reselect_depth_m: float | None = None,
 ) -> dict[str, Any]:
     """Run real closed-loop DINOv2 + RGB-D oblique visual servo approach for one UAV."""
     roi = servo_cfg.get("template_roi")
@@ -812,7 +814,12 @@ async def run_dino_visual_servo(
     slow_dist = float(servo_cfg.get("slow_dist_m", 24.0))
     close_range_m = float(servo_cfg.get("close_range_m", 12.0))
     switch_depth = max(stop_dist + 3.0, float(servo_cfg.get("part_switch_depth_m", close_range_m)))
-    part_stage = "whole" if part_cfg is not None else "single"
+    midrange_enabled = (
+        midrange_reselect_cb is not None and midrange_reselect_depth_m is not None
+        and midrange_reselect_depth_m > 0
+    )
+    midrange_event = None
+    part_stage = "whole" if part_cfg is not None or midrange_enabled else "single"
     stage_events = []
     switch_streak = 0
     near_center = None
@@ -952,7 +959,7 @@ async def run_dino_visual_servo(
                 df = sc.ema_update(df, raw_dist, ema_alpha_d)
                 if part_stage == "part":
                     near_center = (np.array([xf, yf]) + 1) / 2
-                elif part_stage == "whole" and reference_depth is None:
+                elif part_cfg is not None and part_stage == "whole" and reference_depth is None:
                     reference_depth = float(part_cfg.get("reference_depth_m") or raw_dist)
             cur_dist = df if (locked and raw_dist is not None) else None
             guard_d, guard_valid_ratio = _central_guard_depth(depth_arr, with_valid_ratio=True)
@@ -1010,7 +1017,7 @@ async def run_dino_visual_servo(
 
             switch_after_step = standoff_settled = False
             if dt != last_depth_ts:
-                if part_stage == "whole":
+                if part_cfg is not None and part_stage == "whole":
                     switch_hit = valid_depth_lock and max(raw_dist, cur_dist) <= switch_depth
                     switch_streak = switch_streak + 1 if switch_hit else 0
                     switch_after_step = switch_streak >= 2
@@ -1020,7 +1027,7 @@ async def run_dino_visual_servo(
                     and eff_dist is not None
                     and eff_dist <= stop_dist
                 )
-                if part_stage == "whole":
+                if part_cfg is not None and part_stage == "whole":
                     range_hit = False
                 elif part_stage == "part":
                     range_hit = (at_standoff and cur_dist <= stop_dist + part_depth_margin
@@ -1147,7 +1154,7 @@ async def run_dino_visual_servo(
                 "confirm": confirm_count,
                 "locked": locked,
             }
-            if part_cfg is not None:
+            if part_cfg is not None or midrange_enabled:
                 step_row.update(tracking_stage=part_stage, part_search_roi=search_window,
                                 raw_depth_m=round(float(raw_dist), 3) if raw_dist is not None else None,
                                 standoff_hold=hold_forward)
@@ -1182,6 +1189,84 @@ async def run_dino_visual_servo(
             if lost_count >= 15:
                 stop_reason = "tracking_lost"
                 break
+            if (
+                midrange_enabled and midrange_event is None and part_stage == "whole"
+                and valid_depth_lock and 0 < eff_dist <= midrange_reselect_depth_m
+            ):
+                midrange_event = {"step": len(steps) - 1, "depth_m": round(eff_dist, 3)}
+                step_row["midrange_reselect"] = "frame_unavailable"
+                step_row["cmd_body"] = [0.0, 0.0, 0.0, 0.0]
+                prev_cmd[:] = 0.0
+                prev_u4[:] = 0.0
+                confirm_count = 0
+                await _hover_zero(drone)
+                await asyncio.sleep(0.3)
+                settled_pair = await buf.next_pair(last_rgb_ts, timeout_s=0.75)
+                if settled_pair is not None:
+                    last_rgb_ts, settled_rgb_msg, last_depth_ts, settled_depth_msg = settled_pair
+                    settled_rgb, _ = decode_image(settled_rgb_msg)
+                    settled_depth = np.asarray(decode_depth_msg(settled_depth_msg), dtype=np.float32)
+                    if settled_depth.ndim == 3:
+                        settled_depth = settled_depth[..., 0]
+                    midrange_event.update(rgb_ts=last_rgb_ts, depth_ts=last_depth_ts)
+                    info = {"rgb": settled_rgb, "depth_arr": settled_depth, **midrange_event}
+                    if recorder is not None:
+                        recorder.set_status(target_id, "中距离悬停重选")
+                        recorder.set_servo_overlay(target_id, None)
+                    work = asyncio.create_task(asyncio.to_thread(midrange_reselect_cb, info))
+                    try:
+                        result = await asyncio.shield(work) or {}
+                        if "selector" in result:
+                            midrange_event["selector"] = result["selector"]
+                            midrange_event["depth_path"] = result.get("depth_path")
+                        if result.get("part_roi") is not None and result.get("damage_template"):
+                            part_roi = result["part_roi"]
+                            source = result.get("template_image")
+                            if source is not None:
+                                part_proto, part_patch_count, part_width = matcher.build_part_prototype(
+                                    source, part_roi, result.get("whole_roi", roi),
+                                )
+                            else:
+                                part_proto, part_patch_count = matcher.build_prototype(result["damage_template"])
+                                part_width = float(np.clip(
+                                    2.3 * max(part_roi[2] - part_roi[0], part_roi[3] - part_roi[1]), 0.25, 1.0,
+                                ))
+                            part_cfg = {
+                                "part_roi": part_roi, "damage_template": result["damage_template"],
+                                "template_image": source, "template_source": result.get("template_source", "midrange"),
+                                "reference_depth_m": result.get("reference_depth_m"),
+                            }
+                            reference_depth = float(part_cfg["reference_depth_m"] or cur_dist)
+                            near_source_range = reference_depth
+                            near_center = (np.asarray(part_roi[:2]) + part_roi[2:]) / 2
+                            df = reference_depth
+                            xf = yf = None
+                            part_stage = "part"
+                            step_row["midrange_reselect"] = "triggered_switched"
+                            stage_events.append({
+                                "step": len(steps), "stage": part_stage, "depth_m": round(eff_dist, 3),
+                                "midrange_reselect": "triggered_switched",
+                            })
+                            if recorder is not None:
+                                recorder.set_status(target_id, "中距离重选已锁定部位")
+                                recorder.set_servo_overlay(target_id, {
+                                    "mode": "dino", "phase_cn": "中距离重选", "locked": False,
+                                    "cx": float(2 * near_center[0] - 1), "cy": float(2 * near_center[1] - 1),
+                                    "depth_m": reference_depth, "stop_dist_m": stop_dist,
+                                })
+                        elif result.get("lora_level") == "D0":
+                            step_row["midrange_reselect"] = "confirmed_d0"
+                        else:
+                            step_row["midrange_reselect"] = "no_damage_template"
+                    except asyncio.CancelledError:
+                        # The caller owns the selector and will close it after the worker returns.
+                        await asyncio.gather(work, return_exceptions=True)
+                        raise
+                    except (OSError, RuntimeError, ValueError) as exc:
+                        step_row["midrange_reselect"] = "failed"
+                        midrange_event["error"] = str(exc)
+                midrange_event["status"] = step_row["midrange_reselect"]
+                continue
             if confirm_count >= confirm_target:
                 stop_reason = "range_confirmed"
                 break
@@ -1246,6 +1331,7 @@ async def run_dino_visual_servo(
             **part_cfg, "switch_depth_m": switch_depth, "part_patches": part_patch_count,
             "final_stage": part_stage, "stage_events": stage_events,
         },
+        **({"midrange_reselect": midrange_event} if midrange_enabled else {}),
         "stop_reason": stop_reason,
         "succeeded": (stop_reason in ("range_confirmed", "standoff_settled") or
                       (part_cfg is None and stop_reason in ("depth_guard", "altitude_guard"))),

@@ -47,7 +47,7 @@ class TwoStageServoTests(unittest.TestCase):
         self.assertAlmostEqual(window[2] - window[0], 0.25, delta=0.001)
         self.assertEqual(response[0, 0], -1)
 
-    def run_sequence(self, observations, *, guards=None, part_response=None, **overrides):
+    def run_sequence(self, observations, *, guards=None, part_response=None, runner_options=None, **overrides):
         drone = Mock()
         drone.get_ground_truth_kinematics.return_value = {
             "pose": {"position": {"x": 0, "y": 0, "z": -15}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
@@ -87,6 +87,7 @@ class TwoStageServoTests(unittest.TestCase):
                 servo_cfg={"template_roi": [.2, .2, .8, .8], "part_tracking": {"part_roi": [.45, .45, .55, .55]},
                            "stop_dist_m": 6.5, "confirm_frames": 2, "ema_alpha_depth": 1.0,
                            "evaluate_capture_quality": False, **overrides},
+                **(runner_options or {}),
             ))
         return result, matcher
 
@@ -117,6 +118,58 @@ class TwoStageServoTests(unittest.TestCase):
         result, _ = self.run_sequence([(1, 29), (2, 29), (3, 8)], guards=[10, 10, 2.0],
                                       part_switch_depth_m=30, part_standoff_settle_s=0,
                                       part_response=(0.0, 0.0, 0.2, 0.8, None, None))
+        self.assertEqual(result["stop_reason"], "depth_guard")
+
+    def test_midrange_uses_settled_pair_and_switches_using_shared_matcher(self):
+        callback = Mock(return_value={
+            "part_roi": [.50, .45, .60, .55], "damage_template": "part.jpg",
+            "template_image": "settled.jpg", "whole_roi": [.25, .25, .75, .75],
+            "reference_depth_m": 28.5, "lora_level": "D2",
+        })
+        result, matcher = self.run_sequence(
+            [(1, 36), (2, 29), (3, 28.5), (4, 6.3), (5, 6.2)],
+            part_tracking=None, runner_options={
+                "midrange_reselect_cb": callback, "midrange_reselect_depth_m": 30.0,
+            },
+        )
+        callback.assert_called_once()
+        frame = callback.call_args.args[0]
+        self.assertEqual(frame["rgb_ts"], 3)
+        self.assertEqual(frame["depth_ts"], 3)
+        np.testing.assert_array_equal(frame["depth_arr"], np.full((60, 80), 28.5))
+        matcher.build_part_prototype.assert_called_once_with(
+            "settled.jpg", [.50, .45, .60, .55], [.25, .25, .75, .75],
+        )
+        self.assertEqual(result["trace"][1]["midrange_reselect"], "triggered_switched")
+        self.assertEqual(result["trace"][1]["cmd_body"], [0.0] * 4)
+        self.assertEqual(result["stop_reason"], "range_confirmed")
+        self.assertEqual(result["midrange_reselect"]["status"], "triggered_switched")
+        self.assertEqual(result["part_tracking"]["reference_depth_m"], 28.5)
+        self.assertEqual([row["tracking_stage"] for row in result["trace"]], ["whole", "whole", "part", "part"])
+
+    def test_midrange_confirmed_d0_finishes_whole_target_approach(self):
+        callback = Mock(return_value={"lora_level": "D0"})
+        result, matcher = self.run_sequence(
+            [(1, 29), (2, 28), (3, 6.3), (4, 6.1)],
+            part_tracking=None, runner_options={
+                "midrange_reselect_cb": callback, "midrange_reselect_depth_m": 30.0,
+            },
+        )
+        callback.assert_called_once()
+        matcher.build_part_prototype.assert_not_called()
+        self.assertIsNone(result["part_tracking"])
+        self.assertEqual(result["stop_reason"], "range_confirmed")
+        self.assertEqual(result["midrange_reselect"]["status"], "confirmed_d0")
+        self.assertEqual([row["tracking_stage"] for row in result["trace"]], ["whole"] * 3)
+
+    def test_midrange_reselection_yields_to_depth_guard(self):
+        callback = Mock()
+        result, _ = self.run_sequence(
+            [(1, 29)], guards=[2.0], part_tracking=None, runner_options={
+                "midrange_reselect_cb": callback, "midrange_reselect_depth_m": 30.0,
+            },
+        )
+        callback.assert_not_called()
         self.assertEqual(result["stop_reason"], "depth_guard")
 
 

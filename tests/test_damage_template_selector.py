@@ -1,0 +1,417 @@
+import asyncio
+import base64
+from io import BytesIO, StringIO
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import AsyncMock, Mock, patch
+from urllib.error import URLError
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from harbor import damage_template_selector as selector_mod
+from harbor import damage_template_worker as worker
+from harbor import part_recheck
+from perception import groundingdino_crop as dino
+
+
+def assessment(level="D2"):
+    return selector_mod.CropAssessment(
+        "gdino_t025", "ship", .9, (60.0, 25.0, 140.0, 75.0), (40, 10, 160, 90),
+        level, "重度毁伤" if level == "D2" else "无毁伤", "舱盖断裂", "raw", 11.0, 22.0,
+    )
+
+
+def grounding(box=None):
+    return selector_mod.GroundingResult("cabin roof", box if box is not None else [200, 250, 600, 750],
+                                        "Jagged opening", None, 33.0)
+
+
+class GDINOCropTests(unittest.TestCase):
+    def test_center_and_position_area_gate_scale_to_resolution(self):
+        size = (960, 540)
+        self.assertEqual(dino.center_crop(size), (216, 72, 744, 468))
+        self.assertTrue(dino.in_crop_region((400, 190, 560, 350), size))
+        for box in ((0, 190, 180, 350), (475, 265, 485, 275), (0, 0, 960, 540)):
+            self.assertFalse(dino.in_crop_region(box, size))
+        self.assertEqual(dino.clip_box([-2, -1, 970, 550], *size), [0, 0, 960, 540])
+
+    def test_choose_crop_filters_decoys_keeps_low_threshold_and_has_fallbacks(self):
+        size = (960, 540)
+        decoy = ("ship", .99, (0, 190, 180, 350))
+        target = ("building", .24, (400, 190, 560, 350))
+        weak = ("hangar", .12, (410, 190, 570, 350))
+        source, detection, crop = dino.choose_crop([decoy, weak, target], size=size)
+        self.assertEqual((source, detection, crop), ("gdino_t010", target, (376, 166, 584, 374)))
+        strong = ("building", .25, target[2])
+        self.assertEqual(dino.choose_crop([strong], size=size)[0], "gdino_t025")
+        self.assertEqual(dino.choose_crop([decoy], size=size), ("center_fallback", (None, None, None),
+                                                               dino.center_crop(size)))
+        self.assertEqual(dino.choose_crop([strong], is_road=True, size=size)[0], "road_center")
+
+    def test_jsonl_worker_recovers_after_invalid_request_and_uses_rgb(self):
+        data = BytesIO()
+        Image.new("L", (4, 3)).save(data, format="PNG")
+        request = json.dumps({"image_b64": base64.b64encode(data.getvalue()).decode(), "is_road": True})
+        output = StringIO()
+
+        def assess(image, is_road):
+            self.assertEqual((image.mode, image.size, is_road), ("RGB", (4, 3), True))
+            return {"crop_source": "road_center"}
+
+        dino.serve_jsonl(assess, stdin=StringIO("garbage\n" + request + "\n"), stdout=output)
+        error, reply = map(json.loads, output.getvalue().splitlines())
+        self.assertFalse(error["ok"])
+        self.assertEqual(reply, {"ok": True, "crop_source": "road_center"})
+
+    def test_lora_parsing_preserves_offline_levels_and_basis(self):
+        self.assertEqual(worker.parse_json_loose('prefix ```json\n{"判断依据":"断裂","damage_level":"轻度毁伤"}\n```'),
+                         {"判断依据": "断裂", "damage_level": "轻度毁伤"})
+        self.assertEqual(worker.normalize_level("完好"), "D0")
+        self.assertEqual(worker.normalize_level("D2"), "D2")
+        self.assertEqual(worker.fallback_level("局部有变形，结论为轻度毁伤。"), "D1")
+        self.assertIsNone(worker.fallback_level("输出不完整"))
+
+
+class DamageTemplateSelectorTests(unittest.TestCase):
+    def setUp(self):
+        scratch = TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.image_path = self.root / "SECRET_TARGET.jpg"
+        Image.new("RGB", (200, 100), "grey").save(self.image_path)
+        self.assessor = Mock(assess=Mock(return_value=assessment()))
+        self.grounder = Mock(locate=Mock(return_value=grounding()))
+        self.selector = selector_mod.DamageTemplateSelector(self.assessor, self.grounder)
+        self.output = self.root / "selection"
+
+    def test_m1_maps_crop_box_with_six_percent_margin_and_saves_artifacts(self):
+        spec = self.selector.select(self.image_path, self.output, target_id="SECRET_TARGET")
+        self.assertEqual(spec.selection_status, "grounded")
+        self.assertTrue(spec.has_suspected_damage)
+        self.assertEqual(spec.whole_target_roi_norm, (.2, .1, .8, .9))
+        np.testing.assert_allclose(spec.damage_roi_norm, (.3056, .276, .5744, .724))
+        self.assessor.assess.assert_called_once_with(self.image_path)
+        crop, level, description = self.grounder.locate.call_args.args
+        self.assertEqual(self.grounder.locate.call_args.kwargs, {})
+        self.assertEqual((crop.size, crop.mode, level, description), ((120, 80), "RGB", "D2", "舱盖断裂"))
+        with Image.open(spec.damage_template_path) as saved:
+            self.assertEqual(saved.size, (54, 46))
+        for file in ("whole_crop.jpg", "selector_overlay.jpg", "selector_metadata.json"):
+            self.assertTrue((self.output / file).is_file())
+        metadata = json.loads(Path(spec.metadata_path).read_text())
+        self.assertEqual(metadata["located_part"], "cabin roof")
+        self.assertEqual(metadata["gdino_ms"], 11.0)
+
+    def test_d0_skips_grounder_and_removes_stale_template(self):
+        self.selector.select(self.image_path, self.output)
+        self.grounder.reset_mock()
+        self.assessor.assess.return_value = assessment("D0")
+        spec = self.selector.select(self.image_path, self.output, save_crops=False)
+        self.assertEqual(spec.selection_status, "intact_d0")
+        self.assertFalse(spec.has_suspected_damage)
+        self.assertIsNone(spec.damage_roi_norm)
+        self.assertIsNone(spec.damage_template_path)
+        self.assertFalse((self.output / "damage_template.jpg").exists())
+        self.assertFalse((self.output / "whole_crop.jpg").exists())
+        self.grounder.locate.assert_not_called()
+
+    def test_local_override_honored_even_for_d0(self):
+        override_path = self.root / "overrides.json"
+        override_path.write_text('{"SECRET_TARGET":{"damage_roi_norm":[0.01,0.2,0.3,0.4]}}')
+        self.assessor.assess.return_value = assessment("D0")
+        selector = selector_mod.DamageTemplateSelector(
+            self.assessor, self.grounder, overrides=selector_mod.load_overrides(override_path),
+        )
+        spec = selector.select(self.image_path, self.output, target_id="SECRET_TARGET", role="round2_relay")
+        self.assertEqual((spec.roi_source, spec.selection_status), ("override", "override"))
+        self.assertEqual(spec.damage_roi_norm, (.01, .2, .3, .4))
+        self.assertTrue(spec.has_suspected_damage)
+        self.grounder.locate.assert_not_called()
+        other = selector.select(self.image_path, self.output, target_id="other")
+        self.assertEqual(other.selection_status, "intact_d0")
+        override_path.write_text('{"SECRET_TARGET":{"damage_roi_norm":[0,0,1,1],"evaluation_gt":{}}}')
+        with self.assertRaises(ValueError):
+            selector_mod.load_overrides(override_path)
+
+    def test_invalid_box_or_exhausted_grounding_falls_back(self):
+        for box in ([10, 50, 15, 80], [0, 500, 1000, 499], [-2, 0, 500, 500]):
+            with self.subTest(box=box):
+                self.grounder.locate.return_value = grounding(box)
+                spec = self.selector.select(self.image_path, self.output)
+                self.assertEqual(spec.selection_status, "fallback_whole")
+                np.testing.assert_allclose(spec.damage_roi_norm, (.35, .3, .65, .7))
+        self.grounder.locate.side_effect = selector_mod.GroundingError("temporarily down")
+        spec = self.selector.select(self.image_path, self.output)
+        self.assertEqual(spec.selection_status, "fallback_whole")
+        self.assertIn("temporarily down", spec.visual_verification_notes)
+
+    def test_clamps_margin_at_crop_boundary(self):
+        self.grounder.locate.return_value = grounding([0, 0, 1000, 1000])
+        spec = self.selector.select(self.image_path, self.output)
+        self.assertEqual(spec.damage_roi_norm, spec.whole_target_roi_norm)
+
+    def test_unknown_lora_level_is_reported_without_grounding(self):
+        self.assessor.assess.return_value = assessment(None)
+        spec = self.selector.select(self.image_path, self.output)
+        self.assertEqual(spec.selection_status, "lora_level_unknown")
+        self.assertIsNone(spec.damage_roi_norm)
+        self.grounder.locate.assert_not_called()
+
+    def test_round1_template_uses_only_current_rgb_and_depth(self):
+        depth = np.full((100, 200), 87.0, dtype=np.float32)
+        depth[27:73, 61:115] = 23.0
+        depth[32, 70] = np.nan
+        depth[33, 70] = 500.0
+        template, servo_input, provenance = part_recheck.prepare_selected_template(
+            {"jpg_path": self.image_path, "depth_arr": depth, "reference_depth_m": 9000,
+             "evaluation_gt": {"part_center_ue": [12345, 54321, 9876]}},
+            self.output, self.selector, target_id="SECRET_TARGET",
+        )
+        self.assertEqual(template, self.image_path)
+        self.assertEqual(servo_input["template_roi"], [.2, .1, .8, .9])
+        self.assertEqual(servo_input["part_tracking"]["reference_depth_m"], 23.0)
+        self.assertEqual(provenance["selector"]["role"], "round1_far")
+        self.assertNotIn("evaluation_gt", json.dumps(servo_input))
+        self.assertNotIn("12345", json.dumps(servo_input))
+        self.assertEqual(provenance["reference_depth_m"], 23.0)
+        self.assertEqual(provenance["whole_roi_source"], "gdino_t025")
+
+    def test_center_fallback_refines_whole_roi_around_located_part(self):
+        self.assessor.assess.return_value = selector_mod.CropAssessment(
+            "center_fallback", None, None, None, (45, 13, 155, 87),
+            "D2", "重度毁伤", "屋面破损", "raw", 10.0, 20.0,
+        )
+        self.grounder.locate.return_value = grounding([400, 800, 500, 900])
+        _, servo_input, provenance = part_recheck.prepare_selected_template(
+            {"jpg_path": self.image_path, "depth_arr": None},
+            self.output, self.selector, target_id="SECRET_TARGET",
+        )
+        self.assertEqual(provenance["whole_roi_source"], "refined_around_part_from_center_fallback")
+        self.assertEqual(provenance["raw_whole_roi"], [0.225, 0.13, 0.775, 0.87])
+        part = provenance["part_roi"]
+        whole = servo_input["template_roi"]
+        self.assertLessEqual(whole[0], part[0])
+        self.assertLessEqual(whole[1], part[1])
+        self.assertGreaterEqual(whole[2], part[2])
+        self.assertGreaterEqual(whole[3], part[3])
+        self.assertLess(whole[2] - whole[0], 0.30)
+        self.assertLess(whole[3] - whole[1], 0.30)
+
+    def test_midrange_callback_saves_current_frame_and_uses_its_depth(self):
+        options = part_recheck._midrange_reselect_options(
+            self.selector, {"selector": {"selection_status": "intact_d0"}}, self.output, "SECRET_TARGET", 30.0,
+        )
+        depth = np.full((100, 200), 24.0, dtype=np.float32)
+        rgb = np.full((100, 200, 3), (240, 30, 0), dtype=np.uint8)
+        result = options["midrange_reselect_cb"]({"rgb": rgb, "depth_arr": depth})
+        self.assertEqual(result["selector"]["role"], "midrange")
+        self.assertEqual(result["reference_depth_m"], 24.0)
+        np.testing.assert_array_equal(np.load(result["depth_path"]), depth)
+        self.assertGreater(int(cv2.imread(result["template_image"])[0, 0, 2]), 230)
+        self.assessor.assess.assert_called_once_with(self.output / "midrange_rgb.jpg")
+        self.assertEqual(part_recheck._midrange_reselect_options(
+            self.selector, {"selector": {"selection_status": "intact_d0"}}, self.output, "SECRET_TARGET", 0,
+        ), {})
+
+
+class SelectorBackendTests(unittest.TestCase):
+    def test_persistent_worker_sends_only_image_bytes_and_closes_stdin(self):
+        proc = Mock(stdin=BytesIO(), stdout=BytesIO(), poll=Mock(return_value=None))
+        backend = selector_mod.RemoteGDINOLoraWorker()
+        reply = {"ok": True, **assessment()._asdict()}
+        with TemporaryDirectory() as tmp:
+            photo = Path(tmp) / "SECRET_TARGET_LABEL.jpg"
+            Image.new("RGB", (10, 8), "grey").save(photo)
+            with (
+                patch.object(selector_mod.subprocess, "Popen", return_value=proc) as start,
+                patch.object(backend, "_read_reply", side_effect=[{"ready": True}, reply, reply]),
+                backend,
+            ):
+                self.assertEqual(backend.assess(photo), assessment())
+                self.assertEqual(backend.assess(photo), assessment())
+                start.assert_called_once()
+                self.assertNotIn("SECRET_TARGET_LABEL", str(start.call_args))
+                for line in proc.stdin.getvalue().splitlines():
+                    payload = json.loads(line)
+                    self.assertEqual(set(payload), {"image_b64", "is_road"})
+                    self.assertFalse(payload["is_road"])
+                    self.assertEqual(base64.b64decode(payload["image_b64"]), photo.read_bytes())
+        self.assertTrue(proc.stdin.closed)
+        proc.wait.assert_called_once_with(timeout=8)
+        proc.terminate.assert_not_called()
+        self.assertIsNone(backend._proc)
+
+    def test_worker_shutdown_terminates_and_kills_if_eof_fails(self):
+        proc = Mock(stdin=BytesIO(), stdout=BytesIO(), poll=Mock(return_value=None))
+        proc.wait.side_effect = [subprocess.TimeoutExpired("ssh", 8), subprocess.TimeoutExpired("ssh", 3), 0]
+        worker_backend = selector_mod.RemoteGDINOLoraWorker()
+        worker_backend._proc = proc
+        worker_backend.close()
+        self.assertTrue(proc.stdin.closed)
+        self.assertTrue(proc.stdout.closed)
+        proc.terminate.assert_called_once()
+        proc.kill.assert_called_once()
+        self.assertEqual(proc.wait.call_count, 3)
+
+    def test_ollama_reconnects_and_retries_invalid_json_without_leaking_metadata(self):
+        grounder = selector_mod.OllamaReferringGrounder()
+        first = Mock(stdout=None, poll=Mock(return_value=None))
+        second = Mock(stdout=None, poll=Mock(return_value=None))
+        result = {"located_part": "roof breach", "bbox_1000": [10, 20, 80, 90],
+                  "visual_verification_notes": "visible torn edges"}
+
+        def response(content):
+            raw = json.dumps({"message": {"content": content}}).encode()
+            return BytesIO(raw)
+
+        with (
+            patch.object(selector_mod.subprocess, "Popen", side_effect=[first, second]) as start,
+            patch.object(selector_mod.urllib.request, "urlopen", side_effect=[
+                BytesIO(), URLError("dropped socket"), BytesIO(), response("{"),
+                response(json.dumps(result)), response(json.dumps(result)),
+            ]) as http,
+        ):
+            first_result = grounder.locate(Image.new("RGB", (200, 120)), "D2", "舱盖断裂")
+            grounder.locate(Image.new("RGB", (200, 120)), "D2", "舱盖断裂")
+            grounder.close()
+        self.assertEqual(first_result.bbox_1000, result["bbox_1000"])
+        self.assertEqual(start.call_count, 2)
+        first.terminate.assert_called_once()
+        second.terminate.assert_called_once()
+        requests = [call.args[0] for call in http.call_args_list if not isinstance(call.args[0], str)]
+        self.assertEqual(len(requests), 4)
+        for request in requests:
+            payload = json.loads(request.data)
+            self.assertEqual(payload["format"], selector_mod.GROUNDING_SCHEMA)
+            self.assertEqual(payload["model"], "qwen3.5:27b")
+            self.assertEqual(payload["options"]["temperature"], 0.0)
+            self.assertFalse(payload["think"])
+            self.assertEqual(payload["messages"][1]["content"],
+                             "Same-view 12.1 LoRA damage description (Chinese):\n舱盖断裂\n\n"
+                             "Image 1 is the clean crop. Use the visible pixels to verify and tightly locate the described defect.")
+            with Image.open(BytesIO(base64.b64decode(payload["messages"][1]["images"][0]))) as crop:
+                self.assertEqual(crop.size, (512, 307))
+
+
+class PartRecheckSelectorTests(unittest.TestCase):
+    def test_cli_default_and_explicit_selector_options(self):
+        argv = ["--mode", "run", "--out", "test"]
+        defaults = part_recheck.parse_args(argv)
+        self.assertEqual(defaults.roi_source, "preset")
+        self.assertEqual(defaults.midrange_reselect_depth_m, 30.0)
+        self.assertEqual(defaults.selector_ssh_host, "ryh2025@192.168.31.237")
+        self.assertEqual(defaults.selector_model, "qwen3.5:27b")
+        options = part_recheck.parse_args(argv + [
+            "--roi-source", "lora_27b", "--template-overrides", "overrides.json",
+            "--selector-ssh-host", "host", "--selector-ssh-key", "key", "--selector-model", "local",
+            "--midrange-reselect-depth-m", "0",
+        ])
+        self.assertEqual(options.roi_source, "lora_27b")
+        self.assertEqual(options.template_overrides, Path("overrides.json"))
+        self.assertEqual((options.selector_ssh_host, options.selector_ssh_key, options.selector_model),
+                         ("host", "key", "local"))
+        self.assertEqual(options.midrange_reselect_depth_m, 0.0)
+
+    def test_benchmark_shares_live_round1_and_refreshes_on_active_relay(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            assessor = Mock(assess=Mock(side_effect=[assessment("D0"), assessment()]))
+            grounder = Mock(locate=Mock(return_value=grounding()))
+            cfg = {
+                "scene_config": "coastal_harbor.json", "drone_id": "drone", "camera_id": "cam",
+                "rgb_resolution": [200, 100], "camera_fov_deg": 90, "scoring": {},
+                "budget": {
+                    "max_duration_s": 60, "max_captures": 3, "target_stop_dist_m": 6,
+                    "orbit_speed_mps": 2, "orbit_min_alt_m": 20, "reposition_min_radius_m": 10,
+                    "reposition_max_radius_m": 40,
+                },
+                "servo_defaults": {"max_duration_s": 40},
+                "targets": [{
+                    "target_id": "SECRET_TARGET", "neutral_id": "OBJ-A", "min_alt_m": 4,
+                    "target_class_hint": "ship", "focus_part_request": "visible surface",
+                    "evaluation_gt": {"damage_gt": "damaged", "part_center_ue": [12345, 54321, 9876]},
+                    "inspection_reference": {"image": "do-not-load.jpg"},
+                    "starts": {"occluded": {"position_ned": [0, 0, -20], "yaw_deg": 0, "camera_pitch_deg": -30}},
+                }],
+            }
+
+            def capture(_drone, _camera, stem):
+                path = stem.with_suffix(".jpg")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                Image.new("RGB", (200, 100), "grey").save(path)
+                return {
+                    "jpg_path": str(path), "drone_pos_ned": [0, 0, -20], "drone_yaw_rad": 0,
+                    "cam_pos_ned": [0, 0, -20], "cam_rot_matrix": np.eye(3),
+                    "depth_arr": np.full((16, 16), 19.0), "rgb_shape": [100, 200, 3],
+                }
+
+            api = SimpleNamespace(World=type("FakeWorld", (), {"load_scene": Mock()}),
+                                  Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock())
+            geometry = {
+                "part_visible": True, "part_clear": False, "legacy_part_visible": True, "legacy_part_clear": False,
+                "dist_to_part_m": 19.0, "view_angle_deg": 12.0, "depth_occluded": False, "part_pixel_uv": [5, 5],
+            }
+            servo = AsyncMock(return_value={"stop_reason": "range_confirmed", "trace": [], "final_depth_m": 6})
+            vlm = Mock(backend="mock", model_name="fake")
+            vlm.plan_viewpoint.return_value = Mock(result={"recommended_maneuver": "reposition_opposite",
+                                                            "part_visibility": "occluded_or_backside"}, latency_ms=0)
+            vlm.assess_damage.return_value = Mock(result={"verdict": "confirmed", "damage_severity": "severe",
+                                                            "part_clearly_visible": True}, latency_ms=0)
+            with (
+                patch.dict(sys.modules, {"projectairsim": api}),
+                patch.object(part_recheck, "configure_client_log"),
+                patch.object(part_recheck, "_load_runtime_scene", return_value={}),
+                patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")),
+                patch.object(part_recheck, "NativeWindDriver", return_value=Mock(stop=AsyncMock(), samples=[],
+                                                                                 metadata=Mock(return_value={}))),
+                patch.object(part_recheck, "_await_task", new_callable=AsyncMock),
+                patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock) as stage,
+                patch.object(part_recheck, "_needs_sim_reset", return_value=False),
+                patch.object(part_recheck, "_capture_rgbd", side_effect=capture),
+                patch.object(part_recheck, "_fly_orbit_waypoints", new_callable=AsyncMock) as orbit,
+                patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry),
+                patch.object(part_recheck, "_part_capture_record", return_value={}),
+                patch.object(part_recheck, "run_dino_visual_servo", servo),
+                patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=assessor),
+                patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder),
+                patch.object(part_recheck, "prepare_round1_template", side_effect=AssertionError("used frozen reference")),
+                patch.object(part_recheck, "render_report_md", return_value="report"),
+                patch.object(part_recheck, "_build_starts_collage"),
+            ):
+                report = asyncio.run(part_recheck.run_benchmark(
+                    cfg=cfg, address="mock", out_dir=out, vlm=vlm, think=False, roi_source="lora_27b",
+                    selected_conditions={"preset_recheck", "active_viewpoint"},
+                ))
+            orbit.assert_awaited_once()
+            self.assertEqual(stage.await_count, 3)
+            self.assertTrue(all(call.kwargs.get("precise") is True for call in stage.await_args_list))
+            self.assertEqual([c.args[0].stem for c in assessor.assess.call_args_list],
+                             ["round1_far", "round2_active_relay"])
+            direct, active = report["trials"]
+            self.assertEqual(direct["round1_template"], active["round1_template"])
+            self.assertEqual(active["selector_relay"]["role"], "round2_relay")
+            self.assertEqual(active["servo_template"]["reference_depth_m"], 19.0)
+            direct_kw, relay_kw = [call.kwargs for call in servo.await_args_list]
+            self.assertEqual(direct_kw["midrange_reselect_depth_m"], 30.0)
+            self.assertIsNone(direct_kw["servo_cfg"]["part_tracking"])
+            self.assertEqual(relay_kw["template_image_path"].stem, "round2_active_relay")
+            self.assertNotIn("midrange_reselect_cb", relay_kw)
+            self.assertNotIn("12345", json.dumps(relay_kw["servo_cfg"]))
+            grounder.locate.assert_called_once()
+            grounder.close.assert_called_once()
+            assessor.close.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

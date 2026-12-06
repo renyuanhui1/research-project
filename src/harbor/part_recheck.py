@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from dataclasses import asdict
 from datetime import datetime
 import json
 import math
@@ -46,6 +47,10 @@ from coordination.visual_servo import (
 )
 from control.capture_quality import evaluate_capture_quality
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
+from harbor.damage_template_selector import (
+    DEFAULT_SELECTOR_MODEL, DamageTemplateSelector, OllamaReferringGrounder,
+    RemoteGDINOLoraWorker, load_overrides,
+)
 from harbor.recorder import HarborVideoRecorder
 from perception.inspection_template import crop_image, register_reference_rois, write_inspection_template
 
@@ -1022,6 +1027,14 @@ def _verify_frozen_start(locked, live, whole_roi):
             "passed": pos_delta <= 0.4 and rot_delta <= 1.5 and max(map(abs, shift)) <= 28 and correlation >= 0.7}
 
 
+def _roi_reference_depth(depth_arr, part_roi):
+    if depth_arr is None:
+        return None
+    depth = crop_image(depth_arr, part_roi)
+    valid = depth[np.isfinite(depth) & (depth > 0.2) & (depth < 500)]
+    return round(float(np.quantile(valid, 0.35)), 3) if valid.size else None
+
+
 def prepare_round1_template(cap, out_dir, legacy_roi, reference=None, *, capture_role="round1_far"):
     """Prepare an image-only servo input, persisting the selected part and provenance."""
     image_path = Path(cap["jpg_path"])
@@ -1077,11 +1090,10 @@ def prepare_round1_template(cap, out_dir, legacy_roi, reference=None, *, capture
     servo_input = {"template_roi": whole_roi if whole_roi is not None else part_roi}
     if use_part_stage:
         ref_depth = reference.get("reference_depth_m")
-        if selected_path == image_path and cap.get("depth_arr") is not None:
-            depth = crop_image(cap["depth_arr"], part_roi)
-            valid = depth[np.isfinite(depth) & (depth > 0.2) & (depth < 500)]
-            if valid.size:
-                ref_depth = round(float(np.quantile(valid, 0.35)), 3)
+        if selected_path == image_path:
+            live_depth = _roi_reference_depth(cap.get("depth_arr"), part_roi)
+            if live_depth is not None:
+                ref_depth = live_depth
         metadata["reference_depth_m"] = ref_depth
         servo_input["part_tracking"] = {
             "part_roi": part_roi, "template_source": source, "damage_template": files["damage_template"],
@@ -1089,6 +1101,84 @@ def prepare_round1_template(cap, out_dir, legacy_roi, reference=None, *, capture
         }
     (out_dir / "template_metadata.json").write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8")
     return selected_path, servo_input, metadata
+
+
+def _fallback_whole_roi_around_part(part_roi: list[float]) -> list[float]:
+    px0, py0, px1, py1 = part_roi
+    cx, cy = (px0 + px1) * 0.5, (py0 + py1) * 0.5
+    half_w = min(0.45, max(0.20, (px1 - px0) * 2.5)) * 0.5
+    half_h = min(0.45, max(0.20, (py1 - py0) * 2.5)) * 0.5
+    return [
+        round(max(0.0, cx - half_w), 6),
+        round(max(0.0, cy - half_h), 6),
+        round(min(1.0, cx + half_w), 6),
+        round(min(1.0, cy + half_h), 6),
+    ]
+
+
+def prepare_selected_template(cap, out_dir, selector, *, target_id, capture_role="round1_far"):
+    """Build servo inputs from the selected live RGB and its measured depth."""
+    image_path = Path(cap["jpg_path"])
+    spec = selector.select(image_path, out_dir, target_id=target_id, role=capture_role)
+    raw_whole_roi = list(spec.whole_target_roi_norm)
+    part_roi = list(spec.damage_roi_norm) if spec.has_suspected_damage and spec.damage_roi_norm else None
+    if spec.crop_source == "center_fallback" and part_roi is not None:
+        whole_roi = _fallback_whole_roi_around_part(part_roi)
+        whole_roi_source = "refined_around_part_from_center_fallback"
+    else:
+        whole_roi = raw_whole_roi
+        whole_roi_source = spec.crop_source
+    part_cfg = None
+    if part_roi is not None:
+        part_cfg = {
+            "part_roi": part_roi, "template_source": spec.roi_source,
+            "damage_template": spec.damage_template_path,
+            "reference_depth_m": _roi_reference_depth(cap.get("depth_arr"), part_roi),
+        }
+    metadata = {
+        "source": spec.roi_source, "capture_role": capture_role, "live_image": str(image_path),
+        "template_image": str(image_path), "whole_roi": whole_roi, "raw_whole_roi": raw_whole_roi,
+        "whole_roi_source": whole_roi_source, "part_roi": part_roi,
+        "two_stage": part_cfg is not None, "selector": asdict(spec),
+        "damage_template": spec.damage_template_path, "round1_roi_overlay": spec.overlay_path,
+        "reference_depth_m": part_cfg["reference_depth_m"] if part_cfg else None,
+    }
+    return image_path, {"template_roi": whole_roi, "part_tracking": part_cfg}, metadata
+
+
+async def _prepare_selected_template_async(*args, **kwargs):
+    work = asyncio.create_task(asyncio.to_thread(prepare_selected_template, *args, **kwargs))
+    try:
+        return await asyncio.shield(work)
+    except asyncio.CancelledError:
+        await asyncio.gather(work, return_exceptions=True)
+        raise
+
+
+def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m):
+    selected = metadata.get("selector", {})
+    if selector is None or selected.get("selection_status") != "intact_d0" or depth_m <= 0:
+        return {}
+
+    def reselect(info):
+        out_dir.mkdir(parents=True, exist_ok=True)
+        image_path = out_dir / "midrange_rgb.jpg"
+        depth_path = out_dir / "midrange_depth.npy"
+        if not cv2.imwrite(str(image_path), cv2.cvtColor(info["rgb"], cv2.COLOR_RGB2BGR)):
+            raise OSError(f"Failed to write {image_path}")
+        np.save(depth_path, info["depth_arr"])
+        _, servo_input, provenance = prepare_selected_template(
+            {"jpg_path": image_path, "depth_arr": info["depth_arr"]}, out_dir, selector,
+            target_id=target_id, capture_role="midrange",
+        )
+        return {
+            **(servo_input["part_tracking"] or {}),
+            "template_image": str(image_path), "whole_roi": servo_input["template_roi"],
+            "lora_level": provenance["selector"]["lora_level"],
+            "selector": provenance["selector"], "depth_path": str(depth_path),
+        }
+
+    return {"midrange_reselect_cb": reselect, "midrange_reselect_depth_m": depth_m}
 
 
 def _part_capture_record(cap: dict[str, Any], geometry: dict[str, Any]) -> dict[str, Any]:
@@ -1407,6 +1497,12 @@ async def run_benchmark(
     dino_weights: Path = DEFAULT_DINO_WEIGHTS,
     dino_stats_episode: Path = DEFAULT_STATS_EPISODE,
     frozen_round1_dir: Path | None = None,
+    roi_source: str = "preset",
+    template_overrides: Path | None = None,
+    selector_ssh_host: str = DEFAULT_SSH_HOST,
+    selector_ssh_key: str = DEFAULT_SSH_KEY,
+    selector_model: str = DEFAULT_SELECTOR_MODEL,
+    midrange_reselect_depth_m: float = 30.0,
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -1471,6 +1567,13 @@ async def run_benchmark(
         pending_reset = False
         return new_drone
 
+    selector = None
+    if roi_source == "lora_27b":
+        selector = DamageTemplateSelector(
+            RemoteGDINOLoraWorker(selector_ssh_host, selector_ssh_key),
+            OllamaReferringGrounder(selector_ssh_host, selector_ssh_key, selector_model),
+            overrides=load_overrides(template_overrides),
+        )
     try:
         client.connect()
         client.socket_services.recv_timeout = 60000
@@ -1491,19 +1594,28 @@ async def run_benchmark(
                     continue
 
                 # Step 0: Capture (or load) ONE frozen Round-1 far RGB-D shared by all 3 conditions
+                use_precise_start = (frozen_round1_dir is not None) or (selector is not None)
                 r1_stem = out_dir / "captures" / tid / vname / "round1_far"
                 print(f"\n================ {tid} / {vname} ================", flush=True)
                 if frozen_round1_dir is not None:
                     r1_cap = _load_frozen_round1(frozen_round1_dir / tid)
                 else:
-                    await _stage_drone_at_start(
-                        drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
-                    )
-                    r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
-                    if pending_reset or _needs_sim_reset(r1_cap, scfg["position_ned"]):
+                    r1_cap = None
+                    try:
+                        await _stage_drone_at_start(
+                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                            precise=use_precise_start,
+                        )
+                        r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
+                    except RuntimeError:
+                        if not use_precise_start:
+                            raise
+                        pending_reset = True
+                    if pending_reset or r1_cap is None or _needs_sim_reset(r1_cap, scfg["position_ned"]):
                         drone = await _reset_drone_session()
                         await _stage_drone_at_start(
-                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"]
+                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                            precise=use_precise_start,
                         )
                         r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
                 r1_geom = evaluate_capture_geometry(
@@ -1522,12 +1634,20 @@ async def run_benchmark(
                     flush=True,
                 )
 
-                legacy_roi = tgt.get("template_roi", servo_defaults["template_roi"])
-                reference = tgt.get("inspection_reference")
-                template_path, template_input, template_metadata = prepare_round1_template(
-                    r1_cap, r1_stem.parent, legacy_roi, reference)
-                if frozen_round1_dir is not None and template_metadata["source"] != "live_locked_round1":
-                    raise ValueError(f"{tid}: frozen start requires a template on the exact locked Round-1 image")
+                legacy_roi = None
+                reference = None
+                if selector is None:
+                    legacy_roi = tgt.get("template_roi", servo_defaults["template_roi"])
+                    reference = tgt.get("inspection_reference")
+                    template_path, template_input, template_metadata = prepare_round1_template(
+                        r1_cap, r1_stem.parent, legacy_roi, reference)
+                    if frozen_round1_dir is not None and template_metadata["source"] != "live_locked_round1":
+                        raise ValueError(f"{tid}: frozen start requires a template on the exact locked Round-1 image")
+                else:
+                    template_path, template_input, template_metadata = await _prepare_selected_template_async(
+                        r1_cap, r1_stem.parent / "selector_round1", selector,
+                        target_id=tid,
+                    )
 
                 for cond in conditions:
                     t_cond_start = time.monotonic()
@@ -1549,10 +1669,19 @@ async def run_benchmark(
                     if cond != "far_only":
                         if pending_reset:
                             drone = await _reset_drone_session()
-                        staged = await _stage_drone_at_start(
-                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
-                            precise=frozen_round1_dir is not None,
-                        )
+                        try:
+                            staged = await _stage_drone_at_start(
+                                drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                                precise=use_precise_start,
+                            )
+                        except RuntimeError:
+                            if not use_precise_start:
+                                raise
+                            drone = await _reset_drone_session()
+                            staged = await _stage_drone_at_start(
+                                drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                                precise=use_precise_start,
+                            )
                         if frozen_round1_dir is not None:
                             live_start = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "start_pose_check")
                             alignment = _verify_frozen_start(r1_cap, live_start, template_metadata["whole_roi"])
@@ -1602,6 +1731,10 @@ async def run_benchmark(
                                 servo_cfg=servo_cfg,
                                 collision_flags=collision_flags,
                                 recorder=rec,
+                                **_midrange_reselect_options(
+                                    selector, condition_template_metadata, ep_dir / "selector_midrange",
+                                    tid, midrange_reselect_depth_m,
+                                ),
                             )
                             if rec is not None:
                                 rec.set_status(tgt["neutral_id"], "悬停近景取证")
@@ -1741,7 +1874,8 @@ async def run_benchmark(
                                     min_radius_m=float(budget["reposition_min_radius_m"]),
                                     max_radius_m=float(budget["reposition_max_radius_m"]),
                                     depth_center_offset_m=depth_off,
-                                    roi=(tgt.get("template_roi") if reference is None else
+                                    roi=(template_input["template_roi"] if selector is not None else
+                                         tgt.get("template_roi") if reference is None else
                                          template_input["template_roi"]
                                          if template_metadata["source"] == "live_registered_reference" else None),
                                 )
@@ -1804,10 +1938,17 @@ async def run_benchmark(
                                     image_path=Path(relay_cap["jpg_path"]),
                                 )
                                 vlm_imgs.append(relay_img)
-                                condition_template_path, condition_template_input, condition_template_metadata = (
-                                    prepare_round1_template(relay_cap, ep_dir / "relay_template", legacy_roi, reference,
-                                                            capture_role="round2_relay")
-                                )
+                                if selector is None:
+                                    relay_template = prepare_round1_template(
+                                        relay_cap, ep_dir / "relay_template", legacy_roi, reference,
+                                        capture_role="round2_relay",
+                                    )
+                                else:
+                                    relay_template = await _prepare_selected_template_async(
+                                        relay_cap, ep_dir / "selector_relay", selector,
+                                        target_id=tid, capture_role="round2_relay",
+                                    )
+                                condition_template_path, condition_template_input, condition_template_metadata = relay_template
                                 print(
                                     f"  [Relay captured] vis={relay_geom['part_visible']} ang={relay_geom['view_angle_deg']}deg "
                                     f"dist={relay_geom['dist_to_part_m']}m uv={relay_geom['part_pixel_uv']}",
@@ -1839,6 +1980,10 @@ async def run_benchmark(
                                     servo_cfg=servo_cfg,
                                     collision_flags=collision_flags,
                                     recorder=rec,
+                                    **_midrange_reselect_options(
+                                        selector, condition_template_metadata, ep_dir / "selector_midrange",
+                                        tid, midrange_reselect_depth_m,
+                                    ),
                                 )
                                 if rec is not None:
                                     rec.set_status(tgt["neutral_id"], "悬停近景取证")
@@ -1952,6 +2097,11 @@ async def run_benchmark(
                         "video": video_info,
                         "captures": ep_captures,
                     }
+                    if selector is not None:
+                        trial["selector_relay"] = (
+                            condition_template_metadata["selector"]
+                            if condition_template_metadata["capture_role"] == "round2_relay" else None
+                        )
                     trials.append(trial)
                     distance_label = f"{best_dist:.2f}m" if best_dist is not None else "—"
                     print(
@@ -1965,10 +2115,14 @@ async def run_benchmark(
                         json.dumps(trials, indent=2, ensure_ascii=False), encoding="utf-8"
                     )
     finally:
-        if wind_driver is not None:
-            await wind_driver.stop()
-            wind_samples.extend(wind_driver.samples)
-        client.disconnect()
+        try:
+            if selector is not None:
+                selector.close()
+        finally:
+            if wind_driver is not None:
+                await wind_driver.stop()
+                wind_samples.extend(wind_driver.samples)
+            client.disconnect()
 
     if len(wind_samples) > 1:
         (out_dir / "wind_history.json").write_text(
@@ -1985,6 +2139,9 @@ async def run_benchmark(
         "wind_ned_mps": list(wind_ned_mps),
         "wind_config": wind_driver.metadata() if wind_driver is not None else None,
         "planner_mode": planner_mode,
+        "roi_source": roi_source,
+        **({"selector_model": selector_model, "midrange_reselect_depth_m": midrange_reselect_depth_m}
+           if selector is not None else {}),
         "vlm_backend": vlm.backend,
         "vlm_model": vlm.model_name,
         "think": think,
@@ -2008,6 +2165,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--mode", choices=("verify-starts", "run"), required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--frozen-round1-dir", type=Path, help="Shared live captures indexed by target ID")
+    p.add_argument("--roi-source", choices=("preset", "lora_27b"), default="preset")
+    p.add_argument("--template-overrides", type=Path, help="JSON mapping target IDs to damage_roi_norm")
+    p.add_argument("--selector-ssh-host", default=DEFAULT_SSH_HOST)
+    p.add_argument("--selector-ssh-key", default=DEFAULT_SSH_KEY)
+    p.add_argument("--selector-model", default=DEFAULT_SELECTOR_MODEL)
+    p.add_argument("--midrange-reselect-depth-m", type=float, default=30.0,
+                   help="Recheck D0 at this range in meters; values <= 0 disable re-selection")
     p.add_argument("--targets", nargs="*", default=None, help="Filter target IDs (default: all 4)")
     p.add_argument("--views", nargs="*", choices=("direct", "occluded"), default=None)
     p.add_argument("--conditions", nargs="*", choices=("far_only", "preset_recheck", "active_viewpoint"), default=None)
@@ -2100,6 +2264,12 @@ def main(argv: list[str] | None = None) -> None:
                 dino_weights=args.dino_weights,
                 dino_stats_episode=args.dino_stats_episode,
                 frozen_round1_dir=args.frozen_round1_dir,
+                roi_source=args.roi_source,
+                template_overrides=args.template_overrides,
+                selector_ssh_host=args.selector_ssh_host,
+                selector_ssh_key=args.selector_ssh_key,
+                selector_model=args.selector_model,
+                midrange_reselect_depth_m=args.midrange_reselect_depth_m,
             )
         )
 
