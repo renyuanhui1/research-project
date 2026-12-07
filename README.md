@@ -45,4 +45,3 @@ ROS2/RViz使用系统Python及ROS环境；仿真、视觉计算使用`airsim`环
 - [使用手册](docs/USAGE.md)
 - [代码入口索引](src/README.md)
 - [实验结果与记录索引](reports/EXPERIMENTS.md)
-- [相关研究](reports/RELATED_WORK.md)
