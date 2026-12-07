@@ -5,7 +5,7 @@ import base64
 from contextlib import redirect_stdout
 from io import BytesIO
 import json
-from math import ceil, floor
+from math import ceil, exp, floor, hypot
 import sys
 from time import perf_counter
 
@@ -13,6 +13,18 @@ from time import perf_counter
 DINO_PROMPT = "airplane . ship . building . hangar . control tower . vehicle ."
 DEFAULT_PROCESSOR = "/data/ryh2025/project/detection_seg_weights/grounding-dino-tiny"
 DEFAULT_CHECKPOINT = "/data/ryh2025/local/detection/runs/scene_subset_6class_20261202/best"
+STANDARD_MIN_AREA_FRAC = 35000 / (1920 * 1080)
+SMALL_TARGET_MIN_AREA_FRAC = 5000 / (1920 * 1080)
+MAX_AREA_FRAC = 0.70
+MAX_CENTER_DX = 0.1875
+MAX_CENTER_DY = 26 / 108
+SMALL_TARGET_MAX_DX = 0.125
+SMALL_TARGET_MAX_DY = 0.15
+EDGE_SIGMA = 0.06
+CENTER_SIGMA = 0.14
+MIN_RANK_SCORE = 0.08
+MIN_CROP_HALF_W_FRAC = 112 / 1920
+MIN_CROP_HALF_H_FRAC = 112 / 1080
 
 
 def clip_box(box, width, height):
@@ -61,29 +73,54 @@ def center_crop(size):
     return (floor(.225 * width), floor(2 * height / 15), ceil(.775 * width), ceil(13 * height / 15))
 
 
-def in_crop_region(box, size):
+def in_crop_region(box, size, score=None):
+    """Return True if detection box passes the centered region and two-tier area gate."""
     width, height = size
     x1, y1, x2, y2 = box
+    dx = abs((x1 + x2) / 2 - width / 2) / width
+    dy = abs((y1 + y2) / 2 - height / 2) / height
+    area_frac = (x2 - x1) * (y2 - y1) / (width * height)
+    if area_frac > MAX_AREA_FRAC or dx > MAX_CENTER_DX or dy > MAX_CENTER_DY:
+        return False
+    if area_frac >= STANDARD_MIN_AREA_FRAC:
+        return True
+    if score is None:
+        return False
     return (
-        abs((x1 + x2) / 2 - width / 2) <= .1875 * width
-        and abs((y1 + y2) / 2 - height / 2) <= 26 / 108 * height
-        and 35000 / (1920 * 1080) <= (x2 - x1) * (y2 - y1) / (width * height) <= .70
+        score >= 0.25
+        and area_frac >= SMALL_TARGET_MIN_AREA_FRAC
+        and dx <= SMALL_TARGET_MAX_DX
+        and dy <= SMALL_TARGET_MAX_DY
     )
 
 
+def crop_candidate_score(detection, size):
+    """Rank candidate detections by confidence penalized for distance from frame center."""
+    _, score, (x1, y1, x2, y2) = detection
+    width, height = size
+    center_dist = hypot(((x1 + x2) / 2 - width / 2) / width, ((y1 + y2) / 2 - height / 2) / height)
+    edge_dist = hypot(max(x1 - width / 2, 0.0, width / 2 - x2) / width, max(y1 - height / 2, 0.0, height / 2 - y2) / height)
+    return score * exp(-0.5 * (edge_dist / EDGE_SIGMA) ** 2) * exp(-0.5 * (center_dist / CENTER_SIGMA) ** 2)
+
+
 def choose_crop(detections, is_road=False, size=(1920, 1080)):
+    """Select the primary centered target crop or fall back to center crop."""
     if is_road:
         return "road_center", (None, None, None), center_crop(size)
-    candidates = [det for det in detections if in_crop_region(det[2], size)]
-    best = max(candidates, key=lambda det: det[1], default=None)
-    if best is None:
+    candidates = [det for det in detections if in_crop_region(det[2], size, det[1])]
+    best_rank, best = max(
+        ((crop_candidate_score(det, size), det) for det in candidates),
+        key=lambda pair: (pair[0], pair[1][1]),
+        default=(0.0, None),
+    )
+    if best is None or best_rank < MIN_RANK_SCORE:
         return "center_fallback", (None, None, None), center_crop(size)
 
     _, score, (x1, y1, x2, y2) = best
     cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
     width, height = size
-    half_width = max(.10 * width, .65 * (x2 - x1))
-    half_height = max(192 / 1080 * height, .65 * (y2 - y1))
+    half_width = max(MIN_CROP_HALF_W_FRAC * width, 0.65 * (x2 - x1))
+    half_height = max(MIN_CROP_HALF_H_FRAC * height, 0.65 * (y2 - y1))
     left, top, right, bottom = clip_box(
         [cx - half_width, cy - half_height, cx + half_width, cy + half_height], width, height,
     )

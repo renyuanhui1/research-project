@@ -59,6 +59,48 @@ class GDINOCropTests(unittest.TestCase):
                                                                dino.center_crop(size)))
         self.assertEqual(dino.choose_crop([strong], is_road=True, size=size)[0], "road_center")
 
+    def test_far_range_small_confident_target_beats_larger_off_center_neighbor(self):
+        size = (1920, 1080)
+        # Reproduces harbor Vehicle_092 (small centered truck) vs off-center neighbor house
+        truck = ("vehicle", 0.882, (900.1, 514.9, 1065.4, 591.6))
+        brown_house = ("building", 0.538, (1133.9, 306.4, 1388.5, 502.8))
+        source, detection, crop = dino.choose_crop([brown_house, truck], size=size)
+        self.assertEqual(source, "gdino_t025")
+        self.assertEqual(detection, truck)
+        # Tighter 112px min half-size (~225x225 crop) keeps adjacent houses out of crop
+        self.assertLessEqual(crop[2] - crop[0], 226)
+        self.assertLessEqual(crop[3] - crop[1], 226)
+        # Reproduces harbor Building_071 (31.6k px^2 @ 0.385) vs off-center red stilt house
+        target_shop = ("building", 0.385, (809.2, 485.2, 1004.8, 646.7))
+        red_house = ("building", 0.254, (548.2, 191.4, 815.6, 375.7))
+        source_b, det_b, _ = dino.choose_crop([red_house, target_shop], size=size)
+        self.assertEqual((source_b, det_b), ("gdino_t025", target_shop))
+
+    def test_center_weighted_ranking_beats_higher_confidence_off_center_neighbor(self):
+        size = (1920, 1080)
+        centered = ("building", 0.35, (860.0, 440.0, 1060.0, 640.0))
+        off_center_neighbor = ("building", 0.85, (1160.0, 290.0, 1380.0, 500.0))
+        source, detection, _ = dino.choose_crop([off_center_neighbor, centered], size=size)
+        self.assertEqual((source, detection), ("gdino_t025", centered))
+
+    def test_off_center_only_neighbor_falls_back_while_strong_midrange_is_kept(self):
+        size = (1920, 1080)
+        neighbor_only = ("building", 0.538, (1133.9, 306.4, 1388.5, 502.8))
+        source, det, crop = dino.choose_crop([neighbor_only], size=size)
+        self.assertEqual((source, det, crop), ("center_fallback", (None, None, None), dino.center_crop(size)))
+        # Strong slightly off-center single target (M3 midrange style) stays above MIN_RANK_SCORE
+        midrange_airplane = ("airplane", 0.969, (1005.0, 338.2, 1542.8, 705.0))
+        src_m3, det_m3, _ = dino.choose_crop([midrange_airplane], size=size)
+        self.assertEqual((src_m3, det_m3), ("gdino_t025", midrange_airplane))
+
+    def test_two_tier_area_gate_rejects_weak_small_or_far_off_center_small_boxes(self):
+        size = (1920, 1080)
+        weak_small = ("control tower", 0.146, (860.0, 460.0, 1002.0, 623.0))  # 23.1k px^2, score < 0.25
+        far_off_small = ("building", 0.440, (1320.0, 680.0, 1450.0, 775.0))  # 12.3k px^2, off-center
+        self.assertFalse(dino.in_crop_region(weak_small[2], size, weak_small[1]))
+        self.assertFalse(dino.in_crop_region(far_off_small[2], size, far_off_small[1]))
+        self.assertEqual(dino.choose_crop([weak_small, far_off_small], size=size)[0], "center_fallback")
+
     def test_jsonl_worker_recovers_after_invalid_request_and_uses_rgb(self):
         data = BytesIO()
         Image.new("L", (4, 3)).save(data, format="PNG")

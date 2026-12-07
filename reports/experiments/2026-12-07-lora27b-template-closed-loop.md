@@ -91,7 +91,7 @@
 
 ## 7. 失败归因、未验证边界与下一步建议
 
-1. **海港密集区 GDINO 邻近干扰（导致 3/4 海港失误：Building_071、Vehicle_092、Building_008）**：`choose_crop()` 当前在 `in_crop_region` 允许窗口内简单按最高置信度 `max(candidates, key=lambda det: det[1])` 取框，未结合画面中心距离加权。在建筑密集的海港背景下，高置信度完好邻屋（如 `Vehicle_092` 后方 0.538 的棕色住宅、`Building_071` 旁红屋、`Building_008` 旁黄屋）会取代画幅正中的目标主体。**下一步优化**：给候选框引入中心距离惩罚权重或局部区域非极大抑制，优先锁定画面中心正对的目标（与 `evaluation_gt` 仍完全隔离）。
+1. **海港密集区 GDINO 邻近干扰（导致 `Building_071`、`Vehicle_092` 两次彻底失误）**：原 `in_crop_region` 固定 `35,000 px²` 面积下限在 50–78 m 实飞视角下滤掉了居中真目标，且 `choose_crop()` 仅按最高置信度 `max(candidates, key=lambda det: det[1])` 取框、未加中心距约束，导致完好邻屋（`Building_071` 旁红屋、`Vehicle_092` 后方棕色住宅）取代画幅正中目标。（**事后事实更正**：复核 `Building_008` 首帧 overlay 与原始坐标 `off=(-0.007, +0.021)`、`conf=0.636` 确认 GDINO 实际正中框住了 `Building_008` 本体，并非邻屋截胡；其 `D0 → D1` 误报属于 `12.1 LoRA` 对完好山墙木条结构的误读。）**后续优化**（已于下文第 9 节 Attempt 3 落地验证）：引入双档近中心小目标门控、中心距加权排序 `crop_candidate_score` 及收紧小目标裁框半边。
 2. **D0 且 `center_fallback` 的大框背景飘移（Aircraft_009、05-aircraft-b-intact）**：当 GDINO 漏检又被 LoRA/M3 判为 D0 时，无人机只能跟踪含大面积停机坪地面的 `55% × 73%` 回退框，容易在终段滞留机坪（`Aircraft_009`）或触发 `tracking_lost`（`05-aircraft-b-intact`）。
 3. **塔台近距构图边界（19-tower-7892）**：8 m 停距下控制室屋顶破口清晰居中，但塔柱中下段出画，导致 `damage_surface_support` 入画率仅 `47.4%`（深度支持 `8.8%`），未满足校准 `≥ 90%` 入画要求。
 4. **M3 中距重选实飞触发特点**：本轮 4 次触发（`Vehicle_092`、`06-aircraft-b-folded-wing`、`Aircraft_009`、`05-aircraft-b-intact`）均返回 `confirmed_d0`（对 `05-aircraft-b-intact` 正确确认完好，`Vehicle_092` 因早先错框建筑正确判建筑无损，另外两架飞机轻/折翼受损未能从 M3 挽回）。
@@ -106,3 +106,32 @@
   - [原图逐张目检记录 (manual_closeup_review.json)](../../runs/flight/20261207-lora27b-closed-loop-validation/manual_closeup_review.json) · [Harbor 实飞拼图](../../runs/flight/20261207-lora27b-closed-loop-validation/harbor_closed_loop.jpg) · [Airport 实飞拼图](../../runs/flight/20261207-lora27b-closed-loop-validation/airport_closed_loop.jpg)
   - [UE 与 237 进程启停核验](../../runs/flight/20261207-lora27b-closed-loop-validation/ue_process_check.json) · [运行日志](../../runs/flight/20261207-lora27b-closed-loop-validation/lifecycle.log) · [FBX 溯源](../../runs/flight/20261207-lora27b-closed-loop-validation/geometry_provenance.json)
   - [Attempt 1 修复前归档报告](../../runs/flight/20261207-lora27b-closed-loop-validation/attempt1_pre_settle_fix/report.md) · [Attempt 1 汇总](../../runs/flight/20261207-lora27b-closed-loop-validation/attempt1_pre_settle_fix/summary.json)
+
+## 9. Attempt 3：GDINO 双档面积门控与中心优先排序优化及实飞复核
+
+### 9.1 根因与零泄露改动
+离线复查 302 张 UE 实图（`FROZEN_196` + `FULL104` 86 首帧 + `FAR1205_8` + Attempt 2 12 首帧）定位出三项耦合缺陷，并在 [groundingdino_crop.py](../../src/perception/groundingdino_crop.py) 做最小修复（不改 VLM/检测器权重、不改历史脚本 `eval_rgb_detect_crop_vlm.py`、不引入 GT 先验）：
+1. **双档面积门控**（`in_crop_region`）：保留常规门槛 `≥ 35,000 / (1920×1080)`；对画面中心紧邻区（`|dx| ≤ 0.125, |dy| ≤ 0.15`）且置信度 `≥ 0.25` 的远距小目标放宽至 `≥ 5,000 / (1920×1080)`，避免 50–78 m 下的小船、车辆和低矮建筑被误滤。
+2. **中心加权排序与偏心拒选**（`crop_candidate_score`）：以 `score * exp(-0.5*(edge_dist/0.06)^2) * exp(-0.5*(center_dist/0.14)^2)` 排序并设最低分 `MIN_RANK_SCORE = 0.08`，确保居中目标稳定压过偏心邻屋；当画面中央目标漏检时拒绝把偏心背景建筑当主目标。
+3. **小目标最小裁框半边收紧**：将按分辨率缩放的最小裁框半边由 `192 px` 收紧为 `112 px`（保留 `0.65×` 正常外扩），防止 `Vehicle_092`（`165×77 px`）裁框外扩 5 倍把相邻破屋顶带入 `12.1 LoRA`。
+
+离线零退化校验：`FROZEN_196` 检出 `181/196`（`mIoU 0.4153`，0 误选，原 182 个被接受检测的最低 `rank_score` 为 `0.0958 ≥ 0.08`）；`FAR1205_8` 达到 `8/8 (100%)` 居中命中；新增 4 项回归单测后全库 `315/315` 通过。
+
+### 9.2 Attempt 2 → Attempt 3 双场景 12 目标实飞对照
+
+按相同 12 目标配置串行重飞 Harbor → Airport（[Attempt 3 完整快报](../../runs/flight/20261207-gdino-center-priority-closed-loop/report.md) · [汇总 JSON](../../runs/flight/20261207-gdino-center-priority-closed-loop/summary.json) · [目检记录](../../runs/flight/20261207-gdino-center-priority-closed-loop/manual_closeup_review.json) · [Harbor 拼图](../../runs/flight/20261207-gdino-center-priority-closed-loop/harbor_closed_loop.jpg) · [Airport 拼图](../../runs/flight/20261207-gdino-center-priority-closed-loop/airport_closed_loop.jpg)）：
+
+| 总体指标（Attempt 2 → Attempt 3） | Attempt 2 | Attempt 3 | 变化说明 |
+|---|---:|---:|---|
+| 完飞 / 碰撞 | 12/12 / 0 | **12/12 / 0** | 零碰撞（Harbor 在 `Vessel_027` 遇 SIGTERM 后重启续跑） |
+| 首帧 GDINO 居中命中本目标 | 5/12 | **12/12** | 邻屋截胡 `2 → 0`，首帧 `center_fallback` `5 → 0` |
+| 10 受损目标 R1 平均 IoU | 0.226 | **0.345** | **+52.7%**（`Building_071` 0→0.682，`Vehicle_092` 0→0.381） |
+| 受损目标 R1 / R1+M3 检出 | 6/10 / 6/10 | **8/10 / 9/10** | `06-aircraft-b-folded-wing` 首例实飞 M3 30 m 切换 |
+| 终帧校准可见 / 校准拍清（10 受损） | 6/10 / 5/10 | **7/10 / 7/10** | `Building_071`、`Vehicle_092`、`06` 升为通过；`Vessel_027` 回退 |
+| 终帧 Legacy 75° 拍清（10 受损） | 3/10 | **4/10** | `Building_071`、`Vehicle_092` 通过；`Building_112` 75.41° 擦边 |
+| 终帧原图目检（10 受损） | 6 clear / 1 partial / 3 not_clear | **7 clear / 1 partial / 2 not_clear** | `05` 完好对照由 `tracking_lost` (3.66 m) 改善为 `range_confirmed` (0.22 m) |
+
+- **当前剩余主要短板（已与 GDINO 邻屋截胡解耦）**：
+  1. **海面反光下的 Stage-2 DINOv2 漂移（`Vessel_027` 回退）**：R1 定位更好（IoU `0.402 → 0.465`），但切入部位后海面波光导致匹配横向振荡，131.4 s 触发 `altitude_guard`（`17.21 m`、仅见船底红壳）。
+  2. **D0 整机 Stage-1 DINOv2 移情邻机（`Aircraft_009`）**：首帧 GDINO 已准确命中本机，但 LoRA 远距判 D0 后 Stage-1 整机跟踪漂向 29 m 外停机坪邻机，使 M3 失去目标落回 `center_fallback`。
+  3. **`12.1 LoRA` 单目标假阳性（`Building_008` D0）与塔台近距视角（`19-tower-7892`）**：均不属于 GDINO 选框问题，后续需分别从 D0 复核/控制护栏与长柱体停距构图层面处理。
