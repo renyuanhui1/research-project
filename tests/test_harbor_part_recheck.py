@@ -592,7 +592,11 @@ class CrossScenePartRecheckTests(unittest.TestCase):
 
     def test_runtime_scene_throttles_front_rgbd_only_without_video(self) -> None:
         from tempfile import TemporaryDirectory
-        from harbor.part_recheck import _load_runtime_scene
+        from harbor.part_recheck import (
+            DEFAULT_CPU_CAPTURE_INTERVAL_S,
+            DEFAULT_CUDA_CAPTURE_INTERVAL_S,
+            _load_runtime_scene,
+        )
 
         with TemporaryDirectory() as directory:
             scene_path = Path(directory) / "scene.json"
@@ -607,10 +611,22 @@ class CrossScenePartRecheckTests(unittest.TestCase):
 
             runtime = _load_runtime_scene(scene_path)
             sensors = runtime["actors"][0]["robot-config"]["sensors"]
-            self.assertEqual(sensors[0]["capture-interval"], 0.2)
+            self.assertAlmostEqual(sensors[0]["capture-interval"], DEFAULT_CUDA_CAPTURE_INTERVAL_S, places=4)
             self.assertTrue(sensors[0]["capture-settings"][0]["streaming-enabled"])
             self.assertEqual(sensors[1], chase)
             self.assertEqual(runtime["actors"][1]["robot-config"]["sensors"][0]["capture-interval"], 0.3)
+
+            cpu_runtime = _load_runtime_scene(scene_path, dino_device="cpu")
+            self.assertAlmostEqual(
+                cpu_runtime["actors"][0]["robot-config"]["sensors"][0]["capture-interval"],
+                DEFAULT_CPU_CAPTURE_INTERVAL_S,
+                places=4,
+            )
+
+            explicit = _load_runtime_scene(scene_path, record_video=True, capture_interval_s=0.1)
+            self.assertAlmostEqual(
+                explicit["actors"][0]["robot-config"]["sensors"][0]["capture-interval"], 0.1, places=4
+            )
 
             recording = _load_runtime_scene(scene_path, record_video=True)
             recording_front = recording["actors"][0]["robot-config"]["sensors"][0]

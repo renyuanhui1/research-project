@@ -857,10 +857,24 @@ def score_verdict_correct(verdict: str, damage_gt: str) -> bool:
 # ProjectAirSim execution helpers
 # ---------------------------------------------------------------------------
 
+DEFAULT_CUDA_CAPTURE_INTERVAL_S = 0.0667  # 15 Hz for GPU DINOv2 over WSL gateway
+DEFAULT_CPU_CAPTURE_INTERVAL_S = 0.2      # 5 Hz throttle only when DINOv2 runs on CPU
+
+
 def _load_runtime_scene(
-    scene_path: Path, enable_depth_stream: bool = True, *, record_video: bool = False,
+    scene_path: Path,
+    enable_depth_stream: bool = True,
+    *,
+    record_video: bool = False,
+    dino_device: str = "cuda",
+    capture_interval_s: float | None = None,
 ) -> dict[str, Any]:
     scene = commentjson.loads(scene_path.read_text(encoding="utf-8"))
+    min_interval = (
+        DEFAULT_CPU_CAPTURE_INTERVAL_S
+        if str(dino_device).lower().startswith("cpu")
+        else DEFAULT_CUDA_CAPTURE_INTERVAL_S
+    )
     for actor in scene.get("actors", []):
         rc = actor.get("robot-config")
         if isinstance(rc, str):
@@ -872,8 +886,12 @@ def _load_runtime_scene(
         if isinstance(rc, dict) and enable_depth_stream:
             for sensor in rc.get("sensors", []):
                 if sensor.get("id") == "FrontCamera":
-                    if not record_video:
-                        sensor["capture-interval"] = max(0.2, sensor.get("capture-interval", 0.2))
+                    if capture_interval_s is not None:
+                        sensor["capture-interval"] = float(capture_interval_s)
+                    elif not record_video:
+                        sensor["capture-interval"] = max(
+                            min_interval, sensor.get("capture-interval", min_interval)
+                        )
                     for cap in sensor.get("capture-settings", []):
                         if cap.get("image-type") == 2:
                             cap["streaming-enabled"] = True
@@ -1624,8 +1642,6 @@ async def run_benchmark(
     scene_path = project_path(cfg["scene_config"])
     scene_name = infer_scene_name(cfg)
     vlm.scene_name = scene_name
-    runtime_scene = _load_runtime_scene(scene_path, enable_depth_stream=True, record_video=record_video)
-    (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
     conditions = [c for c in ("far_only", "preset_recheck", "active_viewpoint") if not selected_conditions or c in selected_conditions]
     budget = cfg["budget"]
@@ -1640,6 +1656,14 @@ async def run_benchmark(
                                 weights_path=dino_weights, stats_episode=dino_stats_episode)
     print(f"DINOv2 ready on device={matcher.device}", flush=True)
     tmpl_planner = TemplateViewpointPlanner(matcher) if planner_mode == "template" else None
+
+    runtime_scene = _load_runtime_scene(
+        scene_path,
+        enable_depth_stream=True,
+        record_video=record_video,
+        dino_device=str(matcher.device),
+    )
+    (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
     client = ProjectAirSimClient(address)
     drone_id = cfg["drone_id"]
