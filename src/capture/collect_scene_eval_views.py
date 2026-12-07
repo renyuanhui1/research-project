@@ -340,7 +340,7 @@ def scene_targets(scene):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--address", default="192.168.31.178")
+    parser.add_argument("--address", default="172.21.192.1")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "runs/captures/20261204-frozen104-airsim")
     parser.add_argument("--scenes", nargs="+", choices=SCENES, default=list(SCENES))
     parser.add_argument("--target-ids", nargs="+", default=None)

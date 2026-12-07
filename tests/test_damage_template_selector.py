@@ -1,5 +1,6 @@
 import asyncio
 import base64
+from contextlib import nullcontext
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
@@ -8,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 from urllib.error import URLError
 
 import cv2
@@ -268,6 +269,116 @@ class DamageTemplateSelectorTests(unittest.TestCase):
 
 
 class SelectorBackendTests(unittest.TestCase):
+    def test_worker_accepts_legacy_crop_and_direct_reassessment_in_one_stream(self):
+        def encode(mode, size):
+            buffer = BytesIO()
+            Image.new(mode, size).save(buffer, format="PNG")
+            return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+        r1 = encode("L", (16, 12))
+        r2 = encode("RGBA", (20, 14))
+        detector = Mock(
+            DEFAULT_CHECKPOINT="checkpoint", DEFAULT_PROCESSOR="processor", decode_rgb=dino.decode_rgb,
+            assess_image=Mock(return_value={"crop_bbox_xyxy": (1, 2, 10, 7)}),
+        )
+        prediction = dict(zip(selector_mod.LoraAssessment._fields, ("D2", "重度毁伤", "船体断裂", "原文", 10.0)))
+        infer = Mock(return_value=prediction)
+        requests = [
+            {"image_b64": r1, "is_road": True},
+            {"mode": "reassess", "images_b64": []},
+            {"mode": "reassess", "images_b64": [r1, r2]},
+            {"mode": "reassess", "images_b64": [r2]},
+        ]
+        with (
+            patch.object(sys, "stdin", StringIO("\n".join(map(json.dumps, requests)))),
+            patch.object(sys, "stdout", StringIO()) as output,
+            patch.object(worker, "load_lora_assessor", return_value=infer) as load,
+        ):
+            worker.run_worker(detector, serve_jsonl=True)
+        ready, legacy, invalid, reassess, single = map(json.loads, output.getvalue().splitlines())
+        self.assertEqual(ready, {"ready": True})
+        self.assertEqual(legacy, {"ok": True, "crop_bbox_xyxy": [1, 2, 10, 7], **prediction})
+        self.assertFalse(invalid["ok"])
+        self.assertEqual(reassess, {"ok": True, **prediction})
+        self.assertEqual(single, reassess)
+        load.assert_called_once()
+        detector.assess_image.assert_called_once()
+        self.assertTrue(detector.assess_image.call_args.args[-1])
+        self.assertIn("重度毁伤", output.getvalue())
+        self.assertEqual([[image.size for image in call.args[0]] for call in infer.call_args_list],
+                         [[(9, 5)], [(16, 12), (20, 14)], [(20, 14)]])
+        self.assertTrue(all(image.mode == "RGB" for call in infer.call_args_list for image in call.args[0]))
+
+    def test_lora_assessor_keeps_basis_prompt_and_orders_multiple_views(self):
+        basis = "原始依据提示词"
+        raw = '{"damage_level":"轻度毁伤","判断依据":"表面裂缝"}'
+        model = Mock(device="cuda")
+        model.generate.return_value = MagicMock()
+        processor = Mock()
+        processor.apply_chat_template.return_value.to.return_value = {
+            "input_ids": Mock(shape=(1, 7)),
+        }
+        processor.batch_decode.return_value = [raw]
+        modules = {
+            "torch": SimpleNamespace(bfloat16="bf16", no_grad=nullcontext),
+            "peft": SimpleNamespace(PeftModel=Mock()),
+            "transformers": SimpleNamespace(AutoProcessor=Mock(), Qwen3_5ForConditionalGeneration=Mock()),
+        }
+        modules["peft"].PeftModel.from_pretrained.return_value.eval.return_value = model
+        modules["transformers"].AutoProcessor.from_pretrained.return_value = processor
+        with TemporaryDirectory() as tmp:
+            prompt_path = Path(tmp) / "prompt.jsonl"
+            prompt_path.write_text(json.dumps({"messages": [{"content": [{}, {"text": basis}]}]}), encoding="utf-8")
+            with patch.dict(sys.modules, modules), patch.object(worker, "PROMPT_JSONL", prompt_path):
+                infer = worker.load_lora_assessor()
+                images = [Image.new("RGB", (size, size)) for size in (10, 20, 30)]
+                for n in (1, 2, 3):
+                    result = infer(images[:n])
+                    self.assertEqual(result["lora_level"], "D1")
+                    self.assertEqual(result["lora_basis"], "表面裂缝")
+                    content = processor.apply_chat_template.call_args.args[0][0]["content"]
+                    self.assertEqual([field["image"] for field in content[:-1]], images[:n])
+                    prompt = content[-1]["text"]
+                    if n == 1:
+                        self.assertEqual(prompt, basis)
+                    elif n == 2:
+                        self.assertEqual(prompt, (
+                            "以下两张图为同一目标的两次拍摄：图1为首次巡检采集图，图2为二次抵近采集图。"
+                            "请综合两张图中的可见毁伤证据统一判定该目标的毁伤等级，按相同 JSON 格式输出。\n" + basis
+                        ))
+                    else:
+                        self.assertIn("图2为中途采集图，图3为最终抵近巡检图", prompt)
+                        self.assertTrue(prompt.endswith(basis))
+        modules["peft"].PeftModel.from_pretrained.assert_called_once()
+
+    def test_direct_assessment_reuses_the_legacy_ssh_worker(self):
+        proc = Mock(stdin=BytesIO(), stdout=BytesIO(), poll=Mock(return_value=None))
+        crop = assessment()
+        grade = selector_mod.LoraAssessment(*(crop._asdict()[field] for field in selector_mod.LoraAssessment._fields))
+        replies = [{"ready": True}, {"ok": True, **crop._asdict()}, *([{"ok": True, **grade._asdict()}] * 2)]
+        with TemporaryDirectory() as tmp:
+            photo = Path(tmp) / "round1.jpg"
+            Image.new("RGB", (11, 8)).save(photo)
+            close = Image.new("RGBA", (20, 16))
+            with (
+                selector_mod.RemoteGDINOLoraWorker() as backend,
+                patch.object(selector_mod.subprocess, "Popen", return_value=proc) as start,
+                patch.object(backend, "_read_reply", side_effect=replies),
+            ):
+                self.assertEqual(backend.assess(photo), crop)
+                with self.assertRaises(ValueError):
+                    backend.assess_images([])
+                self.assertEqual(backend.assess_images([photo, close]), grade)
+                self.assertEqual(backend.assess_images([close]), grade)
+                start.assert_called_once()
+                _, multi, single = map(json.loads, proc.stdin.getvalue().splitlines())
+                self.assertEqual(multi["mode"], "reassess")
+                self.assertEqual(base64.b64decode(multi["images_b64"][0]), photo.read_bytes())
+                self.assertEqual(multi["images_b64"][1:], single["images_b64"])
+                image = dino.decode_rgb(base64.b64decode(single["images_b64"][0]))
+                self.assertEqual((image.mode, image.size), ("RGB", (20, 16)))
+        self.assertTrue(proc.stdin.closed)
+
     def test_persistent_worker_sends_only_image_bytes_and_closes_stdin(self):
         proc = Mock(stdin=BytesIO(), stdout=BytesIO(), poll=Mock(return_value=None))
         backend = selector_mod.RemoteGDINOLoraWorker()

@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import cv2
 import numpy as np
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
+from harbor import part_recheck
+from harbor.damage_template_selector import CropAssessment, LoraAssessment
 from harbor.part_recheck import (
     DEFAULT_CONFIG,
     HarborPartVLM,
@@ -349,6 +354,141 @@ class HarborPartRecheckTests(unittest.TestCase):
             condition_label="standalone",
         )
         self.assertEqual(r2.result["verdict"], "skipped_standalone")
+
+    def test_lora_wires_assessments_and_input_modes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            far, mid, close, crop = [Path(tmp) / name for name in ("r1.jpg", "m3.jpg", "r2.jpg", "whole_crop.jpg")]
+            crop.touch()
+            images = [VLMImage(path.stem, "view", path) for path in (far, mid, close)]
+            modes = {"both": [far, mid, close], "both_crop": [crop, close], "close_only": [close]}
+            grades = {
+                "D0": ("ruled_out", "intact", True),
+                "D1": ("confirmed", "minor", True),
+                "D2": ("confirmed", "severe", True),
+                None: ("still_uncertain", "uncertain", False),
+            }
+            for mode, expected in modes.items():
+                for level, fields in grades.items():
+                    with self.subTest(mode=mode, level=level):
+                        worker = Mock(assess_images=Mock(return_value=LoraAssessment(level, "等级", "依据", "原文", 9.5)))
+                        vlm = HarborPartVLM(backend="lora", lora_worker=worker, input_mode=mode)
+                        response = vlm.assess_damage(
+                            neutral_id="OBJ-1", target_class_hint="船", focus_part_request="船舷",
+                            images=images, condition_label="preset_recheck", round1_crop=crop,
+                        )
+                        result = response.result
+                        self.assertEqual(tuple(result[key] for key in ("verdict", "damage_severity", "part_clearly_visible")), fields)
+                        self.assertEqual(result["damaged_parts"], [])
+                        self.assertEqual(result["lora_level"], level)
+                        self.assertEqual(result["lora_damage_level_zh"], "等级")
+                        self.assertEqual(result["lora_basis"], "依据")
+                        self.assertEqual(result["lora_raw_output"], "原文")
+                        self.assertEqual(result["input_mode"], mode)
+                        self.assertEqual((response.raw_response, response.latency_ms), ("原文", 9.5))
+                        worker.assess_images.assert_called_once_with(expected)
+                        vlm.close()
+                        worker.close.assert_not_called()
+
+    def test_lora_crop_fallback_and_single_view(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            far = VLMImage("R1", "far", Path(tmp) / "r1.jpg")
+            close = VLMImage("R2", "close", Path(tmp) / "r2.jpg")
+            crop = Path(tmp) / "whole_crop.jpg"
+            worker = Mock(assess_images=Mock(return_value=LoraAssessment("D0", "完好", "依据", "原文", 1.0)))
+            for mode, views, expected in (
+                ("both_crop", [far, close], [far.image_path, close.image_path]),
+                ("both_crop", [far], [far.image_path]),
+                ("close_only", [far], [far.image_path]),
+            ):
+                vlm = HarborPartVLM(backend="lora", lora_worker=worker, input_mode=mode)
+                vlm.assess_damage(neutral_id="OBJ-1", target_class_hint="船", focus_part_request="船舷",
+                                  images=views, condition_label="test", round1_crop=crop)
+                worker.assess_images.assert_called_with(expected)
+            crop.touch()
+            vlm = HarborPartVLM(backend="lora", lora_worker=worker, input_mode="both_crop")
+            vlm.assess_damage(neutral_id="OBJ-1", target_class_hint="船", focus_part_request="船舷",
+                              images=[far], condition_label="far_only", round1_crop=crop)
+            worker.assess_images.assert_called_with([crop])
+
+    def test_benchmark_reuses_selector_worker_or_owns_preset_worker(self) -> None:
+        target = self.cfg["targets"][0]
+        target["evaluation_gt"].update(damage_gt="damaged", severity="D1")
+        self.cfg["targets"] = [target]
+
+        def capture(_drone, _camera, stem):
+            path = stem.with_suffix(".jpg")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (32, 24)).save(path)
+            return {"jpg_path": str(path), "cam_pos_ned": [0, 0, -20],
+                    "cam_rot_matrix": np.eye(3), "depth_arr": np.full((24, 32), 15)}
+
+        geometry = {"part_visible": True, "part_clear": False, "dist_to_part_m": 15,
+                    "legacy_part_visible": True, "legacy_part_clear": False,
+                    "view_angle_deg": 0, "depth_occluded": False}
+        for source in ("lora_27b", "preset"):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                args = part_recheck.parse_args([
+                    "--mode", "run", "--out", tmp, "--vlm", "lora", "--roi-source", source,
+                    "--vlm-input-mode", "both_crop", "--ssh-host", "standalone", "--ssh-key", "standalone-key",
+                    "--selector-ssh-host", "shared", "--selector-ssh-key", "shared-key",
+                ])
+                vlm = HarborPartVLM(backend=args.vlm, input_mode=args.vlm_input_mode,
+                                    ssh_host=args.ssh_host, ssh_key=args.ssh_key)
+                events = Mock()
+                worker = Mock(
+                    assess=Mock(return_value=CropAssessment("test", None, None, None, (0, 0, 32, 24),
+                                                          "D0", "完好", "依据", "首轮原文", 2, 1)),
+                    assess_images=Mock(return_value=LoraAssessment("D1", "轻损", "裂纹", "复评原文", 3)),
+                    close=events.worker_close,
+                )
+                client = Mock(disconnect=events.disconnect)
+                api = SimpleNamespace(World=type("FakeWorld", (), {"load_scene": Mock()}),
+                                      Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock(return_value=client))
+                events.attach_mock(Mock(wraps=vlm.close), "vlm_close")
+                with (
+                    patch.dict(sys.modules, {"projectairsim": api}),
+                    patch.object(vlm, "close", events.vlm_close),
+                    patch.object(part_recheck, "configure_client_log"),
+                    patch.object(part_recheck, "_load_runtime_scene", return_value={}),
+                    patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")),
+                    patch.object(part_recheck, "NativeWindDriver", return_value=Mock(stop=AsyncMock(), samples=[])),
+                    patch.object(part_recheck, "_await_task", new_callable=AsyncMock),
+                    patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock),
+                    patch.object(part_recheck, "_needs_sim_reset", return_value=False),
+                    patch.object(part_recheck, "_capture_rgbd", side_effect=capture),
+                    patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry),
+                    patch.object(part_recheck, "_part_capture_record", return_value={}),
+                    patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker) as create,
+                    patch.object(part_recheck, "OllamaReferringGrounder"),
+                    patch.object(part_recheck, "prepare_round1_template", return_value=(None, {}, {"source": "preset"})),
+                    patch.object(part_recheck, "_build_starts_collage"),
+                ):
+                    # Keep the fake wind metadata serializable once run_benchmark writes its summary.
+                    part_recheck.NativeWindDriver.return_value.metadata.return_value = {}
+                    result = asyncio.run(part_recheck.run_benchmark(
+                        cfg=self.cfg, address="mock", out_dir=out, vlm=vlm, think=False,
+                        roi_source=args.roi_source, selector_ssh_host=args.selector_ssh_host,
+                        selector_ssh_key=args.selector_ssh_key,
+                        selected_views={"direct"}, selected_conditions={"far_only"},
+                    ))
+                if source == "lora_27b":
+                    create.assert_called_once_with("shared", "shared-key")
+                    worker.assess.assert_called_once()
+                    expected_name = "whole_crop.jpg"
+                else:
+                    create.assert_called_once_with("standalone", "standalone-key")
+                    worker.assess.assert_not_called()
+                    expected_name = "round1_far.jpg"
+                worker.assess_images.assert_called_once()
+                self.assertEqual([p.name for p in worker.assess_images.call_args.args[0]], [expected_name])
+                self.assertEqual([call[0] for call in events.mock_calls], ["vlm_close", "worker_close", "disconnect"])
+                trial = result["trials"][0]
+                self.assertEqual((trial["severity_gt"], trial["final_lora_level"], trial["severity_correct"]),
+                                 ("D1", "D1", True))
+                aggregate = result["summary"]["all"]["far_only"]
+                self.assertEqual((aggregate["severity_correct_count"], aggregate["severity_denominator"]), (1, 1))
+                self.assertIn("1/1 (100.0%)", (out / "report.md").read_text(encoding="utf-8"))
 
     def test_depth_center_estimator_uses_roi_over_background(self) -> None:
         drone_pos = np.array([0.0, 0.0, -12.0])

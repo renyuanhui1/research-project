@@ -170,3 +170,41 @@
 3. **剩余 2 例未达校准拍清的非伺服边界**：`Aircraft_009`（D1 小尾翼被直飞左侧视角垂尾部分遮挡，且冻结 LoRA/M3 判 D0 未切部位）与 `19-tower-7892`（悬挑控制室顶面在 8 m 侧下方视角入画率 `57.7%`、深度支持 `10.8%`），均属于感知定级或单视点几何边界，不再属于视觉伺服漂移问题。至此控制与模板定位链路可冻结，转入接入终帧近景 VLM 复评完成端到端闭环。
 
 - 数据与产物：[Attempt 4 报告](../../runs/flight/20261207-servo-antidrift-closed-loop/report.md) · [汇总 JSON](../../runs/flight/20261207-servo-antidrift-closed-loop/summary.json) · [目检记录](../../runs/flight/20261207-servo-antidrift-closed-loop/manual_closeup_review.json) · [Harbor 拼图](../../runs/flight/20261207-servo-antidrift-closed-loop/harbor_closed_loop.jpg) · [Airport 拼图](../../runs/flight/20261207-servo-antidrift-closed-loop/airport_closed_loop.jpg) · [进程核验](../../runs/flight/20261207-servo-antidrift-closed-loop/ue_process_check.json)
+
+---
+
+## 六、Option 1：终帧近景 VLM 复评接线与 Attempt 4 端到端闭环对照评测
+
+### 6.1 接线改动（零额外显存复用）
+
+在冻结感知与视觉伺服的基础上，打通任务 1 闭环的最后一环（近景终判）：
+1. **[damage_template_worker.py](../../src/harbor/damage_template_worker.py)**：保持单图 `image_b64` GDINO+LoRA 协议完全向后兼容，新增 `mode="reassess"` 多图/直接 LoRA 复评分支，直接复用已在显存常驻的 `Qwen3.5-9B + 12.1 LoRA`（两图沿用 [eval_vlm_3models_4inputs.py](../../src/evaluation/eval_vlm_3models_4inputs.py) 的 `MULTI_PROMPT`，3+ 图按顺序标注中途与最终抵近帧，跳过近景重跑 GDINO）。
+2. **[damage_template_selector.py](../../src/harbor/damage_template_selector.py)**：为 `RemoteGDINOLoraWorker` 新增 `assess_images(images) -> LoraAssessment` 接口，复用同一条 SSH JSONL 进程。
+3. **[part_recheck.py](../../src/harbor/part_recheck.py)**：为 `--vlm` 新增 `lora` 后端及 `--vlm-input-mode both|both_crop|close_only`；在线使用 `--roi-source lora_27b` 时由 `HarborPartVLM` 直接借用 `selector.assessor`（预设 ROI 时由 `HarborPartVLM` 自管创建并在结束时关闭），并将 `D0/D1/D2` 映射为标准二分类 verdict 与 `intact/minor/severe` 等级，同步在 `trial` 中记录 `final_lora_level` 与 `severity_correct`。
+
+### 6.2 六组对照指标（237 RTX PRO 6000 · Attempt 4 实拍 12 目标）
+
+基于 Attempt 4 实飞采回的 12 个目标（2 D0 / 2 D1 / 8 D2），先在单个持久 worker 上完成 4 组 `12.1 LoRA`（48 次推理），退出并核验 237 为 0 个残留 worker 后再运行 2 组 `qwen3.5:27b`（`think=False, temp=0.1`，24 次推理，由 `HarborPartVLM` 自动附加末图中心裁剪）。
+
+| 条件 | 二分类正确 | 受损召回 | 完好特异度 | 二分类 F1 | 存疑 | 三档精确 | Macro-F1 | D0 / D1 / D2 召回 | 有序 MAE（n） | 中位延迟 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| `lora_r1_crop` | 9/12 | 8/10 | 1/2 | 0.842 | 0 | **8/12** | 0.408 | 1/2 · 0/2 · 7/8 | 0.500 (12) | 1149 |
+| `lora_r2_full` | 10/12 | 9/10 | 1/2 | 0.900 | 0 | 7/12 | 0.433 | 1/2 · 0/2 · 6/8 | 0.417 (12) | 1239 |
+| `lora_both_crop_r2` | 10/12 | **10/10** | 0/2 | 0.909 | 0 | **8/12** | 0.403 | 0/2 · 1/2 · 7/8 | **0.333 (12)** | 1263 |
+| `lora_both_full_r2` | 10/12 | **10/10** | 0/2 | 0.909 | 0 | **8/12** | 0.408 | 0/2 · 1/2 · 7/8 | 0.417 (12) | 1476 |
+| `qwen27b_far_only` | 4/12 | 4/10 | 0/2 | 0.571 | 8 | 2/12 | 0.207 | 0/2 · 1/2 · 1/8 | 0.500 (4) | 5482 |
+| `qwen27b_r1_r2` | **11/12** | **10/10** | 1/2 | **0.952** | **0** | 7/12 | **0.556** | 1/2 · 1/2 · 5/8 | 0.500 (12) | 5785 |
+
+### 6.3 关键目标翻转与误差机理
+
+- **抵近后成功挽回漏检 / 消解存疑**：`qwen3.5:27b` 加入近景后将全部 8 个远景存疑（含 `Vessel_027`、`Aircraft_017`、`06-folded-wing`、`08-tail-back` 等）消解为 0，`Building_008`（GT D0）精准纠回 `D0`，整体二分类准确率从 `4/12` 升至 `11/12`；`12.1 LoRA` 在双图模式（`both_crop_r2` / `both_full_r2`）下同样实现 `10/10` 受损全召回，将首轮漏检的 `06-折翼`（`D0→D2`）与 `Aircraft_009`（`D0→D1`）全部追回，且中位延迟仅 `1.26–1.48 s`（比 27B 快约 4.5 倍），其中 `lora_both_crop_r2` 取得了全场最低有序 MAE（`0.333`）。
+- **完好对比组两例特殊现象（如实保留）**：
+  1. **`05-aircraft-b-intact`（GT D0）**：远景（78 m）LoRA 判对 `D0`，但抵近至 7.6 m 近景后（见 [close-up JPG](../../runs/flight/20261207-servo-antidrift-closed-loop/airport/captures/05-aircraft-b-intact/direct/preset_recheck/round2_preset_close.jpg)），机尾双发动机喷口周边自带的 UE 做旧熏黑与翼身锯齿状蓝灰条纹贴图被大幅放大，诱导 4 组含近景模型全部误报（LoRA 判 `D1`，27B 判 `D2`），属于高分辨率下资产表面做旧纹理导致的分布外误读。
+  2. **`Building_008`（GT D0）**：`lora_r2_full` 与 `qwen27b_r1_r2` 仅看近景/融合近景均已正确改判 `D0`，但 LoRA 双图受首帧误判先验牵引仍报 `D1/D2`；此外 `Building_071`（GT D1）近景破口纹理在近景复评中易高估为 `D2`。
+
+### 6.4 核验与未验证边界
+
+- 全量单元测试 **`329/329` 通过**（新增 6 项协议与端到端替身测试），`git diff --check` 零问题；两阶段交接及评测结束后核验 237 均无任何 `damage_template_worker` / `ryh-lora` 残留进程。
+- **未验证项**：本节评测在 Attempt 4 实飞采回的冻结图像与 237 真实模型上执行，[part_recheck.py](../../src/harbor/part_recheck.py) 的 `--vlm lora` 飞行流程尚未伴随新一轮 UE 5.2 在线飞行实跑。
+
+- 数据与产物：[对照报告](../../runs/evaluation/20261207-attempt4-closed-loop-vlm/report.md) · [汇总与逐条 JSON](../../runs/evaluation/20261207-attempt4-closed-loop-vlm/results.json) · [运行日志](../../runs/evaluation/20261207-attempt4-closed-loop-vlm/benchmark.log) · [单测日志](../../runs/evaluation/20261207-attempt4-closed-loop-vlm/unit_tests.log) · [237 进程核验](../../runs/evaluation/20261207-attempt4-closed-loop-vlm/remote_worker_check.log)

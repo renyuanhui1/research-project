@@ -1,5 +1,6 @@
-"""Remote CUDA worker for same-view GroundingDINO and 12.1 LoRA assessment."""
+"""Remote CUDA worker for GroundingDINO screening and 12.1 LoRA assessment."""
 
+import base64
 from contextlib import redirect_stdout
 import json
 from pathlib import Path
@@ -12,6 +13,11 @@ DATA = Path("/data/ryh2025/local")
 VLM_BASE = DATA / "models/Qwen3.5-9B-hf"
 ADAPTER = DATA / "train/runs/20261201_scene_subset_basis_e1/adapter_best_a"
 PROMPT_JSONL = DATA / "datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl"
+# Keep the two-view wording used in eval_vlm_3models_4inputs.py.
+MULTI_PROMPT = (
+    "以下两张图为同一目标的两次拍摄：图1为首次巡检采集图，图2为二次抵近采集图。"
+    "请综合两张图中的可见毁伤证据统一判定该目标的毁伤等级，按相同 JSON 格式输出。\n"
+)
 
 
 def normalize_level(value):
@@ -71,11 +77,23 @@ def load_lora_assessor():
     )
     model = PeftModel.from_pretrained(base, ADAPTER).eval()
 
-    def infer(crop):
+    def infer(images):
         start = perf_counter()
+        count = len(images)
+        prompt = basis_prompt
+        if count == 2:
+            prompt = MULTI_PROMPT + basis_prompt
+        elif count > 2:
+            intermediate = "、".join(f"图{i}" for i in range(2, count))
+            prompt = (
+                f"以下{count}张图按拍摄顺序展示同一目标：图1为首次巡检采集图，"
+                f"{intermediate}为中途采集图，图{count}为最终抵近巡检图。"
+                "请综合所有图中的可见毁伤证据统一判定该目标的毁伤等级，按相同 JSON 格式输出。\n"
+                + basis_prompt
+            )
         messages = [{"role": "user", "content": [
-            {"type": "image", "image": crop},
-            {"type": "text", "text": basis_prompt},
+            *({"type": "image", "image": image} for image in images),
+            {"type": "text", "text": prompt},
         ]}]
         inputs = processor.apply_chat_template(
             messages, add_generation_prompt=True, tokenize=True, return_dict=True,
@@ -99,6 +117,28 @@ def load_lora_assessor():
     return infer
 
 
+def _serve_jsonl(dino, assess, infer):
+    def decode(encoded):
+        return dino.decode_rgb(base64.b64decode(encoded, validate=True))
+
+    for line in sys.stdin:
+        try:
+            request = json.loads(line)
+            with redirect_stdout(sys.stderr):
+                if request.get("mode") == "reassess":
+                    encoded_images = request["images_b64"]
+                    if not isinstance(encoded_images, list) or not encoded_images:
+                        raise ValueError("images_b64 must be a nonempty list")
+                    result = infer([decode(encoded) for encoded in encoded_images])
+                else:
+                    result = assess(decode(request["image_b64"]), is_road=request.get("is_road", False))
+            reply = json.dumps({"ok": True, **result}, ensure_ascii=False, allow_nan=False)
+        except Exception as exc:
+            reply = json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"},
+                               ensure_ascii=False, allow_nan=False)
+        print(reply, flush=True)
+
+
 def run_worker(dino, *, serve_jsonl):
     with redirect_stdout(sys.stderr):
         detector = dino.load_detector(dino.DEFAULT_CHECKPOINT, dino.DEFAULT_PROCESSOR)
@@ -106,16 +146,16 @@ def run_worker(dino, *, serve_jsonl):
 
     def assess(image, is_road=False):
         crop = dino.assess_image(detector, image, is_road)
-        return {**crop, **infer(image.crop(crop["crop_bbox_xyxy"]))}
+        return {**crop, **infer([image.crop(crop["crop_bbox_xyxy"])])}
 
     if serve_jsonl:
         print('{"ready":true}', flush=True)
-        dino.serve_jsonl(assess)
+        _serve_jsonl(dino, assess, infer)
     else:
         image = dino.decode_rgb(sys.stdin.buffer.read())
         with redirect_stdout(sys.stderr):
             result = assess(image)
-        print(json.dumps({"ok": True, **result}, ensure_ascii=False))
+        print(json.dumps({"ok": True, **result}, ensure_ascii=False, allow_nan=False))
 
 
 if __name__ == "__main__":

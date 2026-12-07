@@ -963,6 +963,7 @@ async def run_dino_visual_servo(
                 gate_depth = df
             gate_max_d = None if gate_depth is None or recovering else gate_depth + depth_gate_margin_m
             search_window = None
+            overlay_search_roi = None
             peak_threshold = min_peak
             wide_part_search = part_reacquire
             if part_stage == "part":
@@ -971,6 +972,7 @@ async def run_dino_visual_servo(
                 width = 1.0 if wide_part_search else float(np.clip(part_width * mag, 0.25, 0.92))
                 cx, cy, mass, peak, sim_2d, search_window = await asyncio.to_thread(
                     query_part_window, matcher, rgb, depth_arr, part_proto, near_center, width, gate_max_d)
+                overlay_search_roi = search_window
                 if part_peak_ref is not None:
                     peak_threshold = max(min_peak, 0.72 * part_peak_ref)
             else:
@@ -978,6 +980,12 @@ async def run_dino_visual_servo(
                 if whole_center is not None and whole_search_radius > 0 and not recovering:
                     radius = whole_search_radius * (1.25 if df is None else 1.0)
                     spatial_gate = dict(spatial_center=whole_center, spatial_radius=radius)
+                    overlay_search_roi = [
+                        round(float(np.clip((whole_center[0] - radius + 1.0) * 0.5, 0.0, 1.0)), 5),
+                        round(float(np.clip((whole_center[1] - radius + 1.0) * 0.5, 0.0, 1.0)), 5),
+                        round(float(np.clip((whole_center[0] + radius + 1.0) * 0.5, 0.0, 1.0)), 5),
+                        round(float(np.clip((whole_center[1] + radius + 1.0) * 0.5, 0.0, 1.0)), 5),
+                    ]
                 cx, cy, mass, peak, sim_2d = await asyncio.to_thread(
                     matcher.query, rgb, proto, depth_arr=depth_arr, max_depth_m=gate_max_d, **spatial_gate
                 )
@@ -1172,12 +1180,32 @@ async def run_dino_visual_servo(
                         "mode": "dino",
                         "badge": "实时视觉伺服",
                         "phase_cn": phase_cn,
+                        "step": len(steps),
+                        "t_s": round(time.monotonic() - t0, 3),
+                        "tracking_stage": part_stage,
                         "sim_2d": sim_2d,
                         "cx": float(xf),
                         "cy": float(yf),
+                        "raw_cx": float(cx),
+                        "raw_cy": float(cy),
+                        "search_roi": overlay_search_roi,
                         "peak": float(peak),
                         "depth_m": float(cur_dist) if cur_dist is not None else None,
+                        "raw_depth_m": float(raw_dist) if raw_dist is not None else None,
+                        "guard_depth_m": float(guard_d) if guard_d is not None else None,
+                        "eff_depth_m": float(eff_dist) if eff_dist is not None else None,
                         "stop_dist_m": stop_dist,
+                        "standoff_hold": bool(hold_forward),
+                        "alt_m": round(alt_m, 3),
+                        "pose_ned": [
+                            round(float(pos["x"]), 3),
+                            round(float(pos["y"]), 3),
+                            round(float(pos["z"]), 3),
+                            round(float(drone_yaw), 4),
+                        ],
+                        "frame_age_s": round(frame_age_s, 3) if frame_age_s is not None else None,
+                        "cbf_active": int(cbf_res.n_active_constraints) if cbf_res is not None else 0,
+                        "cbf_intervention": round(float(cbf_res.filter_intervention_norm), 4) if cbf_res is not None else 0.0,
                         "cmd_fwd": f,
                         "cmd_right": r,
                         "cmd_down": d_cmd,
@@ -1185,6 +1213,8 @@ async def run_dino_visual_servo(
                         "confirm": confirm_count,
                         "confirm_target": confirm_target,
                         "locked": locked,
+                        "rgb": rgb,
+                        "depth_arr": depth_arr,
                     },
                 )
 
@@ -1306,6 +1336,17 @@ async def run_dino_visual_servo(
                             })
                             if recorder is not None:
                                 recorder.set_status(target_id, "中距离重选已锁定部位")
+                                if hasattr(recorder, "on_stage_switch"):
+                                    recorder.on_stage_switch(target_id, {
+                                        "step": len(steps),
+                                        "t_s": round(time.monotonic() - t0, 3),
+                                        "stage": part_stage,
+                                        "depth_m": round(eff_dist, 3),
+                                        "part_roi": list(part_roi),
+                                        "damage_template": str(result["damage_template"]),
+                                        "midrange_reselect": "triggered_switched",
+                                        "pose_ned": [round(float(pos["x"]), 3), round(float(pos["y"]), 3), round(float(pos["z"]), 3)],
+                                    })
                                 recorder.set_servo_overlay(target_id, {
                                     "mode": "dino", "phase_cn": "中距离重选", "locked": False,
                                     "cx": float(2 * near_center[0] - 1), "cy": float(2 * near_center[1] - 1),
@@ -1338,6 +1379,15 @@ async def run_dino_visual_servo(
                 part_stage = "part"
                 stage_events.append({"step": len(steps), "stage": part_stage, "depth_m": round(cur_dist, 3),
                                      "raw_depth_m": round(raw_dist, 3)})
+                if recorder is not None and hasattr(recorder, "on_stage_switch"):
+                    recorder.on_stage_switch(target_id, {
+                        "step": len(steps),
+                        "t_s": round(time.monotonic() - t0, 3),
+                        "stage": part_stage,
+                        "depth_m": round(cur_dist, 3),
+                        "raw_depth_m": round(raw_dist, 3),
+                        "pose_ned": [round(float(pos["x"]), 3), round(float(pos["y"]), 3), round(float(pos["z"]), 3)],
+                    })
                 xf = yf = None
                 confirm_count = 0
 

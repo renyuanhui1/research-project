@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from http.client import HTTPException
 from io import BytesIO
@@ -73,6 +74,14 @@ class CropAssessment(NamedTuple):
     lora_basis: str
     lora_raw_output: str
     gdino_ms: float
+    lora_ms: float
+
+
+class LoraAssessment(NamedTuple):
+    lora_level: str | None
+    lora_damage_level_zh: str
+    lora_basis: str
+    lora_raw_output: str
     lora_ms: float
 
 
@@ -176,6 +185,11 @@ def _jpeg_bytes(image):
     return buffer.getvalue()
 
 
+def _encode_image(image: Path | Image.Image) -> str:
+    data = _jpeg_bytes(image.convert("RGB")) if isinstance(image, Image.Image) else Path(image).read_bytes()
+    return base64.b64encode(data).decode("ascii")
+
+
 def _encode_crop(crop):
     w, h = crop.size
     side = max(w, h)
@@ -277,8 +291,15 @@ class RemoteGDINOLoraWorker:
             raise RuntimeError("Remote GDINO/LoRA worker failed to initialize")
 
     def assess(self, image):
-        data = _jpeg_bytes(image.convert("RGB")) if isinstance(image, Image.Image) else Path(image).read_bytes()
-        request = {"image_b64": base64.b64encode(data).decode("ascii"), "is_road": False}
+        return self._request({"image_b64": _encode_image(image), "is_road": False}, CropAssessment)
+
+    def assess_images(self, images: Sequence[Path | Image.Image]) -> LoraAssessment:
+        if not images:
+            raise ValueError("LoRA reassessment requires at least one image")
+        return self._request({"mode": "reassess", "images_b64": [_encode_image(image) for image in images]},
+                             LoraAssessment)
+
+    def _request(self, request, response_type):
         try:
             self._ensure_worker()
             self._proc.stdin.write(json.dumps(request).encode("utf-8") + b"\n")
@@ -286,7 +307,7 @@ class RemoteGDINOLoraWorker:
             result = self._read_reply()
             if not result.get("ok"):
                 raise RuntimeError(f"Remote GDINO/LoRA assessment failed: {result.get('error')}")
-            return CropAssessment(*(result[field] for field in CropAssessment._fields))
+            return response_type(*(result[field] for field in response_type._fields))
         except Exception:
             self.close()
             raise

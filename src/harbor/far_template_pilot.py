@@ -18,7 +18,7 @@ from harbor import part_recheck as recheck
 
 
 PITCH_DEG = -35.0
-ADDRESS = "192.168.31.178"
+ADDRESS = "172.21.192.1"
 MISSIONS = {
     "harbor": ("harbor_task1_all42.json", {"Building_112": (78.0, 8.0), "Vessel_037": (50.0, 6.0)}),
     "airport": ("airport_task1_all38.json", {"06-aircraft-b-folded-wing": (78.0, 8.0), "Aircraft_017": (78.0, 8.0)}),

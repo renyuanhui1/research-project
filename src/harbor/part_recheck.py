@@ -58,6 +58,12 @@ from perception.inspection_template import crop_image, register_reference_rois, 
 DEFAULT_CONFIG = CONFIGS / "missions" / "coastal_harbor_part_recheck.json"
 DEFAULT_SSH_HOST = "ryh2025@192.168.31.237"
 DEFAULT_SSH_KEY = "/home/hui/.ssh/id_ed25519_501"
+LORA_INPUT_MODES = ("both", "both_crop", "close_only")
+LORA_VERDICTS = {
+    "D0": ("ruled_out", "intact"),
+    "D1": ("confirmed", "minor"),
+    "D2": ("confirmed", "severe"),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -328,12 +334,21 @@ class HarborPartVLM:
         think: bool = False,
         temperature: float = 0.1,
         scene_name: str = "CoastalHarbor",
+        lora_worker: Any | None = None,
+        input_mode: str = "both",
     ) -> None:
         self.backend = backend
         self.scene_name = scene_name
-        self.model_name = "none" if backend == "none" else ("mock" if backend == "mock" else model_name)
+        self.model_name = {"none": "none", "mock": "mock", "lora": "Qwen3.5-9B + 12.1 LoRA"}.get(backend, model_name)
+        if input_mode not in LORA_INPUT_MODES:
+            raise ValueError(f"Unknown LoRA input mode: {input_mode}")
+        self.input_mode = input_mode
+        self._lora_worker = lora_worker
+        self._owns_lora_worker = False
+        self._ssh_host, self._ssh_key = ssh_host, ssh_key
         self._client: OllamaVLMClient | None = None
-        if backend == "ollama":
+        if backend in ("ollama", "lora"):
+            # Active viewpoint planning still uses the Ollama planning prompt.
             self._client = OllamaVLMClient(
                 model_name=model_name,
                 base_url=ollama_url,
@@ -343,6 +358,51 @@ class HarborPartVLM:
                 temperature=temperature,
                 timeout_s=110.0,
             )
+
+    def _borrow_lora_worker(self, lora_worker: Any) -> None:
+        if self._owns_lora_worker and self._lora_worker is not lora_worker:
+            self.close()
+        self._lora_worker = lora_worker
+        self._owns_lora_worker = False
+
+    def close(self) -> None:
+        worker, self._lora_worker = self._lora_worker, None
+        owned, self._owns_lora_worker = self._owns_lora_worker, False
+        if owned and worker is not None:
+            worker.close()
+
+    def _assess_lora(
+        self, images: list[VLMImage], round1_crop: Path | None, target_class_hint: str,
+    ) -> VLMResponse:
+        if not images:
+            raise ValueError("LoRA assessment requires at least one observation")
+        paths = [image.image_path for image in images]
+        if self.input_mode == "close_only":
+            paths = paths[-1:]
+        elif self.input_mode == "both_crop":
+            r1 = round1_crop if round1_crop is not None and round1_crop.is_file() else paths[0]
+            paths = [r1, paths[-1]] if len(paths) > 1 else [r1]
+        if self._lora_worker is None:
+            self._lora_worker = RemoteGDINOLoraWorker(self._ssh_host or DEFAULT_SSH_HOST, self._ssh_key)
+            self._owns_lora_worker = True
+        assessment = self._lora_worker.assess_images(paths)
+        verdict, severity = LORA_VERDICTS.get(assessment.lora_level, ("still_uncertain", "uncertain"))
+        result = {
+            "target_type": target_class_hint,
+            "part_clearly_visible": assessment.lora_level in LORA_VERDICTS,
+            "verdict": verdict,
+            "damage_severity": severity,
+            "damaged_parts": [],  # The LoRA basis prompt returns evidence in free text.
+            "observed_evidence": assessment.lora_basis,
+            "reasoning": assessment.lora_basis,
+            "lora_level": assessment.lora_level,
+            "lora_damage_level_zh": assessment.lora_damage_level_zh,
+            "lora_basis": assessment.lora_basis,
+            "lora_raw_output": assessment.lora_raw_output,
+            "input_mode": self.input_mode,
+            "image_paths": [str(path) for path in paths],
+        }
+        return VLMResponse(result, assessment.lora_raw_output, self.model_name, assessment.lora_ms)
 
     def plan_viewpoint(
         self,
@@ -409,7 +469,7 @@ class HarborPartVLM:
             "recommended_maneuver": maneuver,
             "reasoning": str(parsed.get("reasoning", "")).strip(),
         }
-        return VLMResponse(cleaned, raw_http, self.model_name, latency_ms)
+        return VLMResponse(cleaned, raw_http, self._client.model_name, latency_ms)
 
     def assess_damage(
         self,
@@ -419,7 +479,10 @@ class HarborPartVLM:
         focus_part_request: str,
         images: list[VLMImage],
         condition_label: str,
+        round1_crop: Path | None = None,
     ) -> VLMResponse:
+        if self.backend == "lora":
+            return self._assess_lora(images, round1_crop, target_class_hint)
         lines = [
             f"目标编号：{neutral_id}",
             f"目标类别提示：{target_class_hint}",
@@ -764,10 +827,28 @@ def plan_orbit_waypoints(
     return waypoints
 
 
+def _binary_damage_gt(damage_gt: str) -> str:
+    return {"D0": "intact", "D1": "damaged", "D2": "damaged"}.get(damage_gt, damage_gt)
+
+
+def _severity_ground_truth(target: dict[str, Any]) -> str | None:
+    gt = target["evaluation_gt"]
+    damage_gt = gt["damage_gt"]
+    if _binary_damage_gt(damage_gt) == "intact":
+        return "D0"
+    for value in (damage_gt, gt.get("severity_gt"), gt.get("severity"), target.get("severity_gt"), target.get("severity")):
+        if value in ("D1", "D2"):
+            return value
+        if value in ("minor", "severe"):
+            return "D1" if value == "minor" else "D2"
+    return None
+
+
 def score_verdict_correct(verdict: str, damage_gt: str) -> bool:
-    if damage_gt == "damaged":
+    binary_gt = _binary_damage_gt(damage_gt)
+    if binary_gt == "damaged":
         return verdict == "confirmed"
-    if damage_gt == "intact":
+    if binary_gt == "intact":
         return verdict == "ruled_out"
     return False
 
@@ -1284,8 +1365,8 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
             legacy_clear_cnt = sum(t.get("best_legacy_part_clear", t["best_part_clear"]) for t in scored)
             legacy_vis_cnt = sum(t.get("best_legacy_part_visible", t["best_part_visible"]) for t in scored)
             corr_cnt = sum(1 for t in sub if t["verdict_correct"])
-            fp_cnt = sum(1 for t in sub if t["damage_gt"] == "intact" and t["verdict"] == "confirmed")
-            fn_cnt = sum(1 for t in sub if t["damage_gt"] == "damaged" and t["verdict"] == "ruled_out")
+            fp_cnt = sum(1 for t in sub if _binary_damage_gt(t["damage_gt"]) == "intact" and t["verdict"] == "confirmed")
+            fn_cnt = sum(1 for t in sub if _binary_damage_gt(t["damage_gt"]) == "damaged" and t["verdict"] == "ruled_out")
             unc_cnt = sum(1 for t in sub if t["verdict"] == "still_uncertain")
             col_cnt = sum(int(t.get("collisions", 0)) for t in sub)
             stop_errs = [
@@ -1319,6 +1400,14 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 "mean_captures": round(float(np.mean([t["num_captures"] for t in sub])), 2),
                 "total_collisions": col_cnt,
             }
+            severity_scores = [t["severity_correct"] for t in sub if t.get("severity_correct") is not None]
+            if severity_scores:
+                severity_correct = sum(severity_scores)
+                summary[regime][cond].update(
+                    severity_denominator=len(severity_scores),
+                    severity_correct_count=severity_correct,
+                    severity_accuracy=round(severity_correct / len(severity_scores), 4),
+                )
     return summary
 
 
@@ -1349,6 +1438,7 @@ def render_report_md(
         "active_viewpoint": "C. 主动选视角复查",
     }
     regime_cn = {"direct": "无遮挡(direct)", "occluded": "有遮挡(occluded)", "all": "全部合计(all)"}
+    severity_lines = []
     for regime in ("direct", "occluded", "all"):
         for cond in ("far_only", "preset_recheck", "active_viewpoint"):
             s = summary.get(regime, {}).get(cond)
@@ -1368,14 +1458,28 @@ def render_report_md(
                 f"| {s['false_positive_count']}/{s['false_negative_count']}/{s['uncertain_count']} "
                 f"| {se} | {pd} | {s['mean_flight_time_s']:.1f} | {s['mean_captures']:.2f} | {s['total_collisions']} |"
             )
+            if s.get("severity_denominator"):
+                severity_lines.append(
+                    f"| {regime_cn[regime]} | {cond_cn[cond]} "
+                    f"| {s['severity_correct_count']}/{s['severity_denominator']} ({s['severity_accuracy']:.1%}) |"
+                )
 
+    if severity_lines:
+        lines.extend([
+            "", "### LoRA 三档定级", "",
+            "| 工况 | 条件 | 精确等级正确率 |", "|---|---|---:|", *severity_lines,
+        ])
+
+    has_lora = any("final_lora_level" in t for t in trials)
     lines.extend(
         [
             "",
             "## 二、逐次试验明细",
             "",
-            "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 旧规则拍清 | 校准拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |",
-            "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|",
+            "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 旧规则拍清 | 校准拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |"
+            + (" 等级真值 | LoRA 等级 | 等级正确 |" if has_lora else ""),
+            "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|"
+            + ("---|---|---|" if has_lora else ""),
         ]
     )
     sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定", "moderate": "轻损(旧)"}
@@ -1385,13 +1489,18 @@ def render_report_md(
         sev = sev_cn.get(str(t.get("damage_severity", "uncertain")), str(t.get("damage_severity", "—")))
         parts_list = t.get("damaged_parts") or (t.get("vlm_assessment", {}).get("result", {}).get("damaged_parts") or [])
         parts_str = "、".join(parts_list) if parts_list else "—"
+        severity_columns = ""
+        if has_lora:
+            correct = {True: "✓", False: "✗"}.get(t.get("severity_correct"), "—")
+            predicted = (t["final_lora_level"] or "待定") if "final_lora_level" in t else "—"
+            severity_columns = f" {t.get('severity_gt') or '—'} | {predicted} | {correct} |"
         lines.append(
             f"| {t['target_id']} | {t['damage_gt']} | {t['view_regime']} | {t['condition']} "
             f"| {t.get('maneuver_taken', '—')} | {t.get('servo_stop_reason', '—')} "
             f"| {'是' if t.get('best_legacy_part_clear', t['best_part_clear']) else '否'} "
             f"| {'是' if t['best_part_clear'] else '否'} | {bd} | {fd} "
             f"| `{t['verdict']}` | {sev} | {parts_str} | {'✓' if t['verdict_correct'] else '✗'} "
-            f"| {t['flight_time_s']:.1f} | {t['num_captures']} | {t['collisions']} |"
+            f"| {t['flight_time_s']:.1f} | {t['num_captures']} | {t['collisions']} |{severity_columns}"
         )
     lines.append("")
     return "\n".join(lines)
@@ -1579,6 +1688,8 @@ async def run_benchmark(
             overrides=load_overrides(template_overrides),
         )
     try:
+        if vlm.backend == "lora" and selector is not None:
+            vlm._borrow_lora_worker(selector.assessor)
         client.connect()
         client.socket_services.recv_timeout = 60000
         client.socket_topics.recv_buffer_size = 24
@@ -1592,6 +1703,7 @@ async def run_benchmark(
             if selected_targets and tid not in selected_targets:
                 continue
             eval_gt = tgt["evaluation_gt"]
+            severity_gt = _severity_ground_truth(tgt)
             tgt_stop_dist = float(tgt.get("stop_dist_m", stop_dist_m))
             for vname, scfg in tgt["starts"].items():
                 if selected_views and vname not in selected_views:
@@ -2044,12 +2156,26 @@ async def run_benchmark(
                         pending_reset = True
 
                     # Final VLM assessment on collected images for this condition
+                    assessment_images = vlm_imgs
+                    assess_options = {}
+                    if vlm.backend == "lora":
+                        crop_path = template_metadata.get("selector", {}).get("whole_crop_path")
+                        assess_options["round1_crop"] = Path(crop_path) if crop_path else None
+                        if vlm.input_mode == "both" and servo_summary:
+                            midrange = servo_summary.get("midrange_reselect") or {}
+                            midrange_path = (midrange.get("selector") or {}).get("image_path")
+                            if midrange_path and Path(midrange_path).is_file():
+                                assessment_images = [*vlm_imgs[:-1], VLMImage(
+                                    image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
+                                    image_path=Path(midrange_path),
+                                ), vlm_imgs[-1]]
                     assess = vlm.assess_damage(
                         neutral_id=tgt["neutral_id"],
                         target_class_hint=tgt["target_class_hint"],
                         focus_part_request=tgt["focus_part_request"],
-                        images=vlm_imgs,
+                        images=assessment_images,
                         condition_label=cond,
+                        **assess_options,
                     )
                     verdict = assess.result["verdict"]
                     verdict_correct = score_verdict_correct(verdict, eval_gt["damage_gt"])
@@ -2068,6 +2194,7 @@ async def run_benchmark(
                         "target_id": tid,
                         "neutral_id": tgt["neutral_id"],
                         "damage_gt": eval_gt["damage_gt"],
+                        "severity_gt": severity_gt,
                         "view_regime": vname,
                         "condition": cond,
                         "maneuver_taken": maneuver_taken,
@@ -2101,6 +2228,10 @@ async def run_benchmark(
                         "video": video_info,
                         "captures": ep_captures,
                     }
+                    if "lora_level" in assess.result:
+                        level = assess.result["lora_level"]
+                        trial["final_lora_level"] = level
+                        trial["severity_correct"] = level == severity_gt if severity_gt is not None else None
                     if selector is not None:
                         trial["selector_relay"] = (
                             condition_template_metadata["selector"]
@@ -2120,13 +2251,18 @@ async def run_benchmark(
                     )
     finally:
         try:
-            if selector is not None:
-                selector.close()
+            vlm.close()
         finally:
-            if wind_driver is not None:
-                await wind_driver.stop()
-                wind_samples.extend(wind_driver.samples)
-            client.disconnect()
+            try:
+                if selector is not None:
+                    selector.close()
+            finally:
+                try:
+                    if wind_driver is not None:
+                        await wind_driver.stop()
+                        wind_samples.extend(wind_driver.samples)
+                finally:
+                    client.disconnect()
 
     if len(wind_samples) > 1:
         (out_dir / "wind_history.json").write_text(
@@ -2148,6 +2284,7 @@ async def run_benchmark(
            if selector is not None else {}),
         "vlm_backend": vlm.backend,
         "vlm_model": vlm.model_name,
+        **({"vlm_input_mode": vlm.input_mode} if vlm.backend == "lora" else {}),
         "think": think,
         "budget": budget,
         "scoring": scoring,
@@ -2179,7 +2316,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--targets", nargs="*", default=None, help="Filter target IDs (default: all 4)")
     p.add_argument("--views", nargs="*", choices=("direct", "occluded"), default=None)
     p.add_argument("--conditions", nargs="*", choices=("far_only", "preset_recheck", "active_viewpoint"), default=None)
-    p.add_argument("--vlm", choices=("ollama", "mock", "none"), default="ollama")
+    p.add_argument("--vlm", choices=("ollama", "mock", "none", "lora"), default="ollama")
+    p.add_argument("--vlm-input-mode", choices=LORA_INPUT_MODES, default="both",
+                   help="LoRA views: both (all collected views), both_crop (Round-1 crop and last view), "
+                        "or close_only (last view)")
     p.add_argument(
         "--planner",
         choices=("vlm", "template"),
@@ -2239,6 +2379,7 @@ def main(argv: list[str] | None = None) -> None:
             ssh_key=args.ssh_key.strip() if args.ssh_key else None,
             think=args.think,
             scene_name=infer_scene_name(cfg),
+            input_mode=args.vlm_input_mode,
         )
         cbf_overrides = {
             "enable_fov_cbf": bool(args.cbf_fov),
