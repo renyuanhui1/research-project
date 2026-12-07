@@ -47,7 +47,47 @@ class TwoStageServoTests(unittest.TestCase):
         self.assertAlmostEqual(window[2] - window[0], 0.25, delta=0.001)
         self.assertEqual(response[0, 0], -1)
 
-    def run_sequence(self, observations, *, guards=None, part_response=None, runner_options=None, **overrides):
+    def test_spatial_gate_masks_a_stronger_same_depth_neighbor(self):
+        matcher = servo.SharedDinoMatcher.__new__(servo.SharedDinoMatcher)
+        matcher.device, matcher.grid = "cpu", 5
+        matcher.image_size = 70
+        matcher.mean = matcher.std = None
+        matcher.zm, matcher.zs = torch.zeros(2), torch.ones(2)
+        matcher.softmax_temp, matcher.mass_thresh, matcher.mass_sharpness = 0.005, 0.5, 15.0
+        coords = torch.linspace(-1, 1, 5)
+        yy, xx = torch.meshgrid(coords, coords, indexing="ij")
+        matcher.patch_xy = torch.stack([xx.ravel(), yy.ravel()], dim=-1)
+        tokens = torch.tensor([[-1.0, 0.0]]).repeat(25, 1)
+        tokens[12] = torch.tensor([0.8, 0.6])
+        tokens[24] = torch.tensor([1.0, 0.0])
+        matcher.dino = Mock()
+        matcher.dino.forward_features.return_value = {"x_norm_patchtokens": tokens[None]}
+        rgb = np.zeros((70, 70, 3), np.uint8)
+        proto = torch.tensor([1.0, 0.0])
+        depth = dict(depth_arr=np.full((70, 70), 70.0), max_depth_m=82)
+        with patch.object(servo, "to_input_tensor"):
+            gated = matcher.query(rgb, proto, spatial_center=(0, 0), spatial_radius=0.55, **depth)
+            ungated = matcher.query(rgb, proto, **depth)
+            sparse = matcher.query(rgb, proto, spatial_center=(0, 0), spatial_radius=0.01, **depth)
+
+        self.assertEqual(gated[:2], (0, 0))
+        self.assertEqual(gated[4][-1, -1], -1)
+        self.assertEqual(ungated[:2], (1, 1))
+        np.testing.assert_array_equal(sparse[4], ungated[4])
+
+    def test_frame_buffer_prefers_latest_exact_pair_and_supports_skew(self):
+        frames = servo.ServoFrameBuffer(None, None, "part")
+        for ts in (100, 200, 300):
+            frames._push(frames._rgb_cache, {"time_stamp": ts})
+        for ts in (100, 200, 290):
+            frames._push(frames._depth_cache, {"time_stamp": ts})
+        pair = asyncio.run(frames.next_pair(-1, max_skew_ns=20))
+        self.assertEqual((pair[0], pair[2]), (200, 200))
+        pair = asyncio.run(frames.next_pair(200, timeout_s=0.2, max_skew_ns=20))
+        self.assertEqual((pair[0], pair[2]), (300, 290))
+
+    def run_sequence(self, observations, *, guards=None, part_response=None, query_responses=None,
+                     runner_options=None, **overrides):
         drone = Mock()
         drone.get_ground_truth_kinematics.return_value = {
             "pose": {"position": {"x": 0, "y": 0, "z": -15}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
@@ -57,6 +97,7 @@ class TwoStageServoTests(unittest.TestCase):
         matcher.build_prototype.return_value = ("whole", 20)
         matcher.build_part_prototype.return_value = ("part", 4, 0.4)
         matcher.query.return_value = (0.0, 0.0, 0.2, 0.8, None)
+        matcher.query.side_effect = query_responses
         pairs = []
         for rgb_ts, (depth_ts, dist) in enumerate(observations, 1):
             pairs.append((rgb_ts, None, depth_ts, np.full((60, 80), dist, dtype=np.float32)))
@@ -65,7 +106,7 @@ class TwoStageServoTests(unittest.TestCase):
 
         async def next_pair(*args, **kwargs):
             clock[0] += 1.0
-            return next(sequence)
+            return next(sequence, None)
 
         frames = Mock(next_pair=AsyncMock(side_effect=next_pair))
         guard = servo._central_guard_depth if guards is None else Mock(side_effect=[(depth, 1.0) for depth in guards])
@@ -90,6 +131,87 @@ class TwoStageServoTests(unittest.TestCase):
                 **(runner_options or {}),
             ))
         return result, matcher
+
+    def test_far_depth_jump_holds_and_relaxes_after_two_misses(self):
+        result, matcher = self.run_sequence(
+            [(1, 71), (2, 87), (3, 88), (4, 90), (5, 91)],
+            part_tracking=None, depth_gate_margin_m=12, ema_alpha_depth=0.5,
+        )
+        gates = [call.kwargs["max_depth_m"] for call in matcher.query.call_args_list]
+        self.assertEqual(gates, [83, 83, 83, None, 102])
+        self.assertEqual([row["depth_m"] for row in result["trace"]], [71, None, None, 90, 90.5])
+        for row in result["trace"][1:3]:
+            self.assertEqual(row["cmd_body"], [0.0] * 4)
+        self.assertIsNone(result["trace"][0]["frame_age_s"])
+
+    def test_depth_gate_keeps_a_thin_foreground_near_the_match(self):
+        thin_target = np.full((60, 80), 190.0, np.float32)
+        thin_target[29:32, 48:51] = 73.0
+        result, _ = self.run_sequence(
+            [(1, 71), (2, thin_target)], part_tracking=None,
+            depth_gate_margin_m=12, ema_alpha_depth=1.0,
+        )
+        self.assertEqual([row["depth_m"] for row in result["trace"]], [71.0, 73.0])
+
+    def test_first_match_does_not_widen_template_depth_gate(self):
+        first = np.full((60, 80), 58.0, np.float32)
+        first[25:35, 35:45] = 50.0
+        result, matcher = self.run_sequence(
+            [(1, first), (2, 63)], part_tracking=None, depth_gate_margin_m=12,
+            query_responses=[(0.3, 0, 0.2, 0.8, None)] * 2,
+        )
+        self.assertEqual([call.kwargs["max_depth_m"] for call in matcher.query.call_args_list], [62, 62])
+        self.assertEqual([row["depth_m"] for row in result["trace"]], [58, None])
+
+    def test_whole_anchor_moves_with_lock_and_relaxes_after_two_low_peaks(self):
+        _, matcher = self.run_sequence(
+            [(i, 71) for i in range(1, 6)], part_tracking=None,
+            template_roi=[0.25, 0.35, 0.45, 0.55],
+            query_responses=[
+                (-0.2, 0.2, 0.2, 0.8, None),
+                (0.7, 0.1, 0.2, 0.1, None),
+                (0.7, 0.1, 0.2, 0.1, None),
+                (0.7, 0.1, 0.2, 0.8, None),
+                (0.7, 0.1, 0.2, 0.8, None),
+            ],
+        )
+        kwargs = [call.kwargs for call in matcher.query.call_args_list]
+        np.testing.assert_allclose(kwargs[0]["spatial_center"], (-0.3, -0.1))
+        self.assertEqual(kwargs[0]["spatial_radius"], 0.50)
+        self.assertEqual(kwargs[1]["spatial_radius"], 0.40)
+        self.assertEqual(kwargs[1]["spatial_center"], (-0.2, 0.2))
+        self.assertEqual(kwargs[2]["spatial_center"], (-0.2, 0.2))
+        self.assertNotIn("spatial_center", kwargs[3])
+        self.assertEqual(kwargs[4]["spatial_center"], (0.7, 0.1))
+
+    def test_part_window_follows_raw_lock_and_widens_after_peak_drop(self):
+        result, _ = self.run_sequence(
+            [(1, 10), (2, 10), (3, 10), (4, np.nan), (5, 10), (6, 10), (7, 10)],
+            ema_alpha_xy=0.1,
+            query_responses=[
+                (0, 0, 0.2, 0.8, None),
+                (0, 0, 0.2, 0.8, None),
+                (0, 0, 0.2, 0.8, None),
+                (0.5, 0, 0.2, 0.8, None),
+                (0, 0, 0.2, 0.49, None),
+                (-0.5, 0.4, 0.2, 0.81, None),
+                (0, 0, 0.2, 0.8, None),
+            ],
+        )
+        lost_depth, low_peak, recovered, local = result["trace"][3:7]
+        self.assertTrue(lost_depth["locked"])
+        self.assertIsNone(lost_depth["raw_depth_m"])
+        self.assertAlmostEqual(lost_depth["cx"], 0.02)
+        u0, _, u1, _ = low_peak["part_search_roi"]
+        self.assertAlmostEqual((u0 + u1) / 2, 0.6, delta=0.01)
+        self.assertFalse(low_peak["locked"])
+        self.assertEqual(low_peak["cmd_body"], [0.0] * 4)
+        self.assertEqual(recovered["part_search_roi"], [0, 0, 1, 1])
+        self.assertTrue(recovered["locked"])
+        self.assertEqual(recovered["cmd_body"], [0.0] * 4)
+        self.assertIsNone(recovered["depth_m"])
+        np.testing.assert_allclose(local["part_search_roi"], [0.05, 0.50, 0.45, 0.90], atol=0.01)
+        self.assertEqual(local["depth_m"], 10)
 
     def test_switch_requires_fresh_depth_and_part_lock_before_range_stop(self):
         result, matcher = self.run_sequence([(1, 18), (2, 6.3), (2, 6.3), (3, 6.3), (4, 6.2), (5, 6.1)])

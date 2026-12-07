@@ -776,7 +776,9 @@ def score_verdict_correct(verdict: str, damage_gt: str) -> bool:
 # ProjectAirSim execution helpers
 # ---------------------------------------------------------------------------
 
-def _load_runtime_scene(scene_path: Path, enable_depth_stream: bool = True) -> dict[str, Any]:
+def _load_runtime_scene(
+    scene_path: Path, enable_depth_stream: bool = True, *, record_video: bool = False,
+) -> dict[str, Any]:
     scene = commentjson.loads(scene_path.read_text(encoding="utf-8"))
     for actor in scene.get("actors", []):
         rc = actor.get("robot-config")
@@ -789,6 +791,8 @@ def _load_runtime_scene(scene_path: Path, enable_depth_stream: bool = True) -> d
         if isinstance(rc, dict) and enable_depth_stream:
             for sensor in rc.get("sensors", []):
                 if sensor.get("id") == "FrontCamera":
+                    if not record_video:
+                        sensor["capture-interval"] = max(0.2, sensor.get("capture-interval", 0.2))
                     for cap in sensor.get("capture-settings", []):
                         if cap.get("image-type") == 2:
                             cap["streaming-enabled"] = True
@@ -1511,7 +1515,7 @@ async def run_benchmark(
     scene_path = project_path(cfg["scene_config"])
     scene_name = infer_scene_name(cfg)
     vlm.scene_name = scene_name
-    runtime_scene = _load_runtime_scene(scene_path, enable_depth_stream=True)
+    runtime_scene = _load_runtime_scene(scene_path, enable_depth_stream=True, record_video=record_video)
     (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
     conditions = [c for c in ("far_only", "preset_recheck", "active_viewpoint") if not selected_conditions or c in selected_conditions]

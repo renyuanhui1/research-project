@@ -135,3 +135,38 @@
   1. **海面反光下的 Stage-2 DINOv2 漂移（`Vessel_027` 回退）**：R1 定位更好（IoU `0.402 → 0.465`），但切入部位后海面波光导致匹配横向振荡，131.4 s 触发 `altitude_guard`（`17.21 m`、仅见船底红壳）。
   2. **D0 整机 Stage-1 DINOv2 移情邻机（`Aircraft_009`）**：首帧 GDINO 已准确命中本机，但 LoRA 远距判 D0 后 Stage-1 整机跟踪漂向 29 m 外停机坪邻机，使 M3 失去目标落回 `center_fallback`。
   3. **`12.1 LoRA` 单目标假阳性（`Building_008` D0）与塔台近距视角（`19-tower-7892`）**：均不属于 GDINO 选框问题，后续需分别从 D0 复核/控制护栏与长柱体停距构图层面处理。
+
+---
+
+## 五、Attempt 4：Option-2 视觉伺服抗延迟与抗邻机漂移优化与 12 目标实飞复核
+
+### 5.1 问题根因与精简改动（保持 GDINO / LoRA / 27B 冻结）
+
+对 Attempt 2/3 全部 12 目标伺服轨迹做去 EMA 互相关与协议排查后，确认两大伺服底层根因：
+1. **30 FPS 无压缩 RGB-D 推流导致 TCP/pynng 队列积压**：`runtime-scene.json` 中 `FrontCamera` 默认 `capture-interval = 0.0333333`（30 FPS × 1920×1080 RGB + 640×360 Depth ≈ `214 MB/s`），而 CPU DINOv2 每步约 `0.5 s` 且占用 GIL。实测普通目标存在 `1.0–1.5 s` 真实延迟，`Vessel_027` 在开放海域高渲染帧率下更是线性恶化为 `2.44 s → 4.01 s → 5.70 s → 7.55 s`（`r = 0.94–0.97`），导致无人机对着 7 秒前旧画面原地转圈 `1771.5°` 直至触发 `altitude_guard`；同时部位搜索窗 `near_center` 跟随滞后 `xf`，船出窗后海面反光仍有 `0.45–0.51` 峰值（大于 `min_peak=0.22`）形成假锁。
+2. **远距（`>= 45 m`）深度门控关闭且一阶段无空间连续窗**：`visual_servo.py` 原把深度门与跳变剔除写死在 `df < 45.0`，使 `Aircraft_009` 在 `64 m` 处被后方深灰 F-15 截胡（离线验证首帧 F-22 `0.916` vs F-15 `0.860`，开启全量程深度门后 F-15 被屏蔽至 `-1.000`）。
+
+改动仅限于 [src/harbor/part_recheck.py](../../src/harbor/part_recheck.py)（无录像时 `FrontCamera` 限频 `0.2 s / 5 Hz`，估算流量降至 `35.7 MB/s`）与 [src/coordination/visual_servo.py](../../src/coordination/visual_servo.py)（优先配对同时间戳最新 RGB-D、工作线程推理并记录 `frame_age_s`/`frame_skew_s`、`ema_alpha_xy=0.50`；全量程模板深度封顶深度门 + `whole_search_radius=0.40`/首帧 `0.50` 位置门 + 细结构门内补采 + 连续两次失锁放宽；部位窗跟随当前匹配点且峰值低于 `max(min_peak, 0.72 * part_peak_ref)` 时悬停并在下帧全图重搜）。离线 12 目标回放与 323 项单测全部通过（详见 [2026-12-07-servo-anti-drift-offline.md](2026-12-07-servo-anti-drift-offline.md)）。
+
+### 5.2 Attempt 2 → Attempt 3 → Attempt 4 实飞指标对比
+
+沿用同一 Harbor/Airport 12 目标任务配置、相同参数（`--views direct --conditions preset_recheck --vlm none --controller cbf_qp --dino-device cpu --roi-source lora_27b --midrange-reselect-depth-m 30.0`）串行实飞，两场 `FrontCamera` 实测间隔均为 `0.200 s`，结束核验 Windows UE = `0`、237 worker = `0`。
+
+| 指标 | Attempt 2 | Attempt 3 | Attempt 4 |
+|---|---:|---:|---:|
+| 完成目标 / 碰撞 | 12/12 · 0 | 12/12 · 0 | **12/12 · 0** |
+| 损伤终帧校准可见 / 拍清（/10） | 6 / 5 | 7 / 7 | **8 / 8** |
+| 损伤终帧 Legacy 可见 / 拍清（/10） | 3 / 3 | 4 / 4 | **5 / 5** |
+| 受损目标原图目检（clear / partial / not_clear） | 6 / 1 / 3 | 7 / 1 / 2 | **8 / 2 / 0** |
+| 实飞抵近真目标（/12） | 9 | 11（`Aircraft_009` 飘向邻机） | **12/12（0 邻机截胡）** |
+| `Vessel_027` 停止原因 / GT 距 / 偏航总量 | `range_confirmed` / 5.59 m / 252.0° | `altitude_guard` / 17.21 m / 1771.5° | **`standoff_settled` / 5.02 m / 155.8°** |
+| `Aircraft_009` GT 距 / 偏航总量 / 实际目标 | 28.59 m / 457.1° / 机坪 | 29.39 m / 302.3° / 邻机 F-15 | **16.44 m / 48.1° / 真目标 F-22** |
+| 12 目标中位 `frame_age_s` | 未记录 | 未记录（互相关 `1.0–6.63 s`） | **`0.659–0.708 s`（零队列积压）** |
+
+### 5.3 结论与如实保留的剩余边界
+
+1. **视觉伺服跟踪与延迟短板已收敛**：12/12 目标全部准确飞抵真目标且零碰撞；`Vessel_027` 终帧正对锯齿状甲板破口（深度支持 `4.7% → 56.7%`），`Aircraft_009` 稳停在浅灰 F-22（`FF 015`）尾部 `7.60 m` 处（邻机 F-15 远离在左上角背景），`Building_112` 新增通过 Legacy 拍清，其余 9 个目标均无校准拍清回退。
+2. **局部波动与未验证项**：`Building_071`（`291.1° → 594.7°`，停距误差 `0.08 → 1.68 m`，仍双口径拍清且深度支持 `88.7%`）、`Vessel_037`、`Building_008` 与塔台的偏航总量有所上升，`08-aircraft-b-tail-back` 深度支持 `53.2% → 38.3%`（仍拍清）；本轮部位阶段未触发真实失锁重捕获；Option-2 改动尚未在原生阵风与遮挡换位工况下实飞复测。
+3. **剩余 2 例未达校准拍清的非伺服边界**：`Aircraft_009`（D1 小尾翼被直飞左侧视角垂尾部分遮挡，且冻结 LoRA/M3 判 D0 未切部位）与 `19-tower-7892`（悬挑控制室顶面在 8 m 侧下方视角入画率 `57.7%`、深度支持 `10.8%`），均属于感知定级或单视点几何边界，不再属于视觉伺服漂移问题。至此控制与模板定位链路可冻结，转入接入终帧近景 VLM 复评完成端到端闭环。
+
+- 数据与产物：[Attempt 4 报告](../../runs/flight/20261207-servo-antidrift-closed-loop/report.md) · [汇总 JSON](../../runs/flight/20261207-servo-antidrift-closed-loop/summary.json) · [目检记录](../../runs/flight/20261207-servo-antidrift-closed-loop/manual_closeup_review.json) · [Harbor 拼图](../../runs/flight/20261207-servo-antidrift-closed-loop/harbor_closed_loop.jpg) · [Airport 拼图](../../runs/flight/20261207-servo-antidrift-closed-loop/airport_closed_loop.jpg) · [进程核验](../../runs/flight/20261207-servo-antidrift-closed-loop/ue_process_check.json)

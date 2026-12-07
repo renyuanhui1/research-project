@@ -450,6 +450,35 @@ class CrossScenePartRecheckTests(unittest.TestCase):
             self.assertTrue(capture["streaming-enabled"])
             self.assertFalse(json.loads(scene_path.read_text())["actors"][0]["robot-config"]["sensors"][0]["capture-settings"][0]["streaming-enabled"])
 
+    def test_runtime_scene_throttles_front_rgbd_only_without_video(self) -> None:
+        from tempfile import TemporaryDirectory
+        from harbor.part_recheck import _load_runtime_scene
+
+        with TemporaryDirectory() as directory:
+            scene_path = Path(directory) / "scene.json"
+            front = {"id": "FrontCamera", "capture-interval": 0.0333333,
+                     "capture-settings": [{"image-type": 2, "streaming-enabled": False}]}
+            chase = {"id": "Chase", "capture-interval": 0.0333333}
+            slow_front = {**front, "capture-interval": 0.3}
+            scene_path.write_text(json.dumps({"actors": [
+                {"robot-config": {"sensors": [front, chase]}},
+                {"robot-config": {"sensors": [slow_front]}},
+            ]}))
+
+            runtime = _load_runtime_scene(scene_path)
+            sensors = runtime["actors"][0]["robot-config"]["sensors"]
+            self.assertEqual(sensors[0]["capture-interval"], 0.2)
+            self.assertTrue(sensors[0]["capture-settings"][0]["streaming-enabled"])
+            self.assertEqual(sensors[1], chase)
+            self.assertEqual(runtime["actors"][1]["robot-config"]["sensors"][0]["capture-interval"], 0.3)
+
+            recording = _load_runtime_scene(scene_path, record_video=True)
+            recording_front = recording["actors"][0]["robot-config"]["sensors"][0]
+            self.assertEqual(recording_front["capture-interval"], front["capture-interval"])
+            self.assertTrue(recording_front["capture-settings"][0]["streaming-enabled"])
+            capture_only = _load_runtime_scene(scene_path, enable_depth_stream=False)
+            self.assertEqual(capture_only["actors"][0]["robot-config"]["sensors"][0], front)
+
     def test_rgbd_capture_records_serializable_quality_result(self) -> None:
         from tempfile import TemporaryDirectory
         from unittest.mock import Mock
