@@ -43,7 +43,7 @@ from common.sensors import decode_image
 from common.start_state import start_state_check
 from coordination.visual_servo import (
     DEFAULT_DINO_WEIGHTS, DEFAULT_STATS_EPISODE, NativeWindDriver, SharedDinoMatcher,
-    hold_dob_hover, run_dino_visual_servo,
+    hold_dob_hover, is_suspect_tiny_eccentric_part, run_dino_visual_servo,
 )
 from control.capture_quality import evaluate_capture_quality
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
@@ -180,6 +180,8 @@ AIRPORT_VIEWPOINT_SYSTEM_PROMPT = (
 AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT = (
     "你是机场灾后无人机视觉定损员。按先描述证据、后列部位、最后定级的顺序复核指定部位。"
     "检查飞机机翼、垂尾、起落架的结构连续性，机库屋顶和大门是否掀落变形，以及塔台柱体是否剥落。"
+    "确认目标完好无损时，damage_severity 为 intact、verdict 为 ruled_out、damaged_parts 为空；"
+    "确认局部或主体存在损伤时，verdict 为 confirmed、damage_severity 为 minor 或 severe；"
     "如果没有清晰近景，part_clearly_visible 为 false，verdict 为 still_uncertain，damage_severity 为 uncertain，"
     "damaged_parts 为空。只依据眼前可见的损伤证据，按 JSON Schema 输出简体中文。"
 )
@@ -1260,7 +1262,17 @@ async def _prepare_selected_template_async(*args, **kwargs):
 
 def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m):
     selected = metadata.get("selector", {})
-    if selector is None or selected.get("selection_status") != "intact_d0" or depth_m <= 0:
+    if selector is None or depth_m <= 0:
+        return {}
+    whole_roi = metadata.get("whole_roi")
+    part_roi = metadata.get("part_roi")
+    suspect_tiny_ecc = bool(
+        selected.get("selection_status") == "grounded"
+        and whole_roi is not None
+        and part_roi is not None
+        and is_suspect_tiny_eccentric_part(whole_roi, part_roi)
+    )
+    if selected.get("selection_status") != "intact_d0" and not suspect_tiny_ecc:
         return {}
 
     def reselect(info):
@@ -1278,6 +1290,7 @@ def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m):
             **(servo_input["part_tracking"] or {}),
             "template_image": str(image_path), "whole_roi": servo_input["template_roi"],
             "lora_level": provenance["selector"]["lora_level"],
+            "midrange_trigger_reason": "suspect_tiny_eccentric" if suspect_tiny_ecc else "intact_d0",
             "selector": provenance["selector"], "depth_path": str(depth_path),
         }
 
@@ -1854,6 +1867,7 @@ async def run_benchmark(
                                 **servo_defaults,
                                 "camera_pitch_deg": scfg["camera_pitch_deg"],
                                 "stop_dist_m": tgt_stop_dist,
+                                "max_span_stop_dist_m": min(13.5, round(0.90 * float(scoring.get("part_clear_max_dist_m", 15.0)), 2)),
                                 "min_alt_m": float(tgt["min_alt_m"]),
                                 "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
                                 **condition_template_input,
@@ -2102,6 +2116,7 @@ async def run_benchmark(
                                     **servo_defaults,
                                     "camera_pitch_deg": scfg["camera_pitch_deg"],
                                     "stop_dist_m": tgt_stop_dist,
+                                    "max_span_stop_dist_m": min(13.5, round(0.90 * float(scoring.get("part_clear_max_dist_m", 15.0)), 2)),
                                     "min_alt_m": float(tgt["min_alt_m"]),
                                     "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
                                     **condition_template_input,
@@ -2214,6 +2229,10 @@ async def run_benchmark(
                     if final_depth_m is None and len(ep_captures) > 1:
                         final_depth_m = ep_captures[-1]["geometry"].get("center_depth_m")
 
+                    effective_stop_dist = (
+                        float(servo_summary.get("effective_stop_dist_m", tgt_stop_dist))
+                        if servo_summary is not None else tgt_stop_dist
+                    )
                     trial = {
                         "target_id": tid,
                         "neutral_id": tgt["neutral_id"],
@@ -2224,8 +2243,9 @@ async def run_benchmark(
                         "maneuver_taken": maneuver_taken,
                         "servo_stop_reason": servo_summary.get("stop_reason") if servo_summary else None,
                         "final_depth_m": final_depth_m,
-                        "target_stop_dist_m": tgt_stop_dist,
-                        "stop_dist_err_m": round(abs(float(final_depth_m) - tgt_stop_dist), 3) if final_depth_m is not None else None,
+                        "nominal_stop_dist_m": tgt_stop_dist,
+                        "target_stop_dist_m": effective_stop_dist,
+                        "stop_dist_err_m": round(abs(float(final_depth_m) - effective_stop_dist), 3) if final_depth_m is not None else None,
                         "best_part_visible": best_vis,
                         "best_part_clear": best_clear,
                         "best_legacy_part_visible": any(c["geometry"]["legacy_part_visible"] for c in ep_captures),

@@ -19,7 +19,7 @@ from pathlib import Path
 import threading
 import time
 from types import SimpleNamespace
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 import cv2
 import h5py
@@ -400,6 +400,114 @@ def query_part_window(matcher, rgb, depth, proto, center, width, gate_max_d):
         full_response[y0:y1, x0:x1] = cv2.resize(response, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
         response = full_response
     return (*((full_center * 2) - 1), mass, peak, response, actual.tolist())
+
+
+def part_roi_geometry(whole_roi: Sequence[float] | np.ndarray, part_roi: Sequence[float] | np.ndarray) -> dict[str, float]:
+    """Compute zero-GT normalized geometric ratios of `part_roi` inside `whole_roi`."""
+    wx0, wy0, wx1, wy1 = [float(v) for v in whole_roi]
+    px0, py0, px1, py1 = [float(v) for v in part_roi]
+    ww = max(1e-6, wx1 - wx0)
+    wh = max(1e-6, wy1 - wy0)
+    pw = max(0.0, px1 - px0)
+    ph = max(0.0, py1 - py0)
+    wcx = 0.5 * (wx0 + wx1)
+    wcy = 0.5 * (wy0 + wy1)
+    pcx = 0.5 * (px0 + px1)
+    pcy = 0.5 * (py0 + py1)
+    return {
+        "area_ratio": (pw * ph) / (ww * wh),
+        "min_side_ratio": min(pw / ww, ph / wh),
+        "eccentricity": math.hypot((pcx - wcx) / (0.5 * ww), (pcy - wcy) / (0.5 * wh)),
+        "pw": pw,
+        "ph": ph,
+    }
+
+
+def is_suspect_tiny_eccentric_part(
+    whole_roi: Sequence[float] | np.ndarray,
+    part_roi: Sequence[float] | np.ndarray,
+    *,
+    max_area_ratio: float = 0.035,
+    min_eccentricity: float = 0.45,
+    min_side_ratio: float = 0.12,
+) -> bool:
+    """Flag tiny/edge-pinned Stage-1 part boxes for mandatory midrange re-verification."""
+    geom = part_roi_geometry(whole_roi, part_roi)
+    return (geom["area_ratio"] < max_area_ratio and geom["eccentricity"] > min_eccentricity) or (
+        geom["min_side_ratio"] < min_side_ratio
+    )
+
+
+def stabilize_extreme_part_roi(
+    whole_roi: Sequence[float] | np.ndarray,
+    part_roi: Sequence[float] | np.ndarray,
+    *,
+    trigger_area_ratio: float = 0.015,
+    trigger_min_side_ratio: float = 0.10,
+    min_side_frac: float = 0.22,
+) -> tuple[list[float], bool]:
+    """Expand an extreme tiny/edge part box inward toward `whole_roi` center to prevent cutoff."""
+    geom = part_roi_geometry(whole_roi, part_roi)
+    if geom["area_ratio"] >= trigger_area_ratio and geom["min_side_ratio"] >= trigger_min_side_ratio:
+        return [float(v) for v in part_roi], False
+
+    x0, y0, x1, y1 = [float(v) for v in part_roi]
+    wx0, wy0, wx1, wy1 = [float(v) for v in whole_roi]
+    ww, wh = max(1e-6, wx1 - wx0), max(1e-6, wy1 - wy0)
+    wcx, wcy = 0.5 * (wx0 + wx1), 0.5 * (wy0 + wy1)
+    pcx, pcy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+
+    def _expand_axis(a0: float, a1: float, lo_b: float, hi_b: float, ac: float, wc: float, w_span: float) -> tuple[float, float]:
+        target = max(a1 - a0, min_side_frac * w_span)
+        need = max(0.0, target - (a1 - a0))
+        if need <= 0.0:
+            return a0, a1
+        if ac >= wc:
+            na0 = max(lo_b, a0 - 0.85 * need)
+            rem = 0.85 * need - (a0 - na0)
+            na1 = min(hi_b, a1 + 0.15 * need + rem)
+        else:
+            na1 = min(hi_b, a1 + 0.85 * need)
+            rem = 0.85 * need - (na1 - a1)
+            na0 = max(lo_b, a0 - 0.15 * need - rem)
+        return round(min(a0, na0), 6), round(max(a1, na1), 6)
+
+    nx0, nx1 = _expand_axis(x0, x1, wx0, wx1, pcx, wcx, ww)
+    ny0, ny1 = _expand_axis(y0, y1, wy0, wy1, pcy, wcy, wh)
+    return [nx0, ny0, nx1, ny1], True
+
+
+def compute_span_aware_stop_dist(
+    base_stop_dist_m: float,
+    part_roi: Sequence[float] | np.ndarray | None,
+    reference_depth_m: float | None,
+    *,
+    overflow_trigger: float = 1.15,
+    target_fill: float = 0.80,
+    max_stop_dist_m: float = 13.5,
+) -> tuple[float, dict[str, Any] | None]:
+    """Increase nominal standoff when predicted part angular span would overflow the close-up frame."""
+    if part_roi is None or reference_depth_m is None or reference_depth_m <= 0.0 or base_stop_dist_m <= 0.0:
+        return float(base_stop_dist_m), None
+    pw = max(0.0, float(part_roi[2]) - float(part_roi[0]))
+    ph = max(0.0, float(part_roi[3]) - float(part_roi[1]))
+    max_span = max(pw, ph)
+    proj_max = max_span * (float(reference_depth_m) / float(base_stop_dist_m))
+    if proj_max <= overflow_trigger:
+        return float(base_stop_dist_m), None
+    eff_stop = round(
+        max(float(base_stop_dist_m), min(float(max_stop_dist_m), float(reference_depth_m) * max_span / target_fill)),
+        2,
+    )
+    if eff_stop <= base_stop_dist_m:
+        return float(base_stop_dist_m), None
+    return eff_stop, {
+        "nominal_stop_dist_m": round(float(base_stop_dist_m), 2),
+        "effective_stop_dist_m": eff_stop,
+        "reference_depth_m": round(float(reference_depth_m), 2),
+        "max_part_span_norm": round(max_span, 4),
+        "projected_frame_fill_at_nominal": round(proj_max, 3),
+    }
 
 class ServoFrameBuffer:
     """Thread-safe synchronized RGB + Depth frame subscriber for one active servo UAV.
@@ -814,17 +922,35 @@ async def run_dino_visual_servo(
     part_proto = None
     part_patch_count = None
     part_width = None
+    eff_part_roi = None
+    roi_bridged = False
     if part_cfg is not None:
+        if roi is not None:
+            eff_part_roi, roi_bridged = stabilize_extreme_part_roi(roi, part_cfg["part_roi"])
+        else:
+            eff_part_roi = [float(v) for v in part_cfg["part_roi"]]
+        part_cfg = {**part_cfg, "effective_part_roi": eff_part_roi, "roi_inward_bridged": roi_bridged}
         part_proto, part_patch_count, part_width = matcher.build_part_prototype(
-            template_image_path, part_cfg["part_roi"], roi)
-        whole = np.asarray(roi)
-        part = np.asarray(part_cfg["part_roi"])
-        part_offset = (part[:2] + part[2:] - whole[:2] - whole[2:]) / 2
+            template_image_path, eff_part_roi, roi)
+        if roi is not None:
+            whole = np.asarray(roi)
+            part = np.asarray(eff_part_roi)
+            part_offset = (part[:2] + part[2:] - whole[:2] - whole[2:]) / 2
+        else:
+            part_offset = np.zeros(2, dtype=float)
 
     pitch_deg = float(servo_cfg.get("camera_pitch_deg", -30.0))
     stop_dist = float(servo_cfg.get("stop_dist_m", 5.8))
     if "min_safe_stop_dist_m" in servo_cfg or "stop_dist_m" not in servo_cfg:
         stop_dist = max(stop_dist, float(servo_cfg.get("min_safe_stop_dist_m", 3.5)))
+    base_stop_dist = stop_dist
+    enable_span_stop = bool(servo_cfg.get("enable_span_aware_stop_dist", True))
+    max_span_stop_dist = float(servo_cfg.get("max_span_stop_dist_m", 13.5))
+    span_stop_adj = None
+    if part_cfg is not None and enable_span_stop:
+        stop_dist, span_stop_adj = compute_span_aware_stop_dist(
+            base_stop_dist, eff_part_roi, part_cfg.get("reference_depth_m"), max_stop_dist_m=max_span_stop_dist,
+        )
     quality_cfg = CaptureQualityConfig(**(servo_cfg.get("capture_quality_config") or {}))
     capture_quality = None
     depth_arr = None
@@ -1081,7 +1207,11 @@ async def run_dino_visual_servo(
 
             switch_after_step = standoff_settled = False
             if dt != last_depth_ts:
-                if part_cfg is not None and part_stage == "whole":
+                if (
+                    part_cfg is not None
+                    and part_stage == "whole"
+                    and not (midrange_enabled and midrange_event is None)
+                ):
                     switch_hit = valid_depth_lock and max(raw_dist, cur_dist) <= switch_depth
                     switch_streak = switch_streak + 1 if switch_hit else 0
                     switch_after_step = switch_streak >= 2
@@ -1306,26 +1436,40 @@ async def run_dino_visual_servo(
                         if "selector" in result:
                             midrange_event["selector"] = result["selector"]
                             midrange_event["depth_path"] = result.get("depth_path")
+                        if result.get("midrange_trigger_reason"):
+                            midrange_event["trigger_reason"] = result["midrange_trigger_reason"]
                         if result.get("part_roi") is not None and result.get("damage_template"):
-                            part_roi = result["part_roi"]
+                            raw_mid_part_roi = result["part_roi"]
+                            mid_whole = result.get("whole_roi", roi)
+                            if mid_whole is not None:
+                                eff_mid_part_roi, mid_bridged = stabilize_extreme_part_roi(mid_whole, raw_mid_part_roi)
+                            else:
+                                eff_mid_part_roi, mid_bridged = list(raw_mid_part_roi), False
                             source = result.get("template_image")
                             if source is not None:
                                 part_proto, part_patch_count, part_width = matcher.build_part_prototype(
-                                    source, part_roi, result.get("whole_roi", roi),
+                                    source, eff_mid_part_roi, mid_whole,
                                 )
                             else:
                                 part_proto, part_patch_count = matcher.build_prototype(result["damage_template"])
                                 part_width = float(np.clip(
-                                    2.3 * max(part_roi[2] - part_roi[0], part_roi[3] - part_roi[1]), 0.25, 1.0,
+                                    2.3 * max(eff_mid_part_roi[2] - eff_mid_part_roi[0], eff_mid_part_roi[3] - eff_mid_part_roi[1]), 0.25, 1.0,
                                 ))
                             part_cfg = {
-                                "part_roi": part_roi, "damage_template": result["damage_template"],
+                                "part_roi": raw_mid_part_roi,
+                                "effective_part_roi": eff_mid_part_roi,
+                                "roi_inward_bridged": mid_bridged,
+                                "damage_template": result["damage_template"],
                                 "template_image": source, "template_source": result.get("template_source", "midrange"),
                                 "reference_depth_m": result.get("reference_depth_m"),
                             }
                             reference_depth = float(part_cfg["reference_depth_m"] or cur_dist)
+                            if enable_span_stop:
+                                stop_dist, span_stop_adj = compute_span_aware_stop_dist(
+                                    base_stop_dist, eff_mid_part_roi, reference_depth, max_stop_dist_m=max_span_stop_dist,
+                                )
                             near_source_range = reference_depth
-                            near_center = (np.asarray(part_roi[:2]) + part_roi[2:]) / 2
+                            near_center = (np.asarray(eff_mid_part_roi[:2]) + eff_mid_part_roi[2:]) / 2
                             df = reference_depth
                             xf = yf = None
                             part_stage = "part"
@@ -1342,7 +1486,9 @@ async def run_dino_visual_servo(
                                         "t_s": round(time.monotonic() - t0, 3),
                                         "stage": part_stage,
                                         "depth_m": round(eff_dist, 3),
-                                        "part_roi": list(part_roi),
+                                        "part_roi": list(eff_mid_part_roi),
+                                        "raw_part_roi": list(raw_mid_part_roi),
+                                        "roi_inward_bridged": mid_bridged,
                                         "damage_template": str(result["damage_template"]),
                                         "midrange_reselect": "triggered_switched",
                                         "pose_ned": [round(float(pos["x"]), 3), round(float(pos["y"]), 3), round(float(pos["z"]), 3)],
@@ -1439,6 +1585,9 @@ async def run_dino_visual_servo(
             "final_stage": part_stage, "stage_events": stage_events,
         },
         **({"midrange_reselect": midrange_event} if midrange_enabled else {}),
+        "nominal_stop_dist_m": base_stop_dist,
+        "effective_stop_dist_m": stop_dist,
+        "span_stop_adjustment": span_stop_adj,
         "stop_reason": stop_reason,
         "succeeded": (stop_reason in ("range_confirmed", "standoff_settled") or
                       (part_cfg is None and stop_reason in ("depth_guard", "altitude_guard"))),

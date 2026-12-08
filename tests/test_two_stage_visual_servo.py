@@ -294,6 +294,99 @@ class TwoStageServoTests(unittest.TestCase):
         callback.assert_not_called()
         self.assertEqual(result["stop_reason"], "depth_guard")
 
+    def test_suspect_tiny_eccentric_and_inward_bridge(self):
+        whole = [0.40, 0.40, 0.60, 0.60]
+        # Vessel_037-like tiny edge box: area_ratio ~0.45%, ecc ~0.75, min_side=0.05
+        tiny_edge = [0.57, 0.49, 0.58, 0.52]
+        self.assertTrue(servo.is_suspect_tiny_eccentric_part(whole, tiny_edge))
+        bridged, did_bridge = servo.stabilize_extreme_part_roi(whole, tiny_edge)
+        self.assertTrue(did_bridge)
+        self.assertLessEqual(bridged[0], tiny_edge[0])
+        self.assertGreaterEqual(bridged[2], tiny_edge[2])
+        self.assertLessEqual(bridged[1], tiny_edge[1])
+        self.assertGreaterEqual(bridged[3], tiny_edge[3])
+        # Shifted center moved inward toward whole center 0.50 (original pcx=0.575)
+        self.assertLess(0.5 * (bridged[0] + bridged[2]), 0.5 * (tiny_edge[0] + tiny_edge[2]))
+        self.assertGreaterEqual(bridged[0], whole[0])
+        self.assertLessEqual(bridged[2], whole[2])
+
+        # Aircraft_009-like (area_ratio ~2.1%, min_side ~0.125, ecc ~0.60):
+        # triggers midrange re-verify, does NOT trigger extreme inward bridge.
+        small_wing = [0.41, 0.42, 0.435, 0.454]
+        self.assertTrue(servo.is_suspect_tiny_eccentric_part(whole, small_wing))
+        unchanged, bridged_flag = servo.stabilize_extreme_part_roi(whole, small_wing)
+        self.assertFalse(bridged_flag)
+        self.assertEqual(unchanged, small_wing)
+
+        # Normal centered defect (area_ratio ~11%, min_side ~0.33): triggers neither.
+        normal = [0.46, 0.46, 0.53, 0.53]
+        self.assertFalse(servo.is_suspect_tiny_eccentric_part(whole, normal))
+        unchanged_norm, norm_flag = servo.stabilize_extreme_part_roi(whole, normal)
+        self.assertFalse(norm_flag)
+        self.assertEqual(unchanged_norm, normal)
+
+    def test_midrange_reverify_runs_before_r1_part_switch_and_falls_back_on_d0(self):
+        # 1) When R1 has a stabilized tiny part_cfg AND midrange returns a fresh box,
+        # midrange must run BEFORE R1 part_switch_depth_m (35m > 30m) and replace part_roi.
+        cb_switch = Mock(return_value={
+            "part_roi": [.48, .44, .56, .54], "damage_template": "mid_part.jpg",
+            "template_image": "mid_settled.jpg", "whole_roi": [.25, .25, .75, .75],
+            "reference_depth_m": 28.5, "lora_level": "D2",
+            "midrange_trigger_reason": "suspect_tiny_eccentric",
+        })
+        res1, matcher1 = self.run_sequence(
+            [(1, 32), (2, 29), (3, 28.5), (4, 6.3), (5, 6.2)],
+            part_tracking={"part_roi": [.76, .48, .78, .52], "reference_depth_m": 50.0},
+            part_switch_depth_m=35.0,
+            runner_options={"midrange_reselect_cb": cb_switch, "midrange_reselect_depth_m": 30.0},
+        )
+        cb_switch.assert_called_once()
+        # First build_part_prototype got bridged R1 box, second got clean midrange box.
+        self.assertEqual(matcher1.build_part_prototype.call_count, 2)
+        r1_eff_arg = matcher1.build_part_prototype.call_args_list[0].args[1]
+        self.assertGreater(r1_eff_arg[2] - r1_eff_arg[0], 0.10)
+        self.assertEqual(matcher1.build_part_prototype.call_args_list[1].args[1], [.48, .44, .56, .54])
+        self.assertEqual(res1["midrange_reselect"]["status"], "triggered_switched")
+        self.assertEqual(res1["midrange_reselect"]["trigger_reason"], "suspect_tiny_eccentric")
+        self.assertEqual(res1["stop_reason"], "range_confirmed")
+
+        # 2) If midrange unexpectedly confirms D0, it falls back cleanly to R1 stabilized part_cfg.
+        cb_d0 = Mock(return_value={"lora_level": "D0", "midrange_trigger_reason": "suspect_tiny_eccentric"})
+        res2, matcher2 = self.run_sequence(
+            [(1, 29), (2, 28), (3, 27), (4, 6.3), (5, 6.1), (6, 6.0)],
+            part_tracking={"part_roi": [.76, .48, .78, .52], "reference_depth_m": 50.0},
+            part_switch_depth_m=35.0,
+            runner_options={"midrange_reselect_cb": cb_d0, "midrange_reselect_depth_m": 30.0},
+        )
+        cb_d0.assert_called_once()
+        self.assertEqual(res2["midrange_reselect"]["status"], "confirmed_d0")
+        self.assertTrue(res2["part_tracking"]["roi_inward_bridged"])
+        self.assertEqual(res2["part_tracking"]["final_stage"], "part")
+        self.assertEqual(res2["stop_reason"], "range_confirmed")
+
+    def test_span_aware_stop_dist_only_expands_overflowing_part(self):
+        # Tall tower: ph=0.292 at 68.1m -> 2.48x height at 8.0m -> capped cleanly at 13.5m.
+        eff_tower, adj_tower = servo.compute_span_aware_stop_dist(8.0, [0.40, 0.25, 0.524, 0.542], 68.1)
+        self.assertEqual(eff_tower, 13.5)
+        self.assertIsNotNone(adj_tower)
+        self.assertAlmostEqual(adj_tower["projected_frame_fill_at_nominal"], 2.486, places=2)
+
+        # Normal part: ph=0.065 at 79.7m -> 0.65x at 8.0m -> untouched.
+        eff_norm, adj_norm = servo.compute_span_aware_stop_dist(8.0, [0.47, 0.485, 0.523, 0.550], 79.7)
+        self.assertEqual(eff_norm, 8.0)
+        self.assertIsNone(adj_norm)
+
+        # Closed-loop servo honors expanded effective_stop_dist_m=13.5m.
+        res, _ = self.run_sequence(
+            [(1, 35), (2, 20), (3, 13.0), (4, 12.8), (5, 12.6)],
+            template_roi=[0.35, 0.15, 0.65, 0.85],
+            part_tracking={"part_roi": [0.40, 0.25, 0.524, 0.542], "reference_depth_m": 68.1},
+            stop_dist_m=8.0, max_span_stop_dist_m=13.5, part_switch_depth_m=22.0,
+        )
+        self.assertEqual(res["nominal_stop_dist_m"], 8.0)
+        self.assertEqual(res["effective_stop_dist_m"], 13.5)
+        self.assertEqual(res["stop_reason"], "range_confirmed")
+
 
 if __name__ == "__main__":
     unittest.main()

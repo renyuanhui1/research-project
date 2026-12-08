@@ -339,6 +339,35 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.assertEqual(s["occluded"]["active_viewpoint"]["part_clear_count"], 1)
         self.assertAlmostEqual(s["occluded"]["active_viewpoint"]["mean_stop_dist_err_m"], 0.2, places=2)
 
+    def test_midrange_reselect_arms_for_suspect_tiny_eccentric_grounded_roi(self) -> None:
+        from harbor.part_recheck import _midrange_reselect_options
+
+        selector = Mock()
+        # Normal centered grounded ROI does NOT arm midrange reselection.
+        normal_meta = {
+            "whole_roi": [0.40, 0.40, 0.60, 0.60],
+            "part_roi": [0.46, 0.46, 0.54, 0.54],
+            "selector": {"selection_status": "grounded"},
+        }
+        self.assertEqual(_midrange_reselect_options(selector, normal_meta, Path("unused"), "OBJ-1", 30.0), {})
+
+        # Tiny eccentric Vessel_037-like ROI DOES arm midrange reselection.
+        tiny_meta = {
+            "whole_roi": [0.449, 0.398, 0.567, 0.606],
+            "part_roi": [0.541, 0.510, 0.547, 0.530],
+            "selector": {"selection_status": "grounded"},
+        }
+        opts = _midrange_reselect_options(selector, tiny_meta, Path("unused"), "Vessel_037", 30.0)
+        self.assertIn("midrange_reselect_cb", opts)
+        self.assertEqual(opts["midrange_reselect_depth_m"], 30.0)
+
+    def test_airport_final_prompt_specifies_ruled_out_for_intact(self) -> None:
+        from harbor.part_recheck import AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT
+
+        self.assertIn("ruled_out", AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT)
+        self.assertIn("intact", AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT)
+        self.assertIn("confirmed", AIRPORT_FINAL_ASSESS_SYSTEM_PROMPT)
+
     def test_standalone_vlm_none_skips_remote_server(self) -> None:
         vlm = HarborPartVLM(backend="none")
         dummy = VLMImage(image_id="IMG-1", view_type="test", image_path=Path("/tmp/nonexistent.jpg"))
