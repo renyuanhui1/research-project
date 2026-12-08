@@ -138,6 +138,55 @@ class DamageTemplateSelectorTests(unittest.TestCase):
         self.selector = selector_mod.DamageTemplateSelector(self.assessor, self.grounder)
         self.output = self.root / "selection"
 
+    def test_detect_whole_saves_only_whole_target_artifacts(self):
+        detection = selector_mod.CropDetection("gdino_t025", "ship", .9, (60, 25, 140, 75), (40, 10, 160, 90), 11.0)
+        self.assessor.detect_crop.return_value = detection
+        self.selector.overrides = {"target": (.1, .1, .2, .2)}
+        self.output.mkdir()
+        stale = self.output / "damage_template.jpg"
+        stale.touch()
+        with patch.object(selector_mod.ImageDraw.ImageDraw, "text", autospec=True) as caption:
+            spec = self.selector.detect_whole(self.image_path, self.output, target_id="target", role="oblique")
+        self.assessor.detect_crop.assert_called_once_with(self.image_path)
+        self.assessor.assess.assert_not_called()
+        self.grounder.locate.assert_not_called()
+        self.assertEqual(caption.call_args.args[2], "GDINO-only | deferred_midrange")
+        self.assertEqual((spec.roi_source, spec.role, spec.selection_status), ("gdino_only", "oblique", "deferred_midrange"))
+        self.assertEqual(spec.whole_target_bbox_xyxy, detection.crop_bbox_xyxy)
+        self.assertEqual(spec.whole_target_roi_norm, (.2, .1, .8, .9))
+        self.assertFalse(spec.has_suspected_damage)
+        self.assertFalse(stale.exists())
+        with Image.open(spec.whole_crop_path) as crop:
+            self.assertEqual(crop.size, (120, 80))
+        with Image.open(spec.overlay_path) as overlay:
+            red, _, blue = overlay.getpixel((40, 50))
+            self.assertGreater(blue, red)
+        meta = json.loads(Path(spec.metadata_path).read_text())
+        for field in ("damage_bbox_xyxy", "damage_roi_norm", "damage_template_path", "lora_level",
+                      "bbox_1000", "confidence_percent", "vlm_latency_ms"):
+            self.assertIsNone(meta[field], field)
+        for field in ("lora_damage_level_zh", "lora_basis", "lora_raw_output", "located_part", "visual_verification_notes"):
+            self.assertEqual(meta[field], "", field)
+        self.assertEqual((meta["gdino_ms"], meta["lora_ms"]), (11.0, 0.0))
+
+    def test_detect_whole_accepts_legacy_assessor_and_validates_crop(self):
+        selector = selector_mod.DamageTemplateSelector(Mock(spec=["assess"]), self.grounder)
+        selector.assessor.assess.return_value = assessment()
+        self.output.mkdir()
+        stale_crop = self.output / "whole_crop.jpg"
+        stale_crop.touch()
+        spec = selector.detect_whole(self.image_path, self.output, save_crops=False)
+        self.assertEqual(spec.det_class, "ship")
+        self.assertIsNone(spec.lora_level)
+        self.assertIsNone(spec.whole_crop_path)
+        self.assertFalse(stale_crop.exists())
+        selector.assessor.assess.assert_called_once_with(self.image_path)
+        self.grounder.locate.assert_not_called()
+
+        selector.assessor.assess.return_value = assessment()._replace(crop_bbox_xyxy=(40, 10, 201, 90))
+        with self.assertRaisesRegex(ValueError, "Invalid GDINO crop"):
+            selector.detect_whole(self.image_path, self.output)
+
     def test_m1_maps_crop_box_with_six_percent_margin_and_saves_artifacts(self):
         spec = self.selector.select(self.image_path, self.output, target_id="SECRET_TARGET")
         self.assertEqual(spec.selection_status, "grounded")
@@ -269,6 +318,34 @@ class DamageTemplateSelectorTests(unittest.TestCase):
 
 
 class SelectorBackendTests(unittest.TestCase):
+    def test_detect_only_worker_skips_loading_and_running_lora(self):
+        data = BytesIO()
+        Image.new("L", (16, 12)).save(data, format="PNG")
+        encoded = base64.b64encode(data.getvalue()).decode("ascii")
+        detection = selector_mod.CropDetection("gdino_t025", "building", .9, None, (1, 2, 10, 7), 1.0)
+        detector = Mock(
+            DEFAULT_CHECKPOINT="checkpoint", DEFAULT_PROCESSOR="processor", decode_rgb=dino.decode_rgb,
+            assess_image=Mock(return_value=detection._asdict()),
+        )
+        requests = [json.dumps({"mode": "detect_only", "image_b64": encoded, **options})
+                    for options in ({}, {"is_road": True})]
+        infer = Mock()
+        with (
+            patch.object(sys, "stdin", StringIO("\n".join(requests))),
+            patch.object(sys, "stdout", StringIO()) as output,
+            patch.object(worker, "load_lora_assessor", return_value=infer) as load,
+        ):
+            worker.run_worker(detector, serve_jsonl=True)
+        ready, default, road = map(json.loads, output.getvalue().splitlines())
+        self.assertEqual(ready, {"ready": True})
+        self.assertEqual(default, {"ok": True, **detection._asdict(), "crop_bbox_xyxy": [1, 2, 10, 7]})
+        self.assertEqual(road, default)
+        for call, is_road in zip(detector.assess_image.call_args_list, (False, True), strict=True):
+            self.assertIs(call.args[0], detector.load_detector.return_value)
+            self.assertEqual((call.args[1].mode, call.args[1].size, call.kwargs), ("RGB", (16, 12), {"is_road": is_road}))
+        load.assert_not_called()
+        infer.assert_not_called()
+
     def test_worker_accepts_legacy_crop_and_direct_reassessment_in_one_stream(self):
         def encode(mode, size):
             buffer = BytesIO()
@@ -354,8 +431,10 @@ class SelectorBackendTests(unittest.TestCase):
     def test_direct_assessment_reuses_the_legacy_ssh_worker(self):
         proc = Mock(stdin=BytesIO(), stdout=BytesIO(), poll=Mock(return_value=None))
         crop = assessment()
+        detection = selector_mod.CropDetection(*(getattr(crop, field) for field in selector_mod.CropDetection._fields))
         grade = selector_mod.LoraAssessment(*(crop._asdict()[field] for field in selector_mod.LoraAssessment._fields))
-        replies = [{"ready": True}, {"ok": True, **crop._asdict()}, *([{"ok": True, **grade._asdict()}] * 2)]
+        replies = [{"ready": True}, {"ok": True, **detection._asdict()}, {"ok": True, **crop._asdict()},
+                   *([{"ok": True, **grade._asdict()}] * 2)]
         with TemporaryDirectory() as tmp:
             photo = Path(tmp) / "round1.jpg"
             Image.new("RGB", (11, 8)).save(photo)
@@ -365,13 +444,16 @@ class SelectorBackendTests(unittest.TestCase):
                 patch.object(selector_mod.subprocess, "Popen", return_value=proc) as start,
                 patch.object(backend, "_read_reply", side_effect=replies),
             ):
+                self.assertEqual(backend.detect_crop(photo), detection)
                 self.assertEqual(backend.assess(photo), crop)
                 with self.assertRaises(ValueError):
                     backend.assess_images([])
                 self.assertEqual(backend.assess_images([photo, close]), grade)
                 self.assertEqual(backend.assess_images([close]), grade)
                 start.assert_called_once()
-                _, multi, single = map(json.loads, proc.stdin.getvalue().splitlines())
+                detect, _, multi, single = map(json.loads, proc.stdin.getvalue().splitlines())
+                self.assertEqual(detect, {"mode": "detect_only", "is_road": False,
+                                          "image_b64": multi["images_b64"][0]})
                 self.assertEqual(multi["mode"], "reassess")
                 self.assertEqual(base64.b64decode(multi["images_b64"][0]), photo.read_bytes())
                 self.assertEqual(multi["images_b64"][1:], single["images_b64"])
@@ -462,6 +544,7 @@ class PartRecheckSelectorTests(unittest.TestCase):
         argv = ["--mode", "run", "--out", "test"]
         defaults = part_recheck.parse_args(argv)
         self.assertEqual(defaults.roi_source, "preset")
+        self.assertEqual(defaults.initial_assess_mode, "far")
         self.assertEqual(defaults.midrange_reselect_depth_m, 30.0)
         self.assertEqual(defaults.selector_ssh_host, "ryh2025@192.168.31.237")
         self.assertEqual(defaults.selector_model, "qwen3.5:27b")
@@ -547,11 +630,14 @@ class PartRecheckSelectorTests(unittest.TestCase):
                     selected_conditions={"preset_recheck", "active_viewpoint"},
                 ))
             orbit.assert_awaited_once()
+            self.assertEqual(report["meta"]["initial_assess_mode"], "far")
             self.assertEqual(stage.await_count, 3)
             self.assertTrue(all(call.kwargs.get("precise") is True for call in stage.await_args_list))
             self.assertEqual([c.args[0].stem for c in assessor.assess.call_args_list],
                              ["round1_far", "round2_active_relay"])
             direct, active = report["trials"]
+            self.assertEqual(direct["round1_template"]["initial_assess_mode"], "far")
+            assessor.detect_crop.assert_not_called()
             self.assertEqual(direct["round1_template"], active["round1_template"])
             self.assertEqual(active["selector_relay"]["role"], "round2_relay")
             self.assertEqual(active["servo_template"]["reference_depth_m"], 19.0)

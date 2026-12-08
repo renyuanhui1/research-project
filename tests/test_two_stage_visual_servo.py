@@ -284,6 +284,29 @@ class TwoStageServoTests(unittest.TestCase):
         self.assertEqual(result["midrange_reselect"]["status"], "confirmed_d0")
         self.assertEqual([row["tracking_stage"] for row in result["trace"]], ["whole"] * 3)
 
+    def test_midrange_stop_exits_on_hover_without_running_another_step(self):
+        for options, status in (({}, "triggered_stop"), ({"midrange_status": "triggered_intact_stop"}, "triggered_intact_stop")):
+            with self.subTest(status=status):
+                callback = Mock(return_value={"lora_level": "D0", "stop_servo": True, **options})
+                recorder = Mock()
+                result, matcher = self.run_sequence(
+                    [(1, 29), (2, 28), (3, 6.3), (4, 6.1)],
+                    part_tracking=None, runner_options={
+                        "midrange_reselect_cb": callback, "midrange_reselect_depth_m": 30.0,
+                        "recorder": recorder,
+                    },
+                )
+                callback.assert_called_once()
+                matcher.build_part_prototype.assert_not_called()
+                self.assertIsNone(result["part_tracking"])
+                self.assertEqual(result["stop_reason"], "midrange_intact_d0")
+                self.assertTrue(result["midrange_reselect"]["stopped_servo"])
+                self.assertEqual(result["midrange_reselect"]["status"], status)
+                self.assertEqual(len(result["trace"]), 1)
+                self.assertEqual(result["trace"][0]["midrange_reselect"], status)
+                self.assertEqual(result["trace"][0]["cmd_body"], [0.0] * 4)
+                recorder.set_status.assert_called_with("part", "中距离复核完好，提前结案")
+
     def test_midrange_reselection_yields_to_depth_guard(self):
         callback = Mock()
         result, _ = self.run_sequence(

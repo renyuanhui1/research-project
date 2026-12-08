@@ -63,6 +63,15 @@ GROUNDING_SYS = (
 )
 
 
+class CropDetection(NamedTuple):
+    crop_source: str
+    det_class: str | None
+    det_confidence: float | None
+    det_bbox_xyxy: tuple[float, float, float, float] | None
+    crop_bbox_xyxy: PixelBox
+    gdino_ms: float
+
+
 class CropAssessment(NamedTuple):
     crop_source: str
     det_class: str | None
@@ -232,7 +241,7 @@ def _stop_process(proc, *, eof=False):
 
 
 class RemoteGDINOLoraWorker:
-    """Load both CUDA models once over SSH and serve images until stdin closes."""
+    """Serve images over SSH, loading LoRA on the first assessment request."""
 
     def __init__(self, host=DEFAULT_SSH_HOST, key=DEFAULT_SSH_KEY, python=DEFAULT_REMOTE_PYTHON,
                  timeout_s=180.0):
@@ -292,6 +301,10 @@ class RemoteGDINOLoraWorker:
 
     def assess(self, image):
         return self._request({"image_b64": _encode_image(image), "is_road": False}, CropAssessment)
+
+    def detect_crop(self, image: Path | Image.Image) -> CropDetection:
+        return self._request({"mode": "detect_only", "image_b64": _encode_image(image), "is_road": False},
+                             CropDetection)
 
     def assess_images(self, images: Sequence[Path | Image.Image]) -> LoraAssessment:
         if not images:
@@ -417,11 +430,31 @@ class DamageTemplateSelector:
                 close()
 
     def select(self, image_path, out_dir, *, target_id=None, role="round1_far", save_crops=True):
+        return self._select(image_path, out_dir, target_id=target_id, role=role, save_crops=save_crops,
+                            detect_only=False)
+
+    def detect_whole(self, image_path, out_dir, *, target_id=None, role="round1_far",
+                     save_crops=True) -> DamageTemplateSpec:
+        return self._select(image_path, out_dir, target_id=target_id, role=role, save_crops=save_crops,
+                            detect_only=True)
+
+    def _select(self, image_path, out_dir, *, target_id, role, save_crops, detect_only):
         start = time.perf_counter()
         image_path, out_dir = Path(image_path), Path(out_dir)
         with Image.open(image_path) as original:
             image = original.convert("RGB")
-        assessment = CropAssessment(*self.assessor.assess(image_path))
+        if detect_only:
+            if hasattr(self.assessor, "detect_crop"):
+                detection = CropDetection(*self.assessor.detect_crop(image_path))
+            else:
+                full = CropAssessment(*self.assessor.assess(image_path))
+                detection = CropDetection(*(getattr(full, field) for field in CropDetection._fields))
+            assessment = CropAssessment(
+                **detection._asdict(), lora_level=None, lora_damage_level_zh="", lora_basis="",
+                lora_raw_output="", lora_ms=0.0,
+            )
+        else:
+            assessment = CropAssessment(*self.assessor.assess(image_path))
         crop_box = tuple(assessment.crop_bbox_xyxy)
         x0, y0, x1, y1 = crop_box
         w, h = image.size
@@ -430,10 +463,12 @@ class DamageTemplateSelector:
         whole_roi = (x0 / w, y0 / h, x1 / w, y1 / h)
         crop = image.crop(crop_box)
 
-        damage_roi = self.overrides.get(target_id)
+        damage_roi = None if detect_only else self.overrides.get(target_id)
         level = assessment.lora_level
         grounding = GroundingResult("", None, "", None, None)
-        if damage_roi is not None:
+        if detect_only:
+            status = "deferred_midrange"
+        elif damage_roi is not None:
             damage_roi = validate_roi(damage_roi)
             status = "override"
         elif level == "D0":
@@ -476,8 +511,10 @@ class DamageTemplateSelector:
             left, top, right, bottom = damage_box
             color = "#ff463d" if status == "fallback_whole" else "#5eff61"
             draw.rectangle((left, top, right - 1, bottom - 1), outline=color, width=line_width)
-        caption = " | ".join(filter(None, (level or "Unknown", grounding.located_part or (
-            status if status != "intact_d0" else ""))))
+        caption = " | ".join(filter(None, (
+            "GDINO-only" if detect_only else level or "Unknown",
+            grounding.located_part or (status if status != "intact_d0" else ""),
+        )))
         draw.text((12, 12), caption, fill="white", stroke_width=2, stroke_fill="black")
         overlay_path = out_dir / "selector_overlay.jpg"
         overlay.save(overlay_path, quality=95)
@@ -485,8 +522,9 @@ class DamageTemplateSelector:
 
         fields = assessment._asdict()
         del fields["crop_bbox_xyxy"]
+        roi_source = "override" if status == "override" else "lora_27b"
         spec = DamageTemplateSpec(
-            roi_source="override" if status == "override" else "lora_27b", role=role,
+            roi_source="gdino_only" if detect_only else roi_source, role=role,
             image_path=str(image_path), whole_target_bbox_xyxy=crop_box, whole_target_roi_norm=whole_roi,
             whole_crop_path=str(crop_path) if save_crops else None, damage_bbox_xyxy=damage_box,
             damage_roi_norm=damage_roi, damage_template_path=str(template_path) if damage_box else None,

@@ -43,6 +43,7 @@ from harbor.part_recheck import (
     _camera_pose,
     _capture_rgbd,
     _load_harbor_runtime_scene,
+    _midrange_reselect_options,
     _prepare_selected_template_async,
     _stage_drone_at_start,
     _strip_runtime_arrays,
@@ -203,7 +204,7 @@ def _roof_handoff_point(
 
 async def _approach_roof(
     *, client, drone, cfg, tgt, tdir, matcher, selector, collision_flags, recorder,
-    controller, cbf_overrides,
+    controller, cbf_overrides, initial_assess_mode: str = "far",
 ) -> dict[str, Any]:
     approach = tgt["approach"]
     nid = tgt["neutral_id"]
@@ -211,16 +212,25 @@ async def _approach_roof(
     camera_id = cfg["camera_id"]
     fov_deg = float(cfg["camera_fov_deg"])
     col_before = collision_flags[drone_id]
+    defer_assessment = initial_assess_mode == "midrange"
     far = _capture_rgbd(drone, camera_id, tdir / "oblique_far")
     result: dict[str, Any] = {"capture": _strip_runtime_arrays(far), "steps": 0, "ready": False}
     if recorder is not None:
         recorder.set_status(nid, "远端斜视选框")
     image_path, template, metadata = await _prepare_selected_template_async(
         far, tdir / "selector", selector, target_id=tgt["target_id"], capture_role="task2_oblique_far",
+        detect_only=defer_assessment,
     )
     result["template"] = metadata
-    if template["part_tracking"] is None:
+    if not defer_assessment and template["part_tracking"] is None:
         return {**result, "stop_reason": "no_confirmed_roof_damage_roi"}
+    midrange_options = {}
+    if defer_assessment:
+        midrange_depth_m = float(cfg["approach_servo_defaults"].get("part_switch_depth_m", 30.0))
+        midrange_options = _midrange_reselect_options(
+            selector, metadata, tdir / "selector_midrange", tgt["target_id"], midrange_depth_m,
+            stop_on_intact_d0=True,
+        )
     servo = await run_dino_visual_servo(
         client=client, drone=drone, drone_id=drone_id, target_id=nid, matcher=matcher,
         template_image_path=image_path, collision_flags=collision_flags, recorder=recorder,
@@ -231,9 +241,17 @@ async def _approach_roof(
             "controller": controller,
             "cbf_config": dict(cbf_overrides or {}),
         },
+        **midrange_options,
     )
     (tdir / "approach_servo_trace.json").write_text(json.dumps(servo, ensure_ascii=False, indent=2), encoding="utf-8")
     result.update({k: v for k, v in servo.items() if k != "trace"})
+    if defer_assessment:
+        tracking = servo.get("part_tracking") or {}
+        midrange = servo.get("midrange_reselect") or {}
+        selection_status = (midrange.get("selector") or {}).get("selection_status")
+        if (servo["stop_reason"] == "midrange_intact_d0" or tracking.get("final_stage") != "part"
+                or midrange.get("status") != "triggered_switched" or selection_status not in {"grounded", "override"}):
+            return {**result, "stop_reason": "no_confirmed_roof_damage_roi"}
     if (servo["stop_reason"] not in {"range_confirmed", "standoff_settled"}
             or collision_flags[drone_id] != col_before or not servo["trace"][-1]["locked"]):
         return result
@@ -311,6 +329,7 @@ async def run_indoor_task(
     wind_gust_period_s: float = 10.0,
     selector: DamageTemplateSelector | None = None,
     dino_device: str | None = None,
+    initial_assess_mode: str = "far",
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
 
@@ -400,6 +419,7 @@ async def run_indoor_task(
                     client=client, drone=drone, cfg=cfg, tgt=tgt, tdir=tdir, matcher=matcher,
                     selector=selector, collision_flags=collision_flags, recorder=rec,
                     controller=controller, cbf_overrides=cbf_overrides,
+                    initial_assess_mode=initial_assess_mode,
                 )
                 print(f"  -> APPROACH RESULT: {approach['stop_reason']}", flush=True)
                 if not approach["ready"]:
@@ -626,6 +646,7 @@ async def run_indoor_task(
         "finished_at": datetime.now().isoformat(),
         "address": address,
         "mode": mode,
+        "initial_assess_mode": initial_assess_mode,
         "controller": controller,
         "cbf_overrides": dict(cbf_overrides or {}),
         "wind_ned_mps": list(wind_ned_mps),
@@ -642,6 +663,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--config", type=Path, help="Mission config (defaults to the Harbor mission for the selected mode)")
     p.add_argument("--address", default="172.21.192.1")
     p.add_argument("--mode", choices=("measure", "enter"), default="measure")
+    p.add_argument("--initial-assess-mode", choices=("far", "midrange"), default="far",
+                   help="First roof damage assessment range during oblique approach")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--targets", nargs="*", default=None)
     p.add_argument("--min-clearance-m", type=float, default=None)
@@ -710,6 +733,7 @@ def main(argv: list[str] | None = None) -> None:
                 wind_gust_period_s=float(args.wind_gust_period_s),
                 selector=selector,
                 dino_device=None if args.dino_device == "auto" else args.dino_device,
+                initial_assess_mode=args.initial_assess_mode,
             )
         )
     finally:

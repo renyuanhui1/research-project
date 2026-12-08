@@ -2,6 +2,7 @@
 
 import base64
 from contextlib import redirect_stdout
+from functools import cache
 import json
 from pathlib import Path
 import re
@@ -117,7 +118,7 @@ def load_lora_assessor():
     return infer
 
 
-def _serve_jsonl(dino, assess, infer):
+def _serve_jsonl(dino, assess, infer, *, detector=None):
     def decode(encoded):
         return dino.decode_rgb(base64.b64decode(encoded, validate=True))
 
@@ -130,6 +131,10 @@ def _serve_jsonl(dino, assess, infer):
                     if not isinstance(encoded_images, list) or not encoded_images:
                         raise ValueError("images_b64 must be a nonempty list")
                     result = infer([decode(encoded) for encoded in encoded_images])
+                elif request.get("mode") == "detect_only":
+                    result = dino.assess_image(
+                        detector, decode(request["image_b64"]), is_road=request.get("is_road", False),
+                    )
                 else:
                     result = assess(decode(request["image_b64"]), is_road=request.get("is_road", False))
             reply = json.dumps({"ok": True, **result}, ensure_ascii=False, allow_nan=False)
@@ -142,7 +147,11 @@ def _serve_jsonl(dino, assess, infer):
 def run_worker(dino, *, serve_jsonl):
     with redirect_stdout(sys.stderr):
         detector = dino.load_detector(dino.DEFAULT_CHECKPOINT, dino.DEFAULT_PROCESSOR)
-        infer = load_lora_assessor()
+
+    get_lora_assessor = cache(load_lora_assessor)
+
+    def infer(images):
+        return get_lora_assessor()(images)
 
     def assess(image, is_road=False):
         crop = dino.assess_image(detector, image, is_road)
@@ -150,7 +159,7 @@ def run_worker(dino, *, serve_jsonl):
 
     if serve_jsonl:
         print('{"ready":true}', flush=True)
-        _serve_jsonl(dino, assess, infer)
+        _serve_jsonl(dino, assess, infer, detector=detector)
     else:
         image = dino.decode_rgb(sys.stdin.buffer.read())
         with redirect_stdout(sys.stderr):

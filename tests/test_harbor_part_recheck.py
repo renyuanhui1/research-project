@@ -21,7 +21,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from harbor import part_recheck
-from harbor.damage_template_selector import CropAssessment, LoraAssessment
+from harbor.damage_template_selector import CropAssessment, CropDetection, GroundingResult, LoraAssessment
 from harbor.part_recheck import (
     DEFAULT_CONFIG,
     HarborPartVLM,
@@ -518,6 +518,120 @@ class HarborPartRecheckTests(unittest.TestCase):
                 aggregate = result["summary"]["all"]["far_only"]
                 self.assertEqual((aggregate["severity_correct_count"], aggregate["severity_denominator"]), (1, 1))
                 self.assertIn("1/1 (100.0%)", (out / "report.md").read_text(encoding="utf-8"))
+
+    def test_midrange_first_benchmark_assesses_the_correct_captures(self) -> None:
+        self.cfg["targets"] = self.cfg["targets"][:1]
+        detection = CropDetection("gdino_t025", "building", .9, None, (4, 3, 28, 21), 1.0)
+        geometry = {"part_visible": True, "part_clear": True, "dist_to_part_m": 6,
+                    "legacy_part_visible": True, "legacy_part_clear": True,
+                    "view_angle_deg": 0, "depth_occluded": False}
+        cases = (
+            ("preset_recheck", "D1", "both_crop", ["whole_crop.jpg", "round2_preset_close.jpg"]),
+            ("preset_recheck", "D2", "both", ["whole_crop.jpg", "round2_preset_close.jpg"]),
+            ("preset_recheck", "D0", "both_crop", ["whole_crop.jpg"]),
+            ("preset_recheck", "D0", "both", ["round2_preset_close.jpg"]),
+            ("preset_recheck", "D0", "close_only", ["round2_preset_close.jpg"]),
+            ("active_viewpoint", "D0", "both_crop", ["whole_crop.jpg", "round2_active_close.jpg"]),
+            ("far_only", "D0", "both_crop", ["whole_crop.jpg"]),
+        )
+        for condition, level, input_mode, expected in cases:
+            with self.subTest(condition=condition, level=level, input_mode=input_mode), tempfile.TemporaryDirectory() as tmp:
+                args = part_recheck.parse_args([
+                    "--mode", "run", "--out", tmp, "--conditions", condition, "--roi-source", "lora_27b",
+                    "--initial-assess-mode", "midrange", "--vlm", "lora", "--vlm-input-mode", input_mode,
+                ])
+                stopped_early = condition == "preset_recheck" and level == "D0"
+                full_assessment = CropAssessment(
+                    *detection[:5], level, "等级", "依据", "原文", detection.gdino_ms, 2.0,
+                )
+                worker = Mock(detect_crop=Mock(return_value=detection), assess=Mock(return_value=full_assessment),
+                              assess_images=Mock(return_value=LoraAssessment(level, "等级", "依据", "原文", 3.0)))
+                grounder = Mock(locate=Mock(return_value=GroundingResult("roof breach", [300, 300, 700, 700], "", None, 4.0)))
+                vlm = HarborPartVLM(backend=args.vlm, input_mode=args.vlm_input_mode)
+                api = SimpleNamespace(World=type("FakeWorld", (), {"load_scene": Mock()}),
+                                      Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock())
+
+                def capture(_drone, _camera, stem):
+                    stem.parent.mkdir(parents=True, exist_ok=True)
+                    path = stem.with_suffix(".jpg")
+                    Image.new("RGB", (32, 24)).save(path)
+                    depth = 95 if stem.name == "round1_far" else 30 if stopped_early else 6
+                    return {"jpg_path": str(path), "cam_pos_ned": [0, 0, -20], "cam_rot_matrix": np.eye(3),
+                            "depth_arr": np.full((24, 32), depth, dtype=np.float32)}
+
+                async def fly(**kwargs):
+                    self.assertIsNone(kwargs["servo_cfg"]["part_tracking"])
+                    self.assertEqual(kwargs["midrange_reselect_depth_m"], 30.0)
+                    worker.detect_crop.assert_called_once_with(kwargs["template_image_path"])
+                    worker.assess.assert_not_called()
+                    worker.assess_images.assert_not_called()
+                    grounder.locate.assert_not_called()
+                    mid = kwargs["midrange_reselect_cb"]({"rgb": np.zeros((24, 32, 3), dtype=np.uint8),
+                                                         "depth_arr": np.full((24, 32), 30.0)})
+                    self.assertEqual(mid["midrange_trigger_reason"], "deferred_midrange")
+                    self.assertEqual(bool(mid.get("stop_servo")), stopped_early)
+                    if level != "D0":
+                        self.assertTrue(Path(mid["damage_template"]).is_file())
+                        self.assertEqual(mid["reference_depth_m"], 30.0)
+                        grounder.locate.assert_called_once()
+                    else:
+                        self.assertNotIn("part_roi", mid)
+                        grounder.locate.assert_not_called()
+                    return {"stop_reason": mid.get("stop_reason", "range_confirmed"), "trace": [],
+                            "final_depth_m": 30 if stopped_early else 6,
+                            "midrange_reselect": {"selector": mid["selector"]}}
+
+                with (
+                    patch.dict(sys.modules, {"projectairsim": api}),
+                    patch.object(vlm, "plan_viewpoint", return_value=Mock(
+                        result={"recommended_maneuver": "direct_approach", "part_visibility": "visible_far"}, latency_ms=0)),
+                    patch.object(part_recheck, "configure_client_log"),
+                    patch.object(part_recheck, "_load_runtime_scene", return_value={}),
+                    patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")),
+                    patch.object(part_recheck, "NativeWindDriver", return_value=Mock(
+                        stop=AsyncMock(), samples=[], metadata=Mock(return_value={}))),
+                    patch.object(part_recheck, "_await_task", new_callable=AsyncMock),
+                    patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock),
+                    patch.object(part_recheck, "_needs_sim_reset", return_value=False),
+                    patch.object(part_recheck, "_capture_rgbd", side_effect=capture),
+                    patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry),
+                    patch.object(part_recheck, "_part_capture_record", return_value={}),
+                    patch.object(part_recheck, "run_dino_visual_servo", side_effect=fly) as servo,
+                    patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock),
+                    patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker),
+                    patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder),
+                    patch.object(part_recheck, "_build_starts_collage"),
+                ):
+                    report = asyncio.run(part_recheck.run_benchmark(
+                        cfg=self.cfg, address="mock", out_dir=args.out, vlm=vlm, think=False, roi_source=args.roi_source,
+                        selected_views={"direct"}, selected_conditions=set(args.conditions),
+                        initial_assess_mode=args.initial_assess_mode,
+                    ))
+                self.assertEqual(report["meta"]["initial_assess_mode"], "midrange")
+                trial, = report["trials"]
+                worker.assess_images.assert_called_once()
+                paths = worker.assess_images.call_args.args[0]
+                self.assertEqual([path.name for path in paths], expected)
+                self.assertTrue(all(path.is_file() for path in paths))
+                if condition == "far_only":
+                    servo.assert_not_awaited()
+                    worker.detect_crop.assert_not_called()
+                    self.assertEqual(worker.assess.call_args.args[0].name, "round1_far.jpg")
+                    self.assertEqual(paths[0].parent.name, "selector_round1")
+                else:
+                    servo.assert_awaited_once()
+                    self.assertEqual(worker.assess.call_args.args[0].name, "midrange_rgb.jpg")
+                    self.assertEqual(trial["round1_template"]["selector"]["roi_source"], "gdino_only")
+                    self.assertEqual(trial["servo_stop_reason"], "midrange_intact_d0" if stopped_early else "range_confirmed")
+                    self.assertEqual(trial["final_depth_m"], 30 if stopped_early else 6)
+                    self.assertEqual(paths[0].parent.name, "selector_midrange" if paths[0].name == "whole_crop.jpg" else condition)
+
+    def test_midrange_first_requires_positive_reselection_depth(self) -> None:
+        with self.assertRaisesRegex(ValueError, "requires --midrange-reselect-depth-m > 0"):
+            asyncio.run(part_recheck.run_benchmark(
+                cfg={}, address="mock", out_dir=Path("unused"), vlm=Mock(), think=False,
+                initial_assess_mode="midrange", midrange_reselect_depth_m=0,
+            ))
 
     def test_depth_center_estimator_uses_roi_over_background(self) -> None:
         drone_pos = np.array([0.0, 0.0, -12.0])

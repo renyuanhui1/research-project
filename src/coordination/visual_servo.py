@@ -1501,6 +1501,12 @@ async def run_dino_visual_servo(
                                     "cx": float(2 * near_center[0] - 1), "cy": float(2 * near_center[1] - 1),
                                     "depth_m": reference_depth, "stop_dist_m": stop_dist,
                                 })
+                        elif result.get("stop_servo"):
+                            midrange_event["stopped_servo"] = True
+                            step_row["midrange_reselect"] = str(result.get("midrange_status") or "triggered_stop")
+                            stop_reason = str(result.get("stop_reason") or "midrange_intact_d0")
+                            if recorder is not None:
+                                recorder.set_status(target_id, "中距离复核完好，提前结案")
                         elif result.get("lora_level") == "D0":
                             step_row["midrange_reselect"] = "confirmed_d0"
                         else:
@@ -1513,6 +1519,8 @@ async def run_dino_visual_servo(
                         step_row["midrange_reselect"] = "failed"
                         midrange_event["error"] = str(exc)
                 midrange_event["status"] = step_row["midrange_reselect"]
+                if midrange_event.get("stopped_servo"):
+                    break
                 continue
             if confirm_count >= confirm_target:
                 stop_reason = "range_confirmed"

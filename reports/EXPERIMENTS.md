@@ -25,6 +25,7 @@
 
 | 归档详报 | 时间与范围 | 核心内容 |
 |---|---|---|
+| [2026-12-08-midrange-first-assess.md](experiments/2026-12-08-midrange-first-assess.md) | 2026-12-08 · 双场景 15 目标 | 双模式开关 `--initial-assess-mode midrange` + 高空 `-45°`（12 任务 1 + 3 任务 2 含机场机库与受阻对照）UE 扩大验证 |
 | [2026-12-08-high-alt-pitch45-verify.md](experiments/2026-12-08-high-alt-pitch45-verify.md) | 2026-12-08 · 机场 2 飞机 + 海港 `Building_098` | 做法 A（`-45°` 俯角 + `70–75 m` 高空起步 + `30 m` 切换）双场景 UE 实飞验证与单机 Rerun |
 | [2026-12-08-task2-harbor-oblique.md](experiments/2026-12-08-task2-harbor-oblique.md) | 2026-12-08 · 海港 `Building_098` | 远端斜向抵近、俯视净空门控、穿顶进出及单机 Rerun |
 | [2026-12-08-stageB-alignment-e2e.md](experiments/2026-12-08-stageB-alignment-e2e.md) | 2026-12-08 | 阶段 B 防偏心部位防护（B1a/B1b）与高跨度停距对齐（B3）12 目标 UE 实飞对照验证 |
@@ -42,6 +43,11 @@
 ---
 
 ## 当前有效里程碑摘要
+
+### 2026-12-08 双模式开关（`--initial-assess-mode midrange`）高空 `-45°` 15 目标扩大验证
+
+- **架构与兼容**：保留原有默认 `far` 流程与全部单测不变，新增 `--initial-assess-mode midrange`（起点仅纯 GDINO `detect_only` ~73 ms 框整目标并延迟加载 9B LoRA，飞近至 `30 m` 首次评估与分流，正面完好目标 `midrange_intact_d0` 悬停提前结案）；全套单测 **352/352** 通过。
+- **双场景 15 目标 UE 5.2 实飞（`21m 55s`，总碰撞 `0`，收尾 Windows/237 进程均为 `0`）**：**Task 1（12 目标，海港 6 + 机场 6，航高 `62–99 m`）定级 `12/12 (100%)`**，完好对照 `Building_008`（`29.92 m`, `28.3 s`）与 `05-aircraft-b-intact`（`29.82 m`, `29.0 s`）均在中距判 `D0` 提前结案并消除近景误报，`06-aircraft-b-folded-wing` 与 `Aircraft_009` 达成严格几何 `clear=True`；**Task 2（3 目标）`3/3 (100%)` 精准分流**：海港可通 `Building_098`（`3.759 m`）成功进出、海港受阻对照 `Building_095`（`1.625 m < 1.85 m`）安全拒飞 `blocked_abort`、机场高机库 `14-hangar-7894` 首次跑通 **`89.5 m / -45°`** 远端斜向入室（净空 `2.915 m`、入室 `5.57 m`、退出 `42.04 m` 横偏 `3 mm`）。详报：[2026-12-08 15 目标验证](experiments/2026-12-08-midrange-first-assess.md)。
 
 ### 2026-12-08 阶段 B 实飞验证（B1a/B1b 防偏心防护 + B3 高跨度停距，UE 5.2 12 目标对照）
 

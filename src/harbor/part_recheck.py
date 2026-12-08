@@ -1221,12 +1221,16 @@ def _fallback_whole_roi_around_part(part_roi: list[float]) -> list[float]:
     ]
 
 
-def prepare_selected_template(cap, out_dir, selector, *, target_id, capture_role="round1_far"):
+def prepare_selected_template(cap, out_dir, selector, *, target_id, capture_role="round1_far",
+                              detect_only: bool = False):
     """Build servo inputs from the selected live RGB and its measured depth."""
     image_path = Path(cap["jpg_path"])
-    spec = selector.select(image_path, out_dir, target_id=target_id, role=capture_role)
+    select = selector.detect_whole if detect_only else selector.select
+    spec = select(image_path, out_dir, target_id=target_id, role=capture_role)
     raw_whole_roi = list(spec.whole_target_roi_norm)
-    part_roi = list(spec.damage_roi_norm) if spec.has_suspected_damage and spec.damage_roi_norm else None
+    part_roi = None
+    if not detect_only and spec.has_suspected_damage and spec.damage_roi_norm:
+        part_roi = list(spec.damage_roi_norm)
     if spec.crop_source == "center_fallback" and part_roi is not None:
         whole_roi = _fallback_whole_roi_around_part(part_roi)
         whole_roi_source = "refined_around_part_from_center_fallback"
@@ -1242,6 +1246,7 @@ def prepare_selected_template(cap, out_dir, selector, *, target_id, capture_role
         }
     metadata = {
         "source": spec.roi_source, "capture_role": capture_role, "live_image": str(image_path),
+        "initial_assess_mode": "midrange" if detect_only else "far",
         "template_image": str(image_path), "whole_roi": whole_roi, "raw_whole_roi": raw_whole_roi,
         "whole_roi_source": whole_roi_source, "part_roi": part_roi,
         "two_stage": part_cfg is not None, "selector": asdict(spec),
@@ -1260,19 +1265,25 @@ async def _prepare_selected_template_async(*args, **kwargs):
         raise
 
 
-def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m):
+def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m, *,
+                              stop_on_intact_d0: bool = False):
     selected = metadata.get("selector", {})
     if selector is None or depth_m <= 0:
         return {}
     whole_roi = metadata.get("whole_roi")
     part_roi = metadata.get("part_roi")
+    selection_status = selected.get("selection_status")
     suspect_tiny_ecc = bool(
-        selected.get("selection_status") == "grounded"
+        selection_status == "grounded"
         and whole_roi is not None
         and part_roi is not None
         and is_suspect_tiny_eccentric_part(whole_roi, part_roi)
     )
-    if selected.get("selection_status") != "intact_d0" and not suspect_tiny_ecc:
+    if selection_status in ("intact_d0", "deferred_midrange"):
+        trigger_reason = selection_status
+    elif suspect_tiny_ecc:
+        trigger_reason = "suspect_tiny_eccentric"
+    else:
         return {}
 
     def reselect(info):
@@ -1286,13 +1297,16 @@ def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m):
             {"jpg_path": image_path, "depth_arr": info["depth_arr"]}, out_dir, selector,
             target_id=target_id, capture_role="midrange",
         )
-        return {
+        result = {
             **(servo_input["part_tracking"] or {}),
             "template_image": str(image_path), "whole_roi": servo_input["template_roi"],
             "lora_level": provenance["selector"]["lora_level"],
-            "midrange_trigger_reason": "suspect_tiny_eccentric" if suspect_tiny_ecc else "intact_d0",
+            "midrange_trigger_reason": trigger_reason,
             "selector": provenance["selector"], "depth_path": str(depth_path),
         }
+        if stop_on_intact_d0 and provenance["selector"]["selection_status"] == "intact_d0":
+            result.update(stop_servo=True, stop_reason="midrange_intact_d0", midrange_status="triggered_intact_stop")
+        return result
 
     return {"midrange_reselect_cb": reselect, "midrange_reselect_depth_m": depth_m}
 
@@ -1647,7 +1661,10 @@ async def run_benchmark(
     selector_ssh_key: str = DEFAULT_SSH_KEY,
     selector_model: str = DEFAULT_SELECTOR_MODEL,
     midrange_reselect_depth_m: float = 30.0,
+    initial_assess_mode: str = "far",
 ) -> dict[str, Any]:
+    if initial_assess_mode == "midrange" and not midrange_reselect_depth_m > 0:
+        raise ValueError("--initial-assess-mode midrange requires --midrange-reselect-depth-m > 0")
     from projectairsim import Drone, ProjectAirSimClient, World
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1657,6 +1674,8 @@ async def run_benchmark(
     vlm.scene_name = scene_name
 
     conditions = [c for c in ("far_only", "preset_recheck", "active_viewpoint") if not selected_conditions or c in selected_conditions]
+    # The shared Round-1 template also serves the far-only trial when it is requested.
+    detect_round1_only = roi_source == "lora_27b" and initial_assess_mode == "midrange" and "far_only" not in conditions
     budget = cfg["budget"]
     scoring = cfg["scoring"]
     servo_defaults = cfg["servo_defaults"]
@@ -1799,7 +1818,7 @@ async def run_benchmark(
                 else:
                     template_path, template_input, template_metadata = await _prepare_selected_template_async(
                         r1_cap, r1_stem.parent / "selector_round1", selector,
-                        target_id=tid,
+                        target_id=tid, detect_only=detect_round1_only,
                     )
 
                 for cond in conditions:
@@ -1888,10 +1907,12 @@ async def run_benchmark(
                                 **_midrange_reselect_options(
                                     selector, condition_template_metadata, ep_dir / "selector_midrange",
                                     tid, midrange_reselect_depth_m,
+                                    stop_on_intact_d0=initial_assess_mode == "midrange",
                                 ),
                             )
                             if rec is not None:
-                                rec.set_status(tgt["neutral_id"], "悬停近景取证")
+                                status = "悬停中距取证" if servo_res.get("stop_reason") == "midrange_intact_d0" else "悬停近景取证"
+                                rec.set_status(tgt["neutral_id"], status)
                             cbf_sum = servo_res.get("cbf_summary") or {}
                             hover = None
                             if (
@@ -2137,7 +2158,7 @@ async def run_benchmark(
                                     recorder=rec,
                                     **_midrange_reselect_options(
                                         selector, condition_template_metadata, ep_dir / "selector_midrange",
-                                        tid, midrange_reselect_depth_m,
+                                        tid, midrange_reselect_depth_m, stop_on_intact_d0=False,
                                     ),
                                 )
                                 if rec is not None:
@@ -2200,9 +2221,30 @@ async def run_benchmark(
                     if vlm.backend == "lora":
                         crop_path = template_metadata.get("selector", {}).get("whole_crop_path")
                         assess_options["round1_crop"] = Path(crop_path) if crop_path else None
-                        if vlm.input_mode == "both" and servo_summary:
-                            midrange = servo_summary.get("midrange_reselect") or {}
-                            midrange_path = (midrange.get("selector") or {}).get("image_path")
+                        servo_result = servo_summary or {}
+                        midrange = servo_result.get("midrange_reselect") or {}
+                        midrange_selector = midrange.get("selector") or {}
+                        midrange_path = midrange_selector.get("image_path")
+                        if initial_assess_mode == "midrange" and cond != "far_only":
+                            midrange_crop = midrange_selector.get("whole_crop_path")
+                            midrange_reference = next((
+                                Path(path) for path in (midrange_crop, midrange_path) if path and Path(path).is_file()
+                            ), None)
+                            midrange_img = None
+                            if midrange_reference is not None or (detect_round1_only and len(vlm_imgs) > 1):
+                                assess_options["round1_crop"] = midrange_reference
+                                assessment_images = vlm_imgs[1:]
+                            if midrange_reference is not None:
+                                midrange_img = VLMImage(
+                                    image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
+                                    image_path=midrange_reference,
+                                )
+                                assessment_images = [*assessment_images[:-1], midrange_img, assessment_images[-1]]
+                            if servo_result.get("stop_reason") == "midrange_intact_d0":
+                                assess_options["round1_crop"] = midrange_reference
+                                single_view = midrange_img if vlm.input_mode == "both_crop" else None
+                                assessment_images = [single_view or vlm_imgs[-1]]
+                        elif vlm.input_mode == "both" and servo_summary:
                             if midrange_path and Path(midrange_path).is_file():
                                 assessment_images = [*vlm_imgs[:-1], VLMImage(
                                     image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
@@ -2324,6 +2366,7 @@ async def run_benchmark(
         "wind_config": wind_driver.metadata() if wind_driver is not None else None,
         "planner_mode": planner_mode,
         "roi_source": roi_source,
+        "initial_assess_mode": initial_assess_mode,
         **({"selector_model": selector_model, "midrange_reselect_depth_m": midrange_reselect_depth_m}
            if selector is not None else {}),
         "vlm_backend": vlm.backend,
@@ -2351,6 +2394,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--frozen-round1-dir", type=Path, help="Shared live captures indexed by target ID")
     p.add_argument("--roi-source", choices=("preset", "lora_27b"), default="preset")
+    p.add_argument("--initial-assess-mode", choices=("far", "midrange"), default="far",
+                   help="For lora_27b, defer assessment to midrange when far_only is excluded")
     p.add_argument("--template-overrides", type=Path, help="JSON mapping target IDs to damage_roi_norm")
     p.add_argument("--selector-ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--selector-ssh-key", default=DEFAULT_SSH_KEY)
@@ -2459,6 +2504,7 @@ def main(argv: list[str] | None = None) -> None:
                 selector_ssh_key=args.selector_ssh_key,
                 selector_model=args.selector_model,
                 midrange_reselect_depth_m=args.midrange_reselect_depth_m,
+                initial_assess_mode=args.initial_assess_mode,
             )
         )
 
