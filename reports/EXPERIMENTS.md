@@ -25,6 +25,8 @@
 
 | 归档详报 | 时间与范围 | 核心内容 |
 |---|---|---|
+| [2026-12-08-high-alt-pitch45-verify.md](experiments/2026-12-08-high-alt-pitch45-verify.md) | 2026-12-08 · 机场 2 飞机 + 海港 `Building_098` | 做法 A（`-45°` 俯角 + `70–75 m` 高空起步 + `30 m` 切换）双场景 UE 实飞验证与单机 Rerun |
+| [2026-12-08-task2-harbor-oblique.md](experiments/2026-12-08-task2-harbor-oblique.md) | 2026-12-08 · 海港 `Building_098` | 远端斜向抵近、俯视净空门控、穿顶进出及单机 Rerun |
 | [2026-12-08-stageB-alignment-e2e.md](experiments/2026-12-08-stageB-alignment-e2e.md) | 2026-12-08 | 阶段 B 防偏心部位防护（B1a/B1b）与高跨度停距对齐（B3）12 目标 UE 实飞对照验证 |
 | [2026-12-08-stageA-alignment-audit.md](experiments/2026-12-08-stageA-alignment-audit.md) | 2026-12-08 | 阶段 A 匹配对齐向量拆解（控制 vs 匹配占比）与阶段 B 离线消融（B1/B2/B3） |
 | [2026-12-08-qwen4-offline-eval.md](experiments/2026-12-08-qwen4-offline-eval.md) | 2026-12-08 | `Qwen4-35B-A3B-FP8` 纯 GPU 测速与 40 目标选型 + Attempt 4 定损离线横评 |

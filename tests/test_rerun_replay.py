@@ -177,7 +177,7 @@ class TestRerunReplay(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             mp4 = Path(td) / "rec.mp4"
-            rec = HarborVideoRecorder(mp4, fps=10, encode_h264=False)
+            rec = HarborVideoRecorder(mp4, fps=10, encode_h264=False, record_frame_times=True)
             rec.ingest_frame_bgr("front", np.zeros((60, 80, 3), dtype=np.uint8), timestamp=1)
             rec._recording_live = True
             rec.start()
@@ -187,6 +187,10 @@ class TestRerunReplay(unittest.TestCase):
             self.assertIsNotNone(info["start_wall_s"])
             self.assertIsNotNone(info["first_frame_wall_s"])
             self.assertGreaterEqual(info["first_frame_wall_s"], info["start_wall_s"] - 0.05)
+            self.assertEqual(len(info["frame_wall_s"]), info["frames"])
+            self.assertEqual(info["frame_wall_s"][0], info["first_frame_wall_s"])
+            self.assertEqual(len(info["frame_monotonic_s"]), info["frames"])
+            self.assertEqual(sorted(info["frame_monotonic_s"]), info["frame_monotonic_s"])
 
 
 if __name__ == "__main__":

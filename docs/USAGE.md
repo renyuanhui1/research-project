@@ -257,7 +257,16 @@ python src/visualization/rerun_replay.py opening \
   --serve
 ```
 
-2. 同屏对比两组渔港Task 2穿洞入室实验（如基线与抗风控制器，同步展示双视角MP4录像、3D破口点云与起终点、风向箭头及高度/误差/抗风补偿曲线）：
+2. 执行并回放海港任务 2 单机演示。先打开 UE 的 CoastalHarbor 关卡，并确认 237 的在线选框服务可用。用 `airsim` 环境执行以下命令，浏览器打开脚本输出的 Rerun 地址。
+
+```bash
+python src/harbor/indoor_entry.py --mode enter --controller cbf_qp --dino-device cuda \
+  --record-video --out runs/demo/harbor-entry
+python src/visualization/rerun_replay.py harbor-entry --run-dir runs/demo/harbor-entry \
+  --out runs/demo/harbor-entry/Building_098.rrd --serve
+```
+
+3. 同屏对比两组渔港Task 2穿洞入室实验（如基线与抗风控制器，同步展示双视角MP4录像、3D破口点云与起终点、风向箭头及高度/误差/抗风补偿曲线）：
 
 ```bash
 conda activate airsim

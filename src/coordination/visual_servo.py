@@ -866,6 +866,7 @@ async def run_dob_assisted_vertical_exit(
                 "step": len(trace),
                 "t_s": round(now - t0, 3),
                 "wall_s": round(time.time(), 3),
+                "monotonic_s": time.monotonic(),
                 "pose_ned": [round(float(pos[0]), 3), round(float(pos[1]), 3), round(float(pos[2]), 3), round(yaw, 4)],
                 "alt_m": round(alt_m, 2),
                 "horiz_err_m": round(horiz_err, 3),
@@ -980,6 +981,7 @@ async def run_dino_visual_servo(
     whole_center = tuple(np.asarray(roi[:2]) + roi[2:] - 1.0) if roi is not None else None
     v_forward = float(servo_cfg.get("v_forward_mps", 2.2))
     v_down = float(servo_cfg.get("v_down_mps", 0.7))
+    max_down = max(1.6, v_down)
     k_yaw = float(servo_cfg.get("k_yaw", 0.85))
     yaw_max = float(servo_cfg.get("yaw_max_rps", 0.45))
     k_vert = float(servo_cfg.get("k_vert", 1.2))
@@ -1015,7 +1017,7 @@ async def run_dino_visual_servo(
             min_alt_m=min_alt_m,
             max_alt_m=max_alt_m,
             v_min=(-1.5, -1.5, -1.0 if allow_climb else -0.35, -yaw_max),
-            v_max=(v_forward, 1.5, 1.6, yaw_max),
+            v_max=(v_forward, 1.5, max_down, yaw_max),
             max_accel_mps2=float(cbf_cfg_raw.get("max_accel_mps2", 2.0)),
             max_yaw_accel_rps2=float(cbf_cfg_raw.get("max_yaw_accel_rps2", 1.8)),
             **{key: cbf_cfg_raw[key] for key in _CBF_OPTIONAL_CONFIG if key in cbf_cfg_raw},
@@ -1191,7 +1193,7 @@ async def run_dino_visual_servo(
                 if allow_climb:
                     # Follow the look-down ray during translation and correct framing even at standoff.
                     descent = 0.0 if hold_forward else f * approach_slope
-                    vert_cap = close_speed_mps if close_latched else 1.6
+                    vert_cap = close_speed_mps if close_latched else max_down
                     d_cmd = float(np.clip(descent + d_cmd, -min(1.0, vert_cap), vert_cap))
                 else:
                     d_cmd *= scale
@@ -1352,6 +1354,7 @@ async def run_dino_visual_servo(
                 "step": len(steps),
                 "t_s": round(time.monotonic() - t0, 3),
                 "wall_s": round(time.time(), 3),
+                "monotonic_s": time.monotonic(),
                 "pose_ned": [
                     round(float(pos["x"]), 3),
                     round(float(pos["y"]), 3),
@@ -1797,6 +1800,7 @@ async def run_opening_visual_servo(
                 "step": len(steps),
                 "t_s": round(time.monotonic() - t0, 3),
                 "wall_s": round(time.time(), 3),
+                "monotonic_s": time.monotonic(),
                 "pose_ned": [
                     round(float(pos["x"]), 3),
                     round(float(pos["y"]), 3),

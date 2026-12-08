@@ -46,6 +46,7 @@ class HarborVideoRecorder:
         title: str = "沿海渔港巡检录像",
         fps: int = 20,
         encode_h264: bool = True,
+        record_frame_times: bool = False,
     ) -> None:
         self.output_path = Path(output_path)
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +65,8 @@ class HarborVideoRecorder:
         self._started_mono = time.monotonic()
         self._started_wall_s: float | None = None
         self._first_frame_wall_s: float | None = None
+        self._frame_wall_s: list[float] | None = [] if record_frame_times else None
+        self._frame_monotonic_s: list[float] | None = [] if record_frame_times else None
 
         self._status = "准备中"
         self._badge = ""
@@ -259,9 +262,14 @@ class HarborVideoRecorder:
                 frame = self._compose_frame()
                 with self._lock:
                     if self._writer.isOpened():
+                        wall_s = time.time()
+                        if self._frame_monotonic_s is not None:
+                            self._frame_monotonic_s.append(time.monotonic())
                         if self._first_frame_wall_s is None:
-                            self._first_frame_wall_s = time.time()
+                            self._first_frame_wall_s = wall_s
                         self._writer.write(frame)
+                        if self._frame_wall_s is not None:
+                            self._frame_wall_s.append(round(wall_s, 6))
                         self._frames_written += 1
             next_tick += period
             sleep_s = next_tick - time.monotonic()
@@ -289,7 +297,9 @@ class HarborVideoRecorder:
             "duration_s": round(frames / max(1, self.fps), 2),
             "fps": self.fps,
             "start_wall_s": round(started_wall_s, 3) if started_wall_s is not None else None,
-            "first_frame_wall_s": round(first_frame_wall_s, 3) if first_frame_wall_s is not None else None,
+            "first_frame_wall_s": round(first_frame_wall_s, 6) if first_frame_wall_s is not None else None,
+            **({"frame_wall_s": self._frame_wall_s} if self._frame_wall_s is not None else {}),
+            **({"frame_monotonic_s": self._frame_monotonic_s} if self._frame_monotonic_s is not None else {}),
             "rx_counts": rx,
             "h264_transcoded": transcoded,
         }

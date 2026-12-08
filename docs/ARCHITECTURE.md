@@ -59,7 +59,7 @@ src/capture/prepare_scene.py | src/harbor/* | src/coordination/*
   - **离线几何模板与配对复飞**：`harbor/damage_geometry_template.py` 用 Assimp 与 Open3D 计算完好/实装 FBX 双向表面差并投影生成部位框；`harbor/far_template_pilot.py` 与 `inspection_reference` 支持参考特征配准迁移；`--frozen-round1-dir` 令对比趟共用同一次实时首采并严格校验开飞位姿。
   - **两阶段 DINOv2 伺服与重捕获**：远段用整目标原型（位置门 `whole_search_radius` 默认 `0.40`、初始 `0.50`，并以模板中心深度限制门限上限），连续 2 帧滤波与原始深度达标后切到面积加权高清裁窗的部位 ROI 原型；若部位框仍属极端微小偏边（`area_ratio < 0.015` 或 `min_side_ratio < 0.10`），由 `stabilize_extreme_part_roi` 向整目标框中心方向内扩至不低于整框边长 `0.22` 后再建原型，以防近距部位裁出画幅。同时 `compute_span_aware_stop_dist` 根据模板参考深度与部位框最大边占空比估算名义停距下的预估画幅占空比，若超出 `1.15` 则将有效停距平滑放宽至不高于 `min(13.5, 0.90 × part_clear_max_dist_m)`；峰值跌破运行参考 72% 或最低置信度时悬停并扩大全图重搜。塔台保持 `5 m` 侧面净空，其余保持顶面 `0.75 m` 以上；无录制伺服按 DINOv2 设备自适应设置前视 RGB-D 频率（CUDA 默认 `15 Hz` / `0.0667 s`，仅 CPU 回退至 `5 Hz` / `0.2 s`），逐步记录 `frame_age_s` 与 `frame_skew_s`，达成条件报告 `range_confirmed` / `standoff_settled`。
   - **末轮 VLM 复评与校准 3D 评分**：`--vlm lora` 按 `both` / `both_crop` / `close_only` 模式复用常驻 worker 评定 `D0/D1/D2`，`--vlm ollama` 下机场与海港提示词均显式约束完好无损对应 `verdict="ruled_out"` 与 `damage_severity="intact"`；评分同时输出旧法向规则 `legacy_part_visible`/`legacy_part_clear` 与基于 `evaluation_gt.part_surface_samples_ue_m` 深度投影核验的校准 `part_visible`/`part_clear`（要求 ≥ 90% 样点入画、≥ 32% 有效深度支持、≥ 12 个深度像素，剔除近于样点 `0.8 m` 以上的前景遮挡）。
-- **任务 2 — 顶视破口测量与穿顶入室（`harbor/indoor_entry.py`）**：支持 `--mode measure | enter`，在俯视 RGB-D 分割出候选开口与净空半径后，对达到 `min_passable_clearance_radius_m` 的目标按 `target_interior_alt_ue_m` 垂直进场取证，并按高度差动态计算超时完成原路垂直退出。
+- **任务 2 — 远端斜向抵近与穿顶入室（`harbor/indoor_entry.py`）**：`--mode enter` 必须配置远端 `approach` 起点。首帧斜视 RGB 经在线选框，机载 DINOv2 从整目标跟踪切换到受损部位跟踪，结合深度和 DOB-CBF-QP 斜向抵近。到达停距后，用锁定部位附近的深度及相机位姿反投影出屋顶交接点，在安全航高到位后切换俯视。俯视 RGB-D 分割开口并核验净空半径，满足 `min_passable_clearance_radius_m` 及下降通道门控后才穿顶入室取证，再沿同一通道退出。`--mode measure` 支持独立顶视测量。
 - **任务 3 — 沿线连续巡检（`harbor/line_inspection.py`）**：支持 `surface_mode` ∈ `{"eave", "runway", "residential_row"}`，提供 `rgbd`、`hybrid`（仅 `runway`：等距平面矫正 + 黑帽形态学 + 深度残差识别小尺度坑裂）与 `vlm` 逐帧检测器及 `--replay-from` 离线重算；`eave` 模式按 `building_spans_m` 与 `depth_sample_inset_m` 过滤跨栋空档。
 
 ## DOB-CBF-QP 安全视觉伺服滤波器
@@ -116,7 +116,7 @@ src/capture/prepare_scene.py | src/harbor/* | src/coordination/*
 
 - **ROS2 / RViz（不连 UE 离线回放）**：`visualization/matching.launch.py` 与 `map_view.py` 发布全局占用栅格、碰撞体素与按 `0.25 m` 抽稀的目标 ENU 三角网格（每次刷新先发 `DELETEALL`）；`opening_replay.py` 与 `render_opening_features.py` 回放洞口对准点云及离线重算 DINO/LK 特征；`multi_uav_traj_node.py` 与 `multi_uav_replay.launch.py` 在 `world` ENU 坐标系叠加回放多机协同轨迹。
 - **Rerun 多模态回放与实时演示（`airsim` 环境，无需 ROS2）**：
-  - `visualization/rerun_replay.py`：提供 `opening`（ENU 点云、轨迹、深度与曲线）与 `compare-harbor`（双组 Task-2 对比、原生 H.264、DOB 实时风扰曲线及按 `start_wall_s`/`first_frame_wall_s` 对齐的统一挂钟时间轴）离线导出 `.rrd`。
+  - `visualization/rerun_replay.py`：提供 `opening`（ENU 点云、轨迹、深度与曲线）、`harbor-entry`（任务 2 单次航迹，连续双视角视频、屋顶点云和高度）与 `compare-harbor`（双组任务 2 对照）离线导出 `.rrd`。`harbor-entry` 用同机单调时钟的逐帧时间对齐远端抵近、屋顶交接、入室和退出四段轨迹。
   - `visualization/rerun_servo_demo.py`：面向实时演示的双视角同步 Rerun 录制器，默认通过 WSL 网关 `172.21.192.1` 连接 UE，采用 `FrontCamera` + `Chase` 双路 `1280×720 @ 15 Hz`、独立 `60 Hz` `.rrd` 写盘线程防阻塞伺服、DINOv2 默认 CUDA 推理、5 Hz 降采样深度可视化、`jpeg_quality=80` 与跨分辨率起点对齐核验，并在结束时输出包含实际帧率、`frame_age_s`、`dino_device_resolved` 与 `address` 的 `demo_summary.json`。
 
 ## 文件与坐标约定

@@ -161,7 +161,10 @@ def _load_opening_background_points(flight_dir: Path, rows: list[dict[str, Any]]
     return pts_cat[keep], rgb_cat[keep]
 
 
-def _log_video_asset(entity_path: str, mp4_path: Path, *, time_offset_s: float = 0.0) -> float:
+def _log_video_asset(
+    entity_path: str, mp4_path: Path, *, time_offset_s: float = 0.0, start_at_s: float | None = None,
+    frame_times_s: list[float] | None = None,
+) -> float:
     """Attach an MP4 asset statically and reference every frame on the `time_s` timeline.
 
     `time_offset_s = video_first_frame_wall_s - trace_start_wall_s`:
@@ -172,11 +175,16 @@ def _log_video_asset(entity_path: str, mp4_path: Path, *, time_offset_s: float =
     asset = rr.AssetVideo(path=mp4_path)
     rr.log(entity_path, asset, static=True)
     ts_ns = asset.read_frame_timestamps_nanos()
+    if frame_times_s is not None and len(frame_times_s) != len(ts_ns):
+        raise ValueError(f"Recording has {len(ts_ns)} video frames and {len(frame_times_s)} frame timestamps")
     if len(ts_ns) > 0:
-        for t_ns in ts_ns:
-            rr.set_time("time_s", duration=float(t_ns) * 1e-9 + time_offset_s)
+        for index, t_ns in enumerate(ts_ns):
+            frame_s = frame_times_s[index] if frame_times_s is not None else float(t_ns) * 1e-9
+            if start_at_s is not None and frame_s < start_at_s:
+                continue
+            rr.set_time("time_s", duration=frame_s + time_offset_s)
             rr.log(entity_path, rr.VideoFrameReference(nanoseconds=int(t_ns)))
-        return float(ts_ns[-1]) * 1e-9
+        return frame_s + time_offset_s
     return 0.0
 
 
@@ -764,6 +772,125 @@ def build_harbor_compare_rrd(
     }
 
 
+def build_harbor_entry_rrd(run_dir: Path, out_rrd: Path, *, target_id: str | None = None) -> dict[str, Any]:
+    """Replay one continuous Task 2 sortie on the recorder's wall-clock timeline."""
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    target_id, target = _find_target_entry(summary, target_id)
+    folder = run_dir / target_id
+    video = folder / "indoor_entry.mp4"
+    video_meta = target["entry"].get("video") or {}
+    start = video_meta.get("first_frame_wall_s")
+    if start is None or not video.is_file():
+        raise ValueError(f"{target_id} has no timed video. Run with --record-video.")
+    video_mono = video_meta.get("frame_monotonic_s") or []
+    frame_times_s = [float(ts) - video_mono[0] for ts in video_mono]
+    video_wall = np.asarray(video_meta.get("frame_wall_s") or [], dtype=float)
+    wall_adjusted = bool(not video_mono and np.any(np.diff(video_wall) < 0.0))
+    if not video_mono and not wall_adjusted:
+        frame_times_s = (video_wall - start).tolist()
+    phases = (
+        ("approach_servo_trace.json", "远端斜向抵近"),
+        ("roof_handoff_trace.json", "屋顶上方交接"),
+        ("opening_servo_trace.json", "俯视对准与入室"),
+        ("exit_servo_trace.json", "原路退出"),
+    )
+    samples: list[tuple[float, str, dict[str, Any]]] = []
+    last_frame = 0
+    for name, phase in phases:
+        path = folder / name
+        if path.is_file():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            rows = data["trace"] if isinstance(data, dict) else data
+            if not rows:
+                continue
+            if video_mono:
+                elapsed = [float(row["monotonic_s"]) - video_mono[0] for row in rows]
+            elif wall_adjusted:
+                # Legacy wall clocks can step backwards mid-flight. Keep native
+                # MP4 frame order and anchor each phase with its first frame.
+                begin = last_frame + int(np.argmin(np.abs(video_wall[last_frame:] - rows[0]["wall_s"])))
+                fps = float(video_meta["fps"])
+                if "t_s" in rows[0]:
+                    elapsed = [begin / fps + float(row["t_s"]) - float(rows[0]["t_s"]) for row in rows]
+                else:
+                    end = begin + int(np.argmin(np.abs(video_wall[begin:] - rows[-1]["wall_s"])))
+                    elapsed = np.linspace(begin / fps, end / fps, len(rows)).tolist()
+                last_frame = min(int(elapsed[-1] * fps), len(video_wall) - 1)
+            else:
+                elapsed = [float(row["wall_s"]) - start for row in rows]
+            samples.extend((time_s, phase, row) for time_s, row in zip(elapsed, rows))
+    samples.sort(key=lambda sample: sample[0])
+    # Keep the remote hover visible, but skip idle model loading at the start of playback.
+    clip_start_s = max(0.0, samples[0][0] - 3.0) if samples else 0.0
+
+    nadir = target.get("nadir_capture") or {}
+    has_cloud = all(nadir.get(key) for key in ("cam_pos_ned", "cam_rot_wxyz"))
+    images = [
+        (stem, name, jpg)
+        for stem, name in (("oblique_far", "远端斜视"), ("nadir_breach_overlay", "顶视净空"), ("interior_forward", "室内前视"))
+        if (jpg := encode_jpeg(folder / f"{stem}.jpg")) is not None
+    ]
+    tabs = [rrb.Spatial3DView(origin="world", name="航迹与屋顶点云")]
+    tabs.extend(rrb.Spatial2DView(origin=f"snapshots/{stem}", name=name) for stem, name, _ in images)
+    blueprint = rrb.Blueprint(
+        rrb.Vertical(
+            rrb.Spatial2DView(origin="video", name=f"{target_id} 全程飞行"),
+            rrb.Horizontal(
+                rrb.Tabs(*tabs),
+                rrb.Vertical(
+                    rrb.TimeSeriesView(origin="metrics/altitude_m", name="飞行高度 (m)"),
+                    rrb.TextLogView(origin="logs/flight", name="飞行阶段"),
+                ),
+            ),
+            row_shares=[1.35, 1.0],
+        ),
+        rrb.BlueprintPanel(state="collapsed"),
+        rrb.SelectionPanel(state="collapsed"),
+        rrb.TimePanel(state="expanded", timeline="time_s"),
+    )
+    out_rrd.parent.mkdir(parents=True, exist_ok=True)
+    rr.init(f"harbor_entry_{target_id}")
+    rr.save(str(out_rrd), default_blueprint=blueprint)
+    try:
+        rr.log("world", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
+        if has_cloud:
+            points, colors, _ = project_nadir_rgbd(
+                folder / "nadir_overview.jpg", folder / "nadir_overview.npz",
+                nadir["cam_pos_ned"], nadir["cam_rot_wxyz"], stride=2,
+            )
+            has_cloud = points.shape[0] > 0
+            if has_cloud:
+                rr.log("world/roof", rr.Points3D(points, colors=colors, radii=0.12), static=True)
+        for stem, _, jpg in images:
+            rr.log(f"snapshots/{stem}", rr.EncodedImage(contents=jpg, media_type="image/jpeg"), static=True)
+        video_end = _log_video_asset(
+            "video", video, time_offset_s=-clip_start_s, start_at_s=clip_start_s,
+            frame_times_s=frame_times_s or None,
+        )
+        points = []
+        previous_phase = None
+        for elapsed, phase, row in samples:
+            rr.set_time("time_s", duration=elapsed - clip_start_s)
+            phase = {"align": "俯视对准", "descend": "通过净空后穿顶"}.get(row.get("phase"), phase)
+            if phase != previous_phase:
+                rr.log("logs/flight", rr.TextLog(phase))
+                previous_phase = phase
+            rr.log("metrics/altitude_m", rr.Scalars(float(row["alt_m"])))
+            point = ned_to_enu(row["pose_ned"])
+            points.append(point)
+            rr.log("world/drone", rr.Points3D([point], colors=[[64, 220, 166]], radii=0.5))
+        if len(points) >= 2:
+            rr.log("world/route", rr.LineStrips3D([points], colors=[[64, 220, 166]], radii=0.11), static=True)
+    finally:
+        rr.disconnect()
+    return {
+        "target_id": target_id, "out_rrd": str(out_rrd), "trace_samples": len(samples),
+        "playback_duration_s": round(video_end, 3), "video_clip_start_s": round(clip_start_s, 3),
+        "has_point_cloud": has_cloud,
+        "timing_source": "monotonic" if video_mono else ("presentation" if wall_adjusted or not frame_times_s else "wall"),
+    }
+
+
 def _find_rerun_cli() -> str:
     sibling = Path(sys.executable).resolve().parent / "rerun"
     if sibling.exists():
@@ -812,6 +939,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_open.add_argument("--depth-range", type=float, nargs=2, default=(5.0, 75.0), metavar=("MIN_M", "MAX_M"), help="深度图着色范围（米）")
     _add_serve_args(p_open)
 
+    p_entry = sub.add_parser("harbor-entry", help="回放单机任务 2 远端抵近、穿顶入室与退出")
+    p_entry.add_argument("--run-dir", type=Path, required=True)
+    p_entry.add_argument("--target", default=None)
+    p_entry.add_argument("--out", type=Path, required=True)
+    _add_serve_args(p_entry)
+
     p_cmp = sub.add_parser("compare-harbor", help="同屏对比两组渔港 Task2 破口入室实验（如 Baseline vs DOB-CBF）")
     p_cmp.add_argument("--baseline-dir", type=Path, required=True, help="基线实验目录（包含 summary.json）")
     p_cmp.add_argument("--method-dir", type=Path, required=True, help="对比方法实验目录（包含 summary.json）")
@@ -836,6 +969,8 @@ def main(argv: list[str] | None = None) -> int:
             depth_stride=args.depth_stride,
             depth_range=(float(args.depth_range[0]), float(args.depth_range[1])),
         )
+    elif args.command == "harbor-entry":
+        summary = build_harbor_entry_rrd(args.run_dir, args.out, target_id=args.target)
     elif args.command == "compare-harbor":
         out_path = args.out
         summary = build_harbor_compare_rrd(

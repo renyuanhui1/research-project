@@ -12,13 +12,41 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from harbor.indoor_entry import _vertical_exit_timeout_s, measure_breach_from_nadir_depth, score_breach_measurement
+from harbor.indoor_entry import (
+    _roof_handoff_point,
+    _vertical_exit_timeout_s,
+    measure_breach_from_nadir_depth,
+    score_breach_measurement,
+)
 
 
 class HarborIndoorEntryTests(unittest.TestCase):
     def test_vertical_exit_timeout_scales_with_climb_height(self) -> None:
         self.assertEqual(_vertical_exit_timeout_s(exit_alt=15.0, interior_alt=6.0), 35.0)
         self.assertAlmostEqual(_vertical_exit_timeout_s(exit_alt=59.0, interior_alt=6.0), 62.857142857)
+
+    def test_roof_handoff_uses_elevated_depth_and_bounds_travel(self) -> None:
+        pitch = np.deg2rad(45)
+        c, s = np.cos(pitch), np.sin(pitch)
+        yy, xx = np.mgrid[:360, :640]
+        lateral = (xx - 320.0) / 320.0
+        vertical = (yy - 180.0) / 320.0
+        plane_range = np.sqrt(1.0 + lateral**2 + vertical**2) / (s + c * vertical)
+        roof_depth = 30.0 * plane_range
+        roof_depth[168:193, 309:332] = 36.0 * plane_range[168:193, 309:332]
+        capture = {
+            "depth_arr": roof_depth,
+            "cam_rot_matrix": np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]]),
+            "cam_pos_ned": [10.0, 20.0, -42.0],
+            "drone_pos_ned": [10.0, 20.0, -42.0],
+        }
+        waypoint = _roof_handoff_point(capture, (0.0, 0.0), 90.0, 34.0, 5.0, 39.0)
+        np.testing.assert_allclose(waypoint, [40.0, 20.0, -34.0], atol=0.05)
+        with self.assertRaisesRegex(RuntimeError, "travel limit"):
+            _roof_handoff_point(capture, (0.0, 0.0), 90.0, 34.0, 5.0, 25.0)
+        capture["depth_arr"] = 42.0 * plane_range
+        with self.assertRaisesRegex(RuntimeError, "insufficient elevated surface"):
+            _roof_handoff_point(capture, (0.0, 0.0), 90.0, 34.0, 5.0, 39.0)
 
     def test_breach_measurement_without_complete_ground_truth(self) -> None:
         for gt in (None, {}, {"open_bay_width_m": 5.0}, {"open_bay_area_m2": 40.0}):

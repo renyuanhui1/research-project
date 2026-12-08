@@ -23,11 +23,19 @@ from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
 from coordination.visual_servo import (
     NativeWindDriver,
+    SharedDinoMatcher,
     hold_dob_hover,
+    run_dino_visual_servo,
     run_dob_assisted_vertical_exit,
     run_opening_visual_servo,
 )
 from coordination.vlm import OllamaVLMClient, VLMImage
+from harbor.damage_template_selector import (
+    DEFAULT_SELECTOR_MODEL,
+    DamageTemplateSelector,
+    OllamaReferringGrounder,
+    RemoteGDINOLoraWorker,
+)
 from harbor.part_recheck import (
     DEFAULT_SSH_HOST,
     DEFAULT_SSH_KEY,
@@ -35,6 +43,7 @@ from harbor.part_recheck import (
     _camera_pose,
     _capture_rgbd,
     _load_harbor_runtime_scene,
+    _prepare_selected_template_async,
     _stage_drone_at_start,
     _strip_runtime_arrays,
 )
@@ -43,6 +52,7 @@ from perception.opening_geometry import opening_candidates
 
 
 DEFAULT_INDOOR_CONFIG = CONFIGS / "missions" / "coastal_harbor_indoor_entry.json"
+DEFAULT_APPROACH_CONFIG = CONFIGS / "missions" / "coastal_harbor_indoor_approach.json"
 
 INTERIOR_VLM_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -155,6 +165,134 @@ def _vertical_exit_timeout_s(exit_alt: float, interior_alt: float) -> float:
     return max(35.0, (exit_alt - interior_alt) / 1.4 + 25.0)
 
 
+def _roof_handoff_point(
+    capture: dict[str, Any], center: tuple[float, float], fov_deg: float,
+    hover_alt_m: float, min_roof_clearance_m: float, max_translation_m: float,
+) -> list[float]:
+    """Project depth near the final visual lock into a bounded above-roof waypoint."""
+    depth = capture["depth_arr"]
+    h, w = depth.shape
+    u = float(np.clip((center[0] + 1.0) * w / 2.0, 0, w - 1))
+    v = float(np.clip((center[1] + 1.0) * h / 2.0, 0, h - 1))
+    xs = np.arange(max(0, int(u) - 24), min(w, int(u) + 25))
+    ys = np.arange(max(0, int(v) - 24), min(h, int(v) + 25))
+    uu, vv = np.meshgrid(xs, ys)
+    ranges = depth[vv, uu]
+    focal = (w / 2.0) / math.tan(math.radians(fov_deg) / 2.0)
+    rays = np.stack([np.ones_like(uu), (uu - w / 2.0) / focal, (vv - h / 2.0) / focal], axis=-1)
+    rays /= np.linalg.norm(rays, axis=-1, keepdims=True)
+    valid = np.isfinite(ranges) & (ranges > 1.0) & (ranges < 150.0)
+    points = (rays[valid] * ranges[valid, None]) @ capture["cam_rot_matrix"].T + capture["cam_pos_ned"]
+    heights = -points[:, 2]
+    roof_heights = heights[(heights >= min_roof_clearance_m) & (heights <= hover_alt_m - min_roof_clearance_m)]
+    if len(roof_heights) < 20:
+        raise RuntimeError("insufficient elevated surface depth near the final visual lock")
+    # The center of a breach may see the interior wall. Use adjacent elevated
+    # roof returns for height while keeping the horizontal bearing of the lock.
+    roof_height = float(np.quantile(roof_heights, 0.65))
+    center_ray = capture["cam_rot_matrix"] @ np.array([1.0, (u - w / 2.0) / focal, (v - h / 2.0) / focal])
+    camera = np.asarray(capture["cam_pos_ned"])
+    if center_ray[2] <= 0.0 or -camera[2] <= roof_height:
+        raise RuntimeError("visual lock does not intersect the estimated roof from above")
+    point = camera + center_ray * (-camera[2] - roof_height) / center_ray[2]
+    start = np.asarray(capture["drone_pos_ned"])
+    if np.linalg.norm(point[:2] - start[:2]) > max_translation_m:
+        raise RuntimeError("roof handoff exceeds the configured horizontal travel limit")
+    return [float(point[0]), float(point[1]), -hover_alt_m]
+
+
+async def _approach_roof(
+    *, client, drone, cfg, tgt, tdir, matcher, selector, collision_flags, recorder,
+    controller, cbf_overrides,
+) -> dict[str, Any]:
+    approach = tgt["approach"]
+    nid = tgt["neutral_id"]
+    drone_id = cfg["drone_id"]
+    camera_id = cfg["camera_id"]
+    fov_deg = float(cfg["camera_fov_deg"])
+    col_before = collision_flags[drone_id]
+    far = _capture_rgbd(drone, camera_id, tdir / "oblique_far")
+    result: dict[str, Any] = {"capture": _strip_runtime_arrays(far), "steps": 0, "ready": False}
+    if recorder is not None:
+        recorder.set_status(nid, "远端斜视选框")
+    image_path, template, metadata = await _prepare_selected_template_async(
+        far, tdir / "selector", selector, target_id=tgt["target_id"], capture_role="task2_oblique_far",
+    )
+    result["template"] = metadata
+    if template["part_tracking"] is None:
+        return {**result, "stop_reason": "no_confirmed_roof_damage_roi"}
+    servo = await run_dino_visual_servo(
+        client=client, drone=drone, drone_id=drone_id, target_id=nid, matcher=matcher,
+        template_image_path=image_path, collision_flags=collision_flags, recorder=recorder,
+        servo_cfg={
+            **cfg["approach_servo_defaults"], **template,
+            "camera_pitch_deg": float(approach["camera_pitch_deg"]),
+            "camera_fov_deg": fov_deg,
+            "controller": controller,
+            "cbf_config": dict(cbf_overrides or {}),
+        },
+    )
+    (tdir / "approach_servo_trace.json").write_text(json.dumps(servo, ensure_ascii=False, indent=2), encoding="utf-8")
+    result.update({k: v for k, v in servo.items() if k != "trace"})
+    if (servo["stop_reason"] not in {"range_confirmed", "standoff_settled"}
+            or collision_flags[drone_id] != col_before or not servo["trace"][-1]["locked"]):
+        return result
+    if recorder is not None:
+        recorder.set_servo_overlay(nid, None)
+        recorder.set_status(nid, "屋顶上方交接")
+    await asyncio.sleep(0.4)
+    near = _capture_rgbd(drone, camera_id, tdir / "oblique_near")
+    last = servo["trace"][-1]
+    hover_alt = float(cfg["entry_defaults"]["hover_alt_ue_m"])
+    try:
+        result["oblique_near_capture"] = _strip_runtime_arrays(near)
+        waypoint = _roof_handoff_point(
+            near, (last["cx"], last["cy"]), fov_deg, hover_alt,
+            float(approach["min_roof_clearance_m"]), float(approach["max_handoff_translation_m"]),
+        )
+    except RuntimeError as exc:
+        return {**result, "stop_reason": str(exc)}
+    samples = []
+    travel_m = float(np.linalg.norm(np.asarray(waypoint) - near["drone_pos_ned"]))
+    timeout = travel_m / 2.0 + 12.0
+    movement = asyncio.create_task(_await_task(
+        lambda cb: drone.move_to_position_async(*waypoint, 2.0, timeout_sec=timeout, callback=cb),
+        timeout_s=timeout + 2.0,
+    ))
+    reason = "handoff_position_not_reached"
+    try:
+        while True:
+            position = drone.get_ground_truth_kinematics()["pose"]["position"]
+            pos = [float(position[axis]) for axis in "xyz"]
+            samples.append({
+                "wall_s": round(time.time(), 3), "monotonic_s": time.monotonic(), "pose_ned": pos, "alt_m": -pos[2],
+            })
+            if collision_flags[drone_id] != col_before or -pos[2] < hover_alt - 1.0:
+                reason = "handoff_safety_guard"
+                break
+            if movement.done():
+                await movement
+                if np.linalg.norm(np.asarray(pos) - waypoint) < 1.5:
+                    reason = "roof_handoff_ready"
+                break
+            await asyncio.sleep(0.15)
+    finally:
+        if not movement.done():
+            drone.cancel_last_task()
+            movement.cancel()
+            await asyncio.gather(movement, return_exceptions=True)
+        (tdir / "roof_handoff_trace.json").write_text(json.dumps(samples, indent=2), encoding="utf-8")
+    horizontal = math.hypot(pos[0] - far["drone_pos_ned"][0], pos[1] - far["drone_pos_ned"][1])
+    drop = pos[2] - far["drone_pos_ned"][2]
+    if reason == "roof_handoff_ready" and (horizontal < 15.0 or drop < 4.0):
+        reason = "remote_approach_not_demonstrated"
+    return {
+        **result, "stop_reason": reason, "ready": reason == "roof_handoff_ready",
+        "handoff_waypoint_ned": waypoint,
+        "handoff_final_ned": pos, "horizontal_advance_m": round(horizontal, 3), "descent_m": round(drop, 3),
+    }
+
+
 async def run_indoor_task(
     *,
     cfg: dict[str, Any],
@@ -171,13 +309,30 @@ async def run_indoor_task(
     wind_profile: str = "constant",
     wind_gust_amp_mps: float = 0.0,
     wind_gust_period_s: float = 10.0,
+    selector: DamageTemplateSelector | None = None,
+    dino_device: str | None = None,
 ) -> dict[str, Any]:
     from projectairsim import Drone, ProjectAirSimClient, World
+
+    targets = [tgt for tgt in cfg["targets"] if not selected_targets or tgt["target_id"] in selected_targets]
+    if not targets:
+        raise ValueError("No requested target is present in the mission")
+    matcher = None
+    if mode == "enter":
+        missing = [tgt["target_id"] for tgt in targets if "approach" not in tgt]
+        if missing:
+            raise ValueError(f"Entry requires a remote oblique approach for: {', '.join(missing)}")
+        if selector is None:
+            raise ValueError("An online roof-damage selector is required for the oblique approach")
+        matcher = SharedDinoMatcher(device=dino_device)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     configure_client_log(out_dir)
     scene_path = project_path(cfg["scene_config"])
-    runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=(mode == "enter"))
+    runtime_scene = _load_harbor_runtime_scene(
+        scene_path, enable_depth_stream=(mode == "enter"),
+        dino_device=matcher.device if matcher is not None else "cuda",
+    )
     (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
     policy = cfg["passability_policy"]
@@ -189,6 +344,7 @@ async def run_indoor_task(
     collision_flags: dict[str, int] = {cfg["drone_id"]: 0}
     results: list[dict[str, Any]] = []
     wind_driver: NativeWindDriver | None = None
+    rec: HarborVideoRecorder | None = None
 
     try:
         client.connect()
@@ -220,14 +376,49 @@ async def run_indoor_task(
         except Exception:
             pass
 
-        for tgt in cfg["targets"]:
+        for tgt in targets:
             tid = tgt["target_id"]
-            if selected_targets and tid not in selected_targets:
-                continue
             tdir = out_dir / tid
             tdir.mkdir(parents=True, exist_ok=True)
             print(f"\n=== [Task 2 Indoor] {tid} (mode={mode}, min_clr={min_clr}m) ===", flush=True)
-            await _stage_drone_at_start(drone, tgt["start_hover_ned"], tgt["start_yaw_deg"], -90.0)
+            approach = None
+            col_before = collision_flags[drone_id]
+            t_enter = time.monotonic()
+            if mode == "enter":
+                start = tgt["approach"]
+                await _stage_drone_at_start(
+                    drone, start["start_ned"], start["yaw_deg"], start["camera_pitch_deg"], precise=True,
+                )
+                if record_video:
+                    rec = HarborVideoRecorder(
+                        tdir / "indoor_entry.mp4", title=f"任务2｜{tid} 远端抵近与穿顶入室", record_frame_times=True,
+                    )
+                    rec.set_status(tgt["neutral_id"], "远端斜视悬停")
+                    rec.attach_streams(client, drone)
+                    rec.start()
+                approach = await _approach_roof(
+                    client=client, drone=drone, cfg=cfg, tgt=tgt, tdir=tdir, matcher=matcher,
+                    selector=selector, collision_flags=collision_flags, recorder=rec,
+                    controller=controller, cbf_overrides=cbf_overrides,
+                )
+                print(f"  -> APPROACH RESULT: {approach['stop_reason']}", flush=True)
+                if not approach["ready"]:
+                    results.append({
+                        "target_id": tid, "approach": approach,
+                        "entry": {
+                            "decision": "approach_abort", "attempted": False, "entered": False, "exited": False,
+                            "collisions": collision_flags[drone_id] - col_before,
+                            "video": rec.stop() if rec is not None else None,
+                        },
+                    })
+                    rec = None
+                    continue
+                if rec is not None:
+                    rec.set_status(tgt["neutral_id"], "切俯视测量破口净空")
+                drone.set_camera_pose(cfg["camera_id"], _camera_pose(-90.0))
+                await asyncio.sleep(0.9)
+            else:
+                await _stage_drone_at_start(drone, tgt["start_hover_ned"], tgt["start_yaw_deg"], -90.0)
             nadir_cap = _capture_rgbd(drone, cfg["camera_id"], tdir / "nadir_overview")
             meas = measure_breach_from_nadir_depth(
                 nadir_cap["depth_arr"],
@@ -259,142 +450,132 @@ async def run_indoor_task(
             if mode == "enter":
                 interior_alt = float(tgt.get("target_interior_alt_ue_m", edef["target_interior_alt_ue_m"]))
                 exit_alt = float(tgt.get("exit_alt_ue_m", edef["exit_alt_ue_m"]))
-                if not meas["passable"]:
+                collided = collision_flags[drone_id] != col_before
+                if collided or not meas["passable"]:
                     entry_log = {
                         "attempted": False,
                         "entered": False,
                         "exited": False,
                         "decision": "blocked_abort",
-                        "reason": f"max_clearance_radius {meas['max_clearance_radius_m']}m < threshold {min_clr}m",
+                        "reason": "collision_guard" if collided else (
+                            f"max_clearance_radius {meas['max_clearance_radius_m']}m < threshold {min_clr}m"
+                        ),
+                        "collisions": collision_flags[drone_id] - col_before,
                     }
                     print(f"  -> BLOCKED_ABORT: {entry_log['reason']}", flush=True)
                 else:
-                    col_before = collision_flags.get(drone_id, 0)
-                    t_enter = time.monotonic()
-                    rec: HarborVideoRecorder | None = None
-                    video_info: dict[str, Any] | None = None
-                    if record_video:
-                        rec = HarborVideoRecorder(
-                            tdir / "indoor_entry.mp4",
-                            title=f"任务2｜{tid} 破口对准与穿顶入室",
-                        )
+                    if rec is not None:
                         rec.set_badge(f"净空半径 {meas['max_clearance_radius_m']:.2f}m")
                         rec.set_status(tgt["neutral_id"], "顶视破口对准中")
-                        rec.attach_streams(client, drone)
-                        rec.start()
-                    try:
-                        servo_cfg = {
-                            "min_layer_gap_m": min_gap,
-                            "min_clearance_m": min_clr,
-                            "align_tol_m": float(edef["align_tol_m"]),
-                            "align_confirm_frames": int(edef["align_confirm_frames"]),
-                            "gain_xy": float(edef["gain_xy"]),
-                            "max_xy_mps": float(edef["max_xy_mps"]),
-                            "descend_mps": float(edef["descend_mps"]),
-                            "target_interior_alt_m": interior_alt,
-                            "min_floor_guard_m": float(edef["min_floor_guard_m"]),
-                            "max_duration_s": float(edef["max_duration_s"]),
-                            "controller": controller,
-                            "cbf_config": dict(cbf_overrides or {}),
-                        }
-                        sres = await run_opening_visual_servo(
-                            client=client,
-                            drone=drone,
-                            drone_id=drone_id,
-                            target_id=tgt["neutral_id"],
-                            servo_cfg=servo_cfg,
-                            collision_flags=collision_flags,
-                            recorder=rec,
+                    servo_cfg = {
+                        "min_layer_gap_m": min_gap,
+                        "min_clearance_m": min_clr,
+                        "align_tol_m": float(edef["align_tol_m"]),
+                        "align_confirm_frames": int(edef["align_confirm_frames"]),
+                        "gain_xy": float(edef["gain_xy"]),
+                        "max_xy_mps": float(edef["max_xy_mps"]),
+                        "descend_mps": float(edef["descend_mps"]),
+                        "target_interior_alt_m": interior_alt,
+                        "min_floor_guard_m": float(edef["min_floor_guard_m"]),
+                        "max_duration_s": float(edef["max_duration_s"]),
+                        "controller": controller,
+                        "cbf_config": dict(cbf_overrides or {}),
+                    }
+                    sres = await run_opening_visual_servo(
+                        client=client,
+                        drone=drone,
+                        drone_id=drone_id,
+                        target_id=tgt["neutral_id"],
+                        servo_cfg=servo_cfg,
+                        collision_flags=collision_flags,
+                        recorder=rec,
+                    )
+                    (tdir / "opening_servo_trace.json").write_text(
+                        json.dumps(sres, indent=2, ensure_ascii=False), encoding="utf-8"
+                    )
+                    interior_caps: list[dict[str, Any]] = []
+                    vlm_interior = None
+                    exited = False
+                    exit_summary: dict[str, Any] | None = None
+                    actually_inside = bool(
+                        sres["entered_interior"]
+                        and float(sres["final_alt_m"]) <= interior_alt + 2.5
+                    )
+                    if actually_inside:
+                        cbf_sum = sres.get("cbf_summary") or {}
+                        use_dob_handoff = bool(
+                            controller == "cbf_qp"
+                            and cbf_sum.get("enable_dob", True)
+                            and cbf_sum.get("final_dob_ned_mps") is not None
                         )
-                        (tdir / "opening_servo_trace.json").write_text(
-                            json.dumps(sres, indent=2, ensure_ascii=False), encoding="utf-8"
+                        shaft_anchor_xy = (
+                            float(sres["final_pose_ned"][0]),
+                            float(sres["final_pose_ned"][1]),
                         )
-                        interior_caps: list[dict[str, Any]] = []
-                        vlm_interior = None
-                        exited = False
-                        exit_summary: dict[str, Any] | None = None
-                        actually_inside = bool(
-                            sres["entered_interior"]
-                            and float(sres["final_alt_m"]) <= interior_alt + 2.5
-                        )
-                        if actually_inside:
-                            cbf_sum = sres.get("cbf_summary") or {}
-                            use_dob_handoff = bool(
-                                controller == "cbf_qp"
-                                and cbf_sum.get("enable_dob", True)
-                                and cbf_sum.get("final_dob_ned_mps") is not None
-                            )
-                            shaft_anchor_xy = (
-                                float(sres["final_pose_ned"][0]),
-                                float(sres["final_pose_ned"][1]),
-                            )
-                            dob_seed = cbf_sum.get("final_dob_ned_mps", [0.0, 0.0, 0.0])
+                        dob_seed = cbf_sum.get("final_dob_ned_mps", [0.0, 0.0, 0.0])
 
-                            if rec is not None:
-                                rec.set_status(tgt["neutral_id"], "室内悬停取证")
-                            # Capture interior forward view inside the warehouse
-                            drone.set_camera_pose(cfg["camera_id"], _camera_pose(-10.0))
-                            if use_dob_handoff:
-                                hover_res = await hold_dob_hover(
-                                    drone, dob_seed, duration_s=0.7, leave_active_s=1.4
-                                )
-                                dob_seed = hover_res["final_dob_ned_mps"]
-                            else:
-                                await asyncio.sleep(0.8)
-                            fwd_cap = _capture_rgbd(drone, cfg["camera_id"], tdir / "interior_forward")
-                            interior_caps.append({"view": "interior_forward", **_strip_runtime_arrays(fwd_cap)})
-
-                            if vlm_client is not None:
-                                img = VLMImage(
-                                    image_id=f"{tgt['neutral_id']}-INT-FWD",
-                                    view_type="入室前视取证",
-                                    image_path=Path(fwd_cap["jpg_path"]),
-                                )
-                                parsed, _raw, lat = vlm_client._call_chat(
-                                    INTERIOR_VLM_PROMPT,
-                                    f"目标 {tgt['neutral_id']} 入室前视图像（{img.image_id}），请确认室内构件与屋顶破损。",
-                                    [img],
-                                    INTERIOR_VLM_SCHEMA,
-                                )
-                                vlm_interior = {"latency_ms": round(lat, 1), "result": parsed}
-
-                            # Safe vertical exit straight up through the same entry shaft
-                            if rec is not None:
-                                rec.set_status(tgt["neutral_id"], "垂直原路退出")
-                            drone.set_camera_pose(cfg["camera_id"], _camera_pose(-90.0))
-                            exit_max_s = _vertical_exit_timeout_s(exit_alt, interior_alt)
-                            if use_dob_handoff:
-                                exit_res = await run_dob_assisted_vertical_exit(
-                                    drone,
-                                    target_alt_m=exit_alt,
-                                    init_dob_ned_mps=dob_seed,
-                                    anchor_xy_ned=shaft_anchor_xy,
-                                    ascend_mps=1.4,
-                                    max_duration_s=exit_max_s,
-                                    collision_flags=collision_flags,
-                                    drone_id=drone_id,
-                                    recorder=rec,
-                                    target_id=tgt["neutral_id"],
-                                )
-                                (tdir / "exit_servo_trace.json").write_text(
-                                    json.dumps(exit_res, indent=2, ensure_ascii=False), encoding="utf-8"
-                                )
-                                exited = bool(exit_res["exited"])
-                                exit_summary = {k: v for k, v in exit_res.items() if k != "trace"}
-                            else:
-                                cur_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
-                                exit_z = -exit_alt
-                                await _await_task(
-                                    lambda cb, x=float(cur_pos["x"]), y=float(cur_pos["y"]), z=exit_z: drone.move_to_position_async(
-                                        x, y, z, 1.4, timeout_sec=exit_max_s, callback=cb
-                                    ),
-                                    timeout_s=exit_max_s + 10.0,
-                                )
-                                after_exit = drone.get_ground_truth_kinematics()["pose"]["position"]
-                                exited = (-float(after_exit["z"])) >= exit_alt - 1.5
-                    finally:
                         if rec is not None:
-                            video_info = rec.stop()
+                            rec.set_status(tgt["neutral_id"], "室内悬停取证")
+                        # Capture interior forward view inside the warehouse
+                        drone.set_camera_pose(cfg["camera_id"], _camera_pose(-10.0))
+                        if use_dob_handoff:
+                            hover_res = await hold_dob_hover(
+                                drone, dob_seed, duration_s=0.7, leave_active_s=1.4
+                            )
+                            dob_seed = hover_res["final_dob_ned_mps"]
+                        else:
+                            await asyncio.sleep(0.8)
+                        fwd_cap = _capture_rgbd(drone, cfg["camera_id"], tdir / "interior_forward")
+                        interior_caps.append({"view": "interior_forward", **_strip_runtime_arrays(fwd_cap)})
+
+                        if vlm_client is not None:
+                            img = VLMImage(
+                                image_id=f"{tgt['neutral_id']}-INT-FWD",
+                                view_type="入室前视取证",
+                                image_path=Path(fwd_cap["jpg_path"]),
+                            )
+                            parsed, _raw, lat = vlm_client._call_chat(
+                                INTERIOR_VLM_PROMPT,
+                                f"目标 {tgt['neutral_id']} 入室前视图像（{img.image_id}），请确认室内构件与屋顶破损。",
+                                [img],
+                                INTERIOR_VLM_SCHEMA,
+                            )
+                            vlm_interior = {"latency_ms": round(lat, 1), "result": parsed}
+
+                        # Safe vertical exit straight up through the same entry shaft
+                        if rec is not None:
+                            rec.set_status(tgt["neutral_id"], "垂直原路退出")
+                        drone.set_camera_pose(cfg["camera_id"], _camera_pose(-90.0))
+                        exit_max_s = _vertical_exit_timeout_s(exit_alt, interior_alt)
+                        if use_dob_handoff:
+                            exit_res = await run_dob_assisted_vertical_exit(
+                                drone,
+                                target_alt_m=exit_alt,
+                                init_dob_ned_mps=dob_seed,
+                                anchor_xy_ned=shaft_anchor_xy,
+                                ascend_mps=1.4,
+                                max_duration_s=exit_max_s,
+                                collision_flags=collision_flags,
+                                drone_id=drone_id,
+                                recorder=rec,
+                                target_id=tgt["neutral_id"],
+                            )
+                            (tdir / "exit_servo_trace.json").write_text(
+                                json.dumps(exit_res, indent=2, ensure_ascii=False), encoding="utf-8"
+                            )
+                            exited = bool(exit_res["exited"])
+                            exit_summary = {k: v for k, v in exit_res.items() if k != "trace"}
+                        else:
+                            cur_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
+                            exit_z = -exit_alt
+                            await _await_task(
+                                lambda cb, x=float(cur_pos["x"]), y=float(cur_pos["y"]), z=exit_z: drone.move_to_position_async(
+                                    x, y, z, 1.4, timeout_sec=exit_max_s, callback=cb
+                                ),
+                                timeout_s=exit_max_s + 10.0,
+                            )
+                            after_exit = drone.get_ground_truth_kinematics()["pose"]["position"]
+                            exited = (-float(after_exit["z"])) >= exit_alt - 1.5
                     col_delta = collision_flags.get(drone_id, 0) - col_before
                     entry_log = {
                         "attempted": True,
@@ -406,7 +587,6 @@ async def run_indoor_task(
                         "final_interior_alt_m": sres["final_alt_m"],
                         "duration_s": round(time.monotonic() - t_enter, 2),
                         "collisions": int(col_delta),
-                        "video": video_info,
                         "interior_captures": interior_caps,
                         "vlm_interior": vlm_interior,
                     }
@@ -416,9 +596,13 @@ async def run_indoor_task(
                         flush=True,
                     )
 
+            if rec is not None:
+                entry_log["video"] = rec.stop()
+                rec = None
             results.append(
                 {
                     "target_id": tid,
+                    "approach": approach,
                     "nadir_capture": _strip_runtime_arrays(nadir_cap),
                     "measurement": meas,
                     "measurement_error": err,
@@ -426,9 +610,13 @@ async def run_indoor_task(
                 }
             )
     finally:
-        if wind_driver is not None:
-            await wind_driver.stop()
-        client.disconnect()
+        try:
+            if rec is not None:
+                rec.stop()
+            if wind_driver is not None:
+                await wind_driver.stop()
+        finally:
+            client.disconnect()
 
     if wind_driver is not None and len(wind_driver.samples) > 1:
         (out_dir / "wind_history.json").write_text(
@@ -451,7 +639,7 @@ async def run_indoor_task(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Coastal Harbor Task 2: Roof Breach Measurement & Indoor Entry")
-    p.add_argument("--config", type=Path, default=DEFAULT_INDOOR_CONFIG)
+    p.add_argument("--config", type=Path, help="Mission config (defaults to the Harbor mission for the selected mode)")
     p.add_argument("--address", default="172.21.192.1")
     p.add_argument("--mode", choices=("measure", "enter"), default="measure")
     p.add_argument("--out", type=Path, required=True)
@@ -463,6 +651,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--ssh-key", default=DEFAULT_SSH_KEY)
     p.add_argument("--think", action=argparse.BooleanOptionalAction, default=False)
+    p.add_argument("--dino-device", choices=("auto", "cuda", "cpu"), default="auto")
     p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--controller", choices=("baseline_p", "cbf_qp"), default="baseline_p")
     p.add_argument("--cbf-depth", action=argparse.BooleanOptionalAction, default=True)
@@ -472,7 +661,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--wind-profile", choices=("constant", "sine", "step"), default="constant")
     p.add_argument("--wind-gust-amp-mps", type=float, default=0.0)
     p.add_argument("--wind-gust-period-s", type=float, default=10.0)
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.config is None:
+        args.config = DEFAULT_APPROACH_CONFIG if args.mode == "enter" else DEFAULT_INDOOR_CONFIG
+    return args
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -493,24 +685,36 @@ def main(argv: list[str] | None = None) -> None:
         "enable_depth_cbf": bool(args.cbf_depth),
         "enable_obstacle_memory": bool(args.cbf_memory),
     }
-    asyncio.run(
-        run_indoor_task(
-            cfg=cfg,
-            address=args.address,
-            out_dir=args.out,
-            mode=args.mode,
-            selected_targets=set(args.targets) if args.targets else None,
-            min_clearance_override=args.min_clearance_m,
-            vlm_client=vlm_client,
-            record_video=args.record_video,
-            controller=args.controller,
-            cbf_overrides=cbf_overrides,
-            wind_ned_mps=(float(args.wind_north_mps), float(args.wind_east_mps), 0.0),
-            wind_profile=str(args.wind_profile),
-            wind_gust_amp_mps=float(args.wind_gust_amp_mps),
-            wind_gust_period_s=float(args.wind_gust_period_s),
+    selector = None
+    if args.mode == "enter":
+        selector = DamageTemplateSelector(
+            RemoteGDINOLoraWorker(args.ssh_host, args.ssh_key),
+            OllamaReferringGrounder(args.ssh_host, args.ssh_key, DEFAULT_SELECTOR_MODEL),
         )
-    )
+    try:
+        asyncio.run(
+            run_indoor_task(
+                cfg=cfg,
+                address=args.address,
+                out_dir=args.out,
+                mode=args.mode,
+                selected_targets=set(args.targets) if args.targets else None,
+                min_clearance_override=args.min_clearance_m,
+                vlm_client=vlm_client,
+                record_video=args.record_video,
+                controller=args.controller,
+                cbf_overrides=cbf_overrides,
+                wind_ned_mps=(float(args.wind_north_mps), float(args.wind_east_mps), 0.0),
+                wind_profile=str(args.wind_profile),
+                wind_gust_amp_mps=float(args.wind_gust_amp_mps),
+                wind_gust_period_s=float(args.wind_gust_period_s),
+                selector=selector,
+                dino_device=None if args.dino_device == "auto" else args.dino_device,
+            )
+        )
+    finally:
+        if selector is not None:
+            selector.close()
 
 
 if __name__ == "__main__":
