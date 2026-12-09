@@ -9,13 +9,13 @@
 3. **任务 3 全在线零坐标自主巡线（[line_inspection.py](../../src/harbor/line_inspection.py)）**：高空抵近确认损伤后直接从实测落点启动自主扫线（在线绝不读取 `line_spec` 坐标）：
    - 屋檐模式（`eave`）：回正初始航向后以机载深度保持立面间隔，向左右两侧自动横扫至楼体端部深度跳变或半宽预算；局部深度检测 `analyze_line_frame_rgbd_local` 仅从左右外缘裁剪楼外背景、保留屋面中部深破洞。
    - 跑道模式（`runway`）：压云台 `-90°`、偏航设为初始航向减 `90°`，按姿态补偿后的垂直深度校高至 `20 m` 并锁定航高防漂移，沿航向按里程推进并实时运行零坐标姿态补偿 `analyze_line_frame_hybrid_local` 检测坑裂；飞后才用 `line_spec` 与 `evaluation_gt` 离线投影算覆盖率与 `IoU`。
-4. **精简对外展示 HUD（[recorder.py](../../src/harbor/recorder.py)）**：`1280×400` H.264 MP4，顶部 `40 px` 仅显示**任务类型 + 当前阶段 + 实时高度（`actual_pose` 订阅）**，画面左上角标 `外部跟随` / `机载视角`，机载画面仅叠加纯几何框/准星、任务 2 破口绿色掩膜与任务 3 受损半透明红色像素掩膜（停稳检出后短暂高亮，向下一站移动前自动清掩膜）；彻底剔除目标内部编号、消融代号及硬编码错误术语。
+4. **精简对外展示 HUD（[recorder.py](../../src/harbor/recorder.py)）**：`1280×400` H.264 MP4，顶部 `40 px` 仅显示**任务类型 + 当前阶段 + 实时高度（`actual_pose` 订阅）**，画面左上角标 `外部跟随` / `机载视角`，机载画面仅叠加纯几何框/准星、任务 2 破口绿色掩膜与任务 3 实时深度流 3D 抠图红膜（屋檐上壳封孔抠屋顶破口、跑道相机系抗倾斜 RANSAC 抠弹坑，按仿真时间戳与 `FrontCamera` 逐帧精确对齐，飞行中零漂移）；彻底剔除目标内部编号、消融代号及硬编码错误术语。
 
 ## 环境、参数与离线验证
 
 - **环境**：Windows UE 5.2（`CoastalHarbor` 与 `Airport` 依次单进程启停）+ 本机 RTX 4060 Ti CUDA（DINOv2 15 Hz）+ 237 远程服务器（GroundingDINO + `Qwen3.5-9B + 12.1 LoRA` + `qwen3.5:27b`）。
 - **参数**：静风 `DOB-CBF-QP`，`--initial-assess-mode midrange`（`30 m` 首次评估与部位热切）；Task 1 启用 `--planner vlm --model qwen3.5:27b`、`--vlm lora --vlm-input-mode both_crop`；Task 2 配置文件已显式删除所有绝对高度键且统一 `min_alt_m = 15.0 m`。
-- **离线回归**：7 组单元测试共 **131/131** 通过，`git diff --check` 无告警；实飞收尾 Windows `UnrealEditor*` 与 237 `damage_template_worker` 进程均为 `0`。
+- **离线回归**：7 组单元测试共 **135/135** 通过，`git diff --check` 无告警；实飞收尾 Windows `UnrealEditor*` 与 237 `damage_template_worker` 进程均为 `0`。
 
 ## 双场景 6 任务实飞结果（全部 0 碰撞）
 
@@ -23,10 +23,10 @@
 |---|---|---|---|---:|---|
 | 海港 · 任务 1 | `Building_112`（`D2`） | VLM 规划直进 → `30 m` 首评热切 → 停距 `7.77 m` | 校准拍清 **是** · **三级定级 `D2`（正确，MAE=0）** · 二分类正确 | `0` | [01_harbor_task1_Building_112.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/01_harbor_task1_Building_112.mp4)（`49.4 s`） |
 | 海港 · 任务 2 | `Building_098`（可通破口） | `75 m/-45°` → 动态测屋顶 `13.89 m` → `35.89 m` 交接 → 穿顶至 `5.94 m` → `29.89 m` 退出 | **`entered=True` · `exited=True`**（全程 0 高度先验） | `0` | [02_harbor_task2_Building_098.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/02_harbor_task2_Building_098.mp4)（`96.1 s`） |
-| 海港 · 任务 3 | `Building_100`（`31.9 m` 檐线，`D2`） | `75 m/-45°` → 零坐标锚点 `21.19 m` → 左右自动扫至端部停机 `21.55 m / 7.77 m`（13 帧） | 覆盖 **`100%`** · 漏拍 **`0`** · 像素红掩膜 · **`IoU = 0.7838`**（超越有坐标基线 `0.7143`） | `0` | [03_harbor_task3_Building_100.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/03_harbor_task3_Building_100.mp4)（`115.0 s`） |
+| 海港 · 任务 3 | `Building_100`（`31.9 m` 檐线，`D2`） | `75 m/-45°` → 零坐标自动左右横扫至端部停机（12 帧） | 覆盖 **`100%`** · 漏拍 **`0`** · 实时 3D 破口红膜（零漂移） · **`IoU = 0.7941`**（超越有坐标基线 `0.7143`） | `0` | [03_harbor_task3_Building_100.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/03_harbor_task3_Building_100.mp4)（`119.9 s`） |
 | 机场 · 任务 1 | `Aircraft_017`（`D2`） | VLM 规划直进 → `95 m/-45°` 抵近至 `7.89 m` | 校准拍清 **是** · **三级定级 `D2`（正确，MAE=0）** · 二分类正确 | `0` | [04_airport_task1_Aircraft_017.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/04_airport_task1_Aircraft_017.mp4)（`52.7 s`） |
 | 机场 · 任务 2 | `14-hangar-7894`（高机库破口） | `89.5 m/-45°` → 动态测屋顶 `23.33 m` → `45.33 m` 交接 → 穿顶至 `5.63 m` → `39.33 m` 退出 | **`entered=True` · `exited=True`**（全程 0 高度先验） | `0` | [05_airport_task2_14_hangar_7894.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/05_airport_task2_14_hangar_7894.mp4)（`121.5 s`） |
-| 机场 · 任务 3 | `RUNWAY-14L-32R`（`300 m` 跑道，`D2`） | `75 m/-45°` → 垂直校高 → 零坐标自主推进 `300.04 m`（95 帧） | 覆盖 **`100%`** · 漏拍 **`0`** · 像素红掩膜 · 在线零坐标 `hybrid_local` `IoU = 0.4325` | `0` | [06_airport_task3_RUNWAY_14L_32R.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/06_airport_task3_RUNWAY_14L_32R.mp4)（`380.8 s`） |
+| 机场 · 任务 3 | `RUNWAY-14L-32R`（`300 m` 跑道，`D2`） | `75 m/-45°` → 垂直校高 → 零坐标自主推进 `300 m`（96 帧） | 覆盖 **`100%`** · 漏拍 **`0`** · 抗倾斜 3D RANSAC 弹坑红膜（零漂移） · **`IoU = 0.5778`** | `0` | [06_airport_task3_RUNWAY_14L_32R.mp4](../../runs/demo/20261209-clean-zero-prior-6videos/videos/06_airport_task3_RUNWAY_14L_32R.mp4)（`350.2 s`） |
 
 ## 实飞现象复盘与未验证边界
 

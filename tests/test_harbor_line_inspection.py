@@ -900,5 +900,117 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(report["scan_stop_reason"], "surface_end_reached")
 
 
+class LineMask3DCutoutTests(unittest.TestCase):
+    def test_building_breach_mask_3d_cuts_out_roof_opening_and_excludes_ground(self):
+        # Oblique camera at alt=18 m looking down -35 deg along +X.
+        h, w = 180, 320
+        cam_pos = np.array([0.0, 0.0, -18.0], dtype=float)
+        cam_rot = camera_rot_from_yaw_pitch(0.0, -35.0)
+        focal = 0.5 / math.tan(math.radians(90.0) / 2.0)
+        aspect = w / h
+        u = (np.arange(w) + 0.5) / w
+        v = (np.arange(h) + 0.5) / h
+        ru, rv = np.meshgrid((u - 0.5) / focal, (v - 0.5) / (focal * aspect))
+        rn = np.sqrt(1.0 + ru * ru + rv * rv)
+        rays_cam = np.stack((np.ones_like(rn), ru, rv), axis=-1) / rn[..., None]
+        rays_ned = rays_cam @ cam_rot.T
+
+        # Construct height field: grass (alt=0) everywhere; building upper shell (alt=8m) in rows 55..135, cols 80..240;
+        # interior breach floor (alt=0.5m) in rows 75..115, cols 125..195; exterior lower front wall (alt=2m) in rows 135..150.
+        alt_ue = np.zeros((h, w), dtype=np.float32)
+        alt_ue[55:135, 80:240] = 8.0
+        alt_ue[75:115, 125:195] = 0.5
+        alt_ue[135:150, 80:240] = 2.0
+        z_target = -alt_ue
+        t = (z_target - cam_pos[2]) / np.maximum(rays_ned[..., 2], 0.05)
+        depth = t.astype(np.float32)
+
+        mask = line_inspection._building_breach_mask_3d(depth, cam_pos, cam_rot)
+        self.assertIsNotNone(mask)
+        assert mask is not None
+        self.assertTrue(mask[95, 160])   # interior roof breach cutout
+        self.assertFalse(mask[65, 100])  # intact roof
+        self.assertFalse(mask[20, 40])   # background grass
+        self.assertFalse(mask[142, 160]) # exterior lower front wall
+
+    def test_runway_crater_mask_3d_cuts_out_crater_and_border_clipped_bowl(self):
+        h, w = 180, 320
+        cam_pos = np.array([0.0, 0.0, -20.0], dtype=float)
+        cam_rot = camera_rot_from_yaw_pitch(0.0, -90.0)
+        focal = 0.5 / math.tan(math.radians(90.0) / 2.0)
+        aspect = w / h
+        u = (np.arange(w) + 0.5) / w
+        v = (np.arange(h) + 0.5) / h
+        ru, rv = np.meshgrid((u - 0.5) / focal, (v - 0.5) / (focal * aspect))
+        rn = np.sqrt(1.0 + ru * ru + rv * rv)
+        rays_cam = np.stack((np.ones_like(rn), ru, rv), axis=-1) / rn[..., None]
+        rays_ned = rays_cam @ cam_rot.T
+
+        # Flat tarmac at z_ned = 0.0; crater #1 solid raised mound at center-right;
+        # crater #2 left-border-clipped C-shaped raised rim around a flat center bowl.
+        z_ned = np.zeros((h, w), dtype=np.float32)
+        yy, xx = np.ogrid[:h, :w]
+        c1 = (yy - 90) ** 2 + (xx - 220) ** 2 <= 22 ** 2
+        z_ned[c1] = -0.30
+        c2_outer = (yy - 90) ** 2 + (xx - 5) ** 2 <= 32 ** 2
+        c2_inner = (yy - 90) ** 2 + (xx - 5) ** 2 <= 18 ** 2
+        z_ned[c2_outer & ~c2_inner] = -0.32
+        depth = ((z_ned - cam_pos[2]) / np.maximum(rays_ned[..., 2], 0.05)).astype(np.float32)
+
+        mask = line_inspection._runway_crater_mask_3d(depth, cam_pos, cam_rot)
+        self.assertIsNotNone(mask)
+        assert mask is not None
+        self.assertTrue(mask[90, 220])   # solid crater #1
+        self.assertTrue(mask[90, 10])    # border-clipped crater #2 filled bowl!
+        self.assertFalse(mask[20, 150])  # flat intact tarmac
+        self.assertFalse(mask[160, 150]) # flat intact tarmac
+
+    def test_runway_crater_mask_3d_is_invariant_to_large_camera_tilt(self):
+        h, w = 180, 320
+        focal = 0.5 / math.tan(math.radians(90.0) / 2.0)
+        aspect = w / h
+        u = (np.arange(w) + 0.5) / w
+        v = (np.arange(h) + 0.5) / h
+        ru, rv = np.meshgrid((u - 0.5) / focal, (v - 0.5) / (focal * aspect))
+        rn = np.sqrt(1.0 + ru * ru + rv * rv)
+        rays_cam = np.stack((np.ones_like(rn), ru, rv), axis=-1) / rn[..., None]
+        n_true = np.array([math.cos(math.radians(18.0)), math.sin(math.radians(15.0)), math.sin(math.radians(10.0))])
+        n_true /= np.linalg.norm(n_true)
+        depth = (20.0 / (rays_cam @ n_true)).astype(np.float32)
+        yy, xx = np.ogrid[:h, :w]
+        depth[(yy - 90) ** 2 + (xx - 160) ** 2 <= 25 ** 2] -= 0.30
+
+        mask = line_inspection._runway_crater_mask_3d(depth)
+        self.assertIsNotNone(mask)
+        assert mask is not None
+        self.assertTrue(mask[90, 160])   # crater center under 15-deg pitch + 10-deg roll
+        self.assertFalse(mask[90, 20])   # tilted left tarmac must stay clean
+        self.assertFalse(mask[90, 300])  # tilted right tarmac must stay clean
+
+    def test_recorder_matches_line_mask_by_front_timestamp(self):
+        from harbor.recorder import HarborVideoRecorder
+
+        with TemporaryDirectory() as directory:
+            rec = HarborVideoRecorder(Path(directory) / "sync.mp4", encode_h264=False)
+            try:
+                blank = np.full((360, 640, 3), 120, dtype=np.uint8)
+                rec.ingest_frame_bgr("front", blank, timestamp=1_000_000_000)
+                mask_left = np.zeros((180, 320), dtype=bool)
+                mask_left[60:120, 20:80] = True
+                mask_right = np.zeros((180, 320), dtype=bool)
+                mask_right[60:120, 240:300] = True
+                rec.set_line_overlay({"has_roof_damage": True, "damage_mask": mask_left, "time_stamp": 1_000_000_000})
+                rec.set_line_overlay({"has_roof_damage": True, "damage_mask": mask_right, "time_stamp": 1_066_000_000})
+                frame = rec._compose_frame()
+                right_tile = frame[40:, 640:]
+                # Left patch should be red-tinted (matching ts=1_000_000_000), right patch untouched gray (120)
+                self.assertGreater(int(right_tile[180, 100, 2]), int(right_tile[180, 100, 1]) + 35)
+                self.assertEqual(int(right_tile[180, 540, 2]), 120)
+            finally:
+                rec.stop()
+
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ import json
 import math
 from pathlib import Path
 import sys
+import threading
 import time
 from typing import Any
 
@@ -25,6 +26,7 @@ if str(ROOT / "src") not in sys.path:
 
 from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
+from common.sensors import decode as decode_depth_msg
 from coordination.visual_servo import run_dino_visual_servo
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
 from harbor.damage_template_selector import (
@@ -454,6 +456,185 @@ def _filter_small_mask_components(mask_u8: np.ndarray, min_area: int) -> np.ndar
     return cleaned
 
 
+def _backproject_depth_ned(
+    depth: np.ndarray,
+    cam_pos_ned: list[float] | np.ndarray,
+    cam_rot: np.ndarray,
+    *,
+    fov_deg: float = 90.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Backproject a perspective distance image into world NED coordinates."""
+    h, w = depth.shape[:2]
+    focal = 0.5 / math.tan(math.radians(fov_deg) / 2.0)
+    aspect = w / h
+    u = (np.arange(w, dtype=np.float32) + 0.5) / w
+    v = (np.arange(h, dtype=np.float32) + 0.5) / h
+    ru = ((u - 0.5) / focal)[None, :]
+    rv = ((v - 0.5) / (focal * aspect))[:, None]
+    rn = np.sqrt(1.0 + ru * ru + rv * rv)
+    valid = _valid_depth(depth)
+    d = np.where(valid, depth, 0.0) / rn
+    pts_cam = np.stack((d, d * ru, d * rv), axis=-1)
+    pts_ned = pts_cam @ cam_rot.T + np.asarray(cam_pos_ned, dtype=np.float32)
+    return pts_ned, valid
+
+
+def _fill_component_with_border_closure(comp_u8: np.ndarray) -> np.ndarray:
+    """Fill interior cavities of one component, including openings clipped by image borders."""
+    h, w = comp_u8.shape[:2]
+    closed = comp_u8.copy()
+    top_xs = np.flatnonzero(closed[:2, :].any(axis=0))
+    bot_xs = np.flatnonzero(closed[-2:, :].any(axis=0))
+    left_ys = np.flatnonzero(closed[:, :2].any(axis=1))
+    right_ys = np.flatnonzero(closed[:, -2:].any(axis=1))
+    if top_xs.size >= 2:
+        closed[0, top_xs[0] : top_xs[-1] + 1] = 255
+    if bot_xs.size >= 2:
+        closed[h - 1, bot_xs[0] : bot_xs[-1] + 1] = 255
+    if left_ys.size >= 2:
+        closed[left_ys[0] : left_ys[-1] + 1, 0] = 255
+    if right_ys.size >= 2:
+        closed[right_ys[0] : right_ys[-1] + 1, w - 1] = 255
+    if top_xs.size and left_ys.size:
+        closed[0, : top_xs[0] + 1] = 255
+        closed[: left_ys[0] + 1, 0] = 255
+    if top_xs.size and right_ys.size:
+        closed[0, top_xs[-1] :] = 255
+        closed[: right_ys[0] + 1, w - 1] = 255
+    if bot_xs.size and left_ys.size:
+        closed[h - 1, : bot_xs[0] + 1] = 255
+        closed[left_ys[-1] :, 0] = 255
+    if bot_xs.size and right_ys.size:
+        closed[h - 1, bot_xs[-1] :] = 255
+        closed[right_ys[-1] :, w - 1] = 255
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = np.zeros_like(comp_u8)
+    if contours:
+        cv2.drawContours(filled, contours, -1, 255, cv2.FILLED)
+    return filled
+
+
+def _building_breach_mask_3d(
+    depth: np.ndarray,
+    cam_pos_ned: list[float] | np.ndarray,
+    cam_rot: np.ndarray,
+    *,
+    fov_deg: float = 90.0,
+) -> np.ndarray | None:
+    """Cut out roof breach openings in 3D world height (enclosed by the intact upper roof/wall shell)."""
+    small_d = cv2.resize(depth, (320, 180), interpolation=cv2.INTER_NEAREST)
+    pts_ned, valid = _backproject_depth_ned(small_d, cam_pos_ned, cam_rot, fov_deg=fov_deg)
+    alt_ue = -pts_ned[..., 2]
+    vals = alt_ue[valid]
+    if vals.size < 200:
+        return None
+    ground_z = float(np.percentile(vals, 15))
+    elevated = valid & (alt_ue > ground_z + 1.5)
+    if np.count_nonzero(elevated) < 200:
+        return None
+    roof_top_z = float(np.percentile(alt_ue[elevated], 92))
+    shell_thresh = max(ground_z + 3.2, ground_z + 0.52 * (roof_top_z - ground_z))
+    upper_shell = (valid & (alt_ue >= shell_thresh)).astype(np.uint8) * 255
+    upper_closed = cv2.morphologyEx(upper_shell, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    num_u, lbl_u, stats_u, _ = cv2.connectedComponentsWithStats(upper_closed)
+    upper_filled = np.zeros_like(upper_shell)
+    for idx in range(1, num_u):
+        if int(stats_u[idx, cv2.CC_STAT_AREA]) >= 400:
+            comp_u8 = (lbl_u == idx).astype(np.uint8) * 255
+            upper_filled |= _fill_component_with_border_closure(comp_u8)
+    breach = ((upper_filled > 0) & (upper_shell == 0) & valid & (alt_ue < shell_thresh)).astype(np.uint8) * 255
+    breach = cv2.morphologyEx(breach, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    breach = cv2.morphologyEx(breach, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    breach = _filter_small_mask_components(breach, min_area=60)
+    return (breach > 0) if breach.any() else None
+
+
+def _runway_crater_mask_3d(
+    depth: np.ndarray,
+    cam_pos_ned: list[float] | np.ndarray | None = None,
+    cam_rot: np.ndarray | None = None,
+    *,
+    fov_deg: float = 90.0,
+) -> np.ndarray | None:
+    """Cut out 3D runway crater meshes via tilt-invariant camera-frame RANSAC ground-plane fit."""
+    del cam_pos_ned, cam_rot  # Plane fit operates directly in camera 3D space, immune to pitch/roll tilt.
+    small_d = cv2.resize(depth, (320, 180), interpolation=cv2.INTER_NEAREST)
+    h, w = small_d.shape[:2]
+    focal = 0.5 / math.tan(math.radians(fov_deg) / 2.0)
+    aspect = w / h
+    u = (np.arange(w, dtype=np.float32) + 0.5) / w
+    v = (np.arange(h, dtype=np.float32) + 0.5) / h
+    ru = ((u - 0.5) / focal)[None, :]
+    rv = ((v - 0.5) / (focal * aspect))[:, None]
+    rn = np.sqrt(1.0 + ru * ru + rv * rv)
+    valid = _valid_depth(small_d)
+    if np.count_nonzero(valid) < 500:
+        return None
+    d = np.where(valid, small_d, 0.0) / rn
+    pts_cam = np.stack((d, d * ru, d * rv), axis=-1)
+
+    sub_v = valid[::4, ::4]
+    sub_pts = pts_cam[::4, ::4][sub_v].astype(np.float64)
+    n_sub = len(sub_pts)
+    if n_sub < 60:
+        return None
+
+    rng = np.random.default_rng(0)
+    tri = rng.integers(0, n_sub, size=(48, 3))
+    p0 = sub_pts[tri[:, 0]]
+    p1 = sub_pts[tri[:, 1]]
+    p2 = sub_pts[tri[:, 2]]
+    normals = np.cross(p1 - p0, p2 - p0)
+    norms = np.linalg.norm(normals, axis=1, keepdims=True)
+    ok = norms[:, 0] > 1e-4
+    if not np.any(ok):
+        return None
+    normals = normals[ok] / norms[ok]
+    p0 = p0[ok]
+    flip = normals[:, 0] < 0
+    normals[flip] *= -1.0
+    offsets = np.sum(normals * p0, axis=1)
+
+    signed = normals @ sub_pts.T - offsets[:, None]
+    inlier_counts = np.sum(np.abs(signed) < 0.04, axis=1)
+    best_k = int(np.argmax(inlier_counts))
+    if int(inlier_counts[best_k]) < max(30, int(0.25 * n_sub)):
+        return None
+
+    n_vec = normals[best_k]
+    d_off = float(offsets[best_k])
+    resid = pts_cam[..., 0] * n_vec[0] + pts_cam[..., 1] * n_vec[1] + pts_cam[..., 2] * n_vec[2] - d_off
+    for tol in (0.045, 0.032):
+        inl_sub = valid[::2, ::2] & (np.abs(resid[::2, ::2]) < tol)
+        if np.count_nonzero(inl_sub) < 150:
+            break
+        pts_in = pts_cam[::2, ::2][inl_sub].astype(np.float64)
+        mean_p = pts_in.mean(axis=0)
+        _, _, vh = np.linalg.svd(pts_in - mean_p, full_matrices=False)
+        n_vec = vh[-1]
+        if n_vec[0] < 0:
+            n_vec = -n_vec
+        d_off = float(n_vec @ mean_p)
+        resid = pts_cam[..., 0] * n_vec[0] + pts_cam[..., 1] * n_vec[1] + pts_cam[..., 2] * n_vec[2] - d_off
+
+    crater_raw = (valid & ((resid < -0.045) | (resid > 0.055))).astype(np.uint8) * 255
+    crater_raw = cv2.morphologyEx(crater_raw, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    crater_raw = cv2.morphologyEx(crater_raw, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    num, labels, stats, _ = cv2.connectedComponentsWithStats(crater_raw)
+    out = np.zeros_like(crater_raw)
+    for idx in range(1, num):
+        if int(stats[idx, cv2.CC_STAT_AREA]) >= 90:
+            comp = labels == idx
+            if float(np.percentile(np.abs(resid[comp]), 90)) >= 0.12:
+                comp_u8 = comp.astype(np.uint8) * 255
+                filled = _fill_component_with_border_closure(comp_u8)
+                if int(np.count_nonzero(filled)) <= int(0.45 * filled.size):
+                    out |= filled
+                else:
+                    out |= comp_u8
+    return (out > 0) if out.any() else None
+
+
 def _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing, *, return_boxes: bool = False):
     """Detect crater cores and neighboring cracks on a metric, rectified road grid."""
     spans = []
@@ -773,7 +954,10 @@ def analyze_line_frame_rgbd_local(
                     sub_hit = sub_valid & (np.abs(diff) > threshold) & (diff < 12.0)
                 pixel_mask[r_start:r_end, c0:c1] |= sub_hit.astype(np.uint8) * 255
     damage_mask: np.ndarray | None = None
-    if pixel_mask.any():
+    if not runway and spans and capture.get("cam_pos_ned") is not None and capture.get("cam_rot_wxyz") is not None:
+        cam_rot = quat_wxyz_to_rot(*capture["cam_rot_wxyz"])
+        damage_mask = _building_breach_mask_3d(depth, capture["cam_pos_ned"], cam_rot, fov_deg=fov_deg)
+    if damage_mask is None and pixel_mask.any():
         small = cv2.resize(pixel_mask, (320, 180), interpolation=cv2.INTER_NEAREST)
         small = cv2.morphologyEx(small, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         small = cv2.morphologyEx(small, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
@@ -841,6 +1025,10 @@ def analyze_line_frame_hybrid_local(
                     rgb, depth, plane, u, v, in_frame, spacing, return_boxes=True,
                 )
                 spans = sorted([round(float(u[0, a]), 3), round(float(u[0, b]), 3)] for a, b in columns)
+    if spans and cam_rot is not None and capture.get("cam_pos_ned") is not None:
+        mask_3d = _runway_crater_mask_3d(depth, capture["cam_pos_ned"], cam_rot, fov_deg=fov_deg)
+        if mask_3d is not None:
+            damage_mask = mask_3d
     result = _damage_span_result(
         visible, spans, f"RGB 与深度道面异常（{len(spans)} 段）" if spans else "道面无连续异常",
         bboxes=bboxes, damage_mask=damage_mask,
@@ -1041,10 +1229,117 @@ def _analyze_autonomous_frame(
     return response.result, response.latency_ms
 
 
+class _LiveLineCutoutTracker:
+    """Streams live 3D depth-cutout masks synced by simulation timestamp to HarborVideoRecorder."""
+
+    def __init__(
+        self,
+        *,
+        client: Any,
+        drone: Any,
+        camera_id: str,
+        mode: str,
+        fov_deg: float,
+        recorder: HarborVideoRecorder,
+    ) -> None:
+        self._client = client
+        self._drone = drone
+        self._camera_id = camera_id
+        self._mode = mode
+        self._fov_deg = float(fov_deg)
+        self._recorder = recorder
+        self._topic: str | None = None
+        self._lock = threading.Lock()
+        self._latest_msg: dict[str, Any] | None = None
+        self._event = threading.Event()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def _on_depth(self, _topic: str, msg: dict[str, Any]) -> None:
+        with self._lock:
+            self._latest_msg = msg
+        self._event.set()
+
+    def _compute_and_push(self, msg: dict[str, Any]) -> None:
+        depth = np.asarray(decode_depth_msg(msg), dtype=np.float32)
+        if depth.ndim == 3:
+            depth = depth[..., 0]
+        if self._mode == "runway":
+            mask = _runway_crater_mask_3d(depth, fov_deg=self._fov_deg)
+        else:
+            if not all(("rot_" + k) in msg for k in ("w", "x", "y", "z")):
+                return
+            q = [float(msg["rot_" + k]) for k in ("w", "x", "y", "z")]
+            if not all(math.isfinite(v) for v in q) or not (0.9 < math.sqrt(sum(v * v for v in q)) < 1.1):
+                return
+            cam_rot = quat_wxyz_to_rot(*q)
+            cam_pos = [
+                float(msg.get("pos_x", 0.0)),
+                float(msg.get("pos_y", 0.0)),
+                float(msg.get("pos_z", 0.0)),
+            ]
+            mask = _building_breach_mask_3d(depth, cam_pos, cam_rot, fov_deg=self._fov_deg)
+        ts = int(msg.get("time_stamp", 0))
+        self._recorder.set_line_overlay({
+            "has_roof_damage": bool(mask is not None),
+            "damage_mask": mask,
+            "time_stamp": ts,
+        })
+
+    def _worker(self) -> None:
+        last_ts: int | None = None
+        while not self._stop.is_set():
+            if not self._event.wait(timeout=0.1):
+                continue
+            self._event.clear()
+            with self._lock:
+                msg = self._latest_msg
+            if msg is None:
+                continue
+            ts = int(msg.get("time_stamp", 0))
+            if ts == last_ts:
+                continue
+            last_ts = ts
+            try:
+                self._compute_and_push(msg)
+            except Exception:
+                pass
+
+    def start(self) -> bool:
+        sensors = getattr(self._drone, "sensors", None)
+        if not isinstance(sensors, dict):
+            return False
+        cam_sensors = sensors.get(self._camera_id)
+        if not isinstance(cam_sensors, dict) or "depth_camera" not in cam_sensors:
+            return False
+        self._topic = cam_sensors["depth_camera"]
+        self._stop.clear()
+        self._event.clear()
+        self._client.subscribe(self._topic, self._on_depth)
+        self._thread = threading.Thread(target=self._worker, name="line-live-cutout", daemon=True)
+        self._thread.start()
+        return True
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._event.set()
+        if self._topic is not None:
+            try:
+                self._client.unsubscribe(self._topic)
+            except Exception:
+                pass
+            self._topic = None
+        if self._thread is not None:
+            self._thread.join(timeout=2.0)
+            self._thread = None
+        self._recorder.set_line_overlay(None)
+
+
 async def _run_autonomous_line_scan(
     *, drone, drone_id: str, camera_id: str, neutral_id: str, mode: str, approach: dict[str, Any],
     detector: str, vlm_client: OllamaVLMClient | None, frame_dir: Path, rgb_wh: tuple[int, int],
     fov_deg: float, collision_flags: dict[str, int], recorder: HarborVideoRecorder | None, t_fly: float,
+    client: Any = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     runway = mode == "runway"
     heading = float(approach["yaw_deg"])
@@ -1066,6 +1361,15 @@ async def _run_autonomous_line_scan(
     col_before = collision_flags[drone_id]
     frames: list[dict[str, Any]] = []
     metadata: dict[str, Any] = {"scan_mode": "autonomous_coordinate_free"}
+
+    live_tracker: _LiveLineCutoutTracker | None = (
+        _LiveLineCutoutTracker(
+            client=client, drone=drone, camera_id=camera_id, mode=mode, fov_deg=fov_deg, recorder=recorder,
+        )
+        if (recorder is not None and client is not None and mode in {"eave", "runway"})
+        else None
+    )
+    live_active = False
 
     def collided() -> bool:
         return collision_flags[drone_id] != col_before
@@ -1095,7 +1399,7 @@ async def _run_autonomous_line_scan(
         return None
 
     async def move(target: np.ndarray) -> str | None:
-        if recorder is not None:
+        if recorder is not None and not live_active:
             recorder.set_line_overlay(None)
         timeout = float(np.linalg.norm(target - _drone_position_ned(drone))) / speed + 10.0
         reason = await run_motion(
@@ -1125,11 +1429,11 @@ async def _run_autonomous_line_scan(
             "vlm_result": stored_result, "vlm_latency_ms": round(latency, 1),
         })
         if recorder is not None:
-            recorder.set_line_overlay(result)
             recorder.set_status(neutral_id, "自主沿线扫描 · 发现受损区" if result["has_roof_damage"] else "自主沿线扫描")
-            if result["has_roof_damage"]:
-                # Briefly hold stationary so the tight 2D box displays cleanly before clearing on the next move.
-                await asyncio.sleep(0.35)
+            if not live_active:
+                recorder.set_line_overlay(result)
+                if result["has_roof_damage"]:
+                    await asyncio.sleep(0.45)
         return result
 
     stop = await run_motion(
@@ -1163,93 +1467,105 @@ async def _run_autonomous_line_scan(
 
         distance = 0.0
         off_surface = 0
-        while True:
-            cap = capture(frame_dir / f"frame_{len(frames):03d}")
-            result = await observe(distance, cap)
-            cap_rot = quat_wxyz_to_rot(*cap["cam_rot_wxyz"]) if cap.get("cam_rot_wxyz") else None
-            agl, planar = _nadir_depth(_depth_image(cap), focal, aspect, cam_rot=cap_rot)
-            if distance == 0.0:
-                metadata["measured_agl_m"] = agl
-            tarmac = result.get("tarmac_fraction")
-            if tarmac is None:
-                tarmac = _tarmac_fraction(cv2.imread(str(cap["jpg_path"])))
-            on_surface = planar and tarmac >= 0.20
-            off_surface = off_surface + 1 if distance > 0 and not on_surface else 0
-            if collided():
-                stop = "scan_collision"
-                break
-            if off_surface >= 3:
-                stop = "surface_end_reached"
-                break
-            if distance >= limit - 1e-3:
-                stop = "max_scan_distance_reached"
-                break
-            current = _drone_position_ned(drone)
-            target = current.copy()
-            target[:2] += min(spacing, limit - distance) * forward
-            if on_surface and agl is not None and abs(agl - target_agl) > 1.2:
-                scan_z = float(current[2] + np.clip(0.6 * (agl - target_agl), -1.5, 1.5))
-            target[2] = scan_z
-            stop = await move(target)
-            if stop is not None:
-                break
-            advance = float(np.linalg.norm(_drone_position_ned(drone)[:2] - current[:2]))
-            if advance < 1e-3:
-                stop = "scan_no_progress"
-                break
-            distance += advance
-        if recorder is not None:
-            recorder.set_line_overlay(None)
+        if live_tracker is not None:
+            live_active = live_tracker.start()
+        try:
+            while True:
+                cap = capture(frame_dir / f"frame_{len(frames):03d}")
+                result = await observe(distance, cap)
+                cap_rot = quat_wxyz_to_rot(*cap["cam_rot_wxyz"]) if cap.get("cam_rot_wxyz") else None
+                agl, planar = _nadir_depth(_depth_image(cap), focal, aspect, cam_rot=cap_rot)
+                if distance == 0.0:
+                    metadata["measured_agl_m"] = agl
+                tarmac = result.get("tarmac_fraction")
+                if tarmac is None:
+                    tarmac = _tarmac_fraction(cv2.imread(str(cap["jpg_path"])))
+                on_surface = planar and tarmac >= 0.20
+                off_surface = off_surface + 1 if distance > 0 and not on_surface else 0
+                if collided():
+                    stop = "scan_collision"
+                    break
+                if off_surface >= 3:
+                    stop = "surface_end_reached"
+                    break
+                if distance >= limit - 1e-3:
+                    stop = "max_scan_distance_reached"
+                    break
+                current = _drone_position_ned(drone)
+                target = current.copy()
+                target[:2] += min(spacing, limit - distance) * forward
+                if on_surface and agl is not None and abs(agl - target_agl) > 1.2:
+                    scan_z = float(current[2] + np.clip(0.6 * (agl - target_agl), -1.5, 1.5))
+                target[2] = scan_z
+                stop = await move(target)
+                if stop is not None:
+                    break
+                advance = float(np.linalg.norm(_drone_position_ned(drone)[:2] - current[:2]))
+                if advance < 1e-3:
+                    stop = "scan_no_progress"
+                    break
+                distance += advance
+        finally:
+            if live_tracker is not None:
+                live_tracker.stop()
+            elif recorder is not None:
+                recorder.set_line_overlay(None)
         return frames, {**metadata, "scan_stop_reason": stop, "scan_distance_m": round(distance, 3)}
 
     anchor = _drone_position_ned(drone)
-    cap = capture(frame_dir / "frame_000")
-    anchor_depth = _facade_depth(_depth_image(cap))
-    await observe(0.0, cap)
-    metadata.update(anchor_depth_m=anchor_depth, left_span_m=0.0, right_span_m=0.0)
-    if anchor_depth is None:
-        stop = "scan_collision" if collided() else "scan_anchor_depth_invalid"
-        return frames, {**metadata, "scan_stop_reason": stop}
+    if live_tracker is not None:
+        live_active = live_tracker.start()
+    try:
+        cap = capture(frame_dir / "frame_000")
+        anchor_depth = _facade_depth(_depth_image(cap))
+        await observe(0.0, cap)
+        metadata.update(anchor_depth_m=anchor_depth, left_span_m=0.0, right_span_m=0.0)
+        if anchor_depth is None:
+            stop = "scan_collision" if collided() else "scan_anchor_depth_invalid"
+            return frames, {**metadata, "scan_stop_reason": stop}
 
-    for label, sign in (("left", -1), ("right", 1)):
-        direction = -sign * left
-        span = 0.0
-        gap_steps = 0
-        depth = anchor_depth
-        for step in range(1, math.ceil(limit / spacing) + 1):
-            offset = min(step * spacing, limit)
-            current = _drone_position_ned(drone)
-            correction = 0.0 if gap_steps or depth is None else float(np.clip(0.6 * (depth - anchor_depth), -1.5, 1.5))
-            along_heading = float((current[:2] - anchor[:2]) @ forward) if span else 0.0
-            target = anchor.copy()
-            target[:2] += offset * direction + (along_heading + correction) * forward
-            stop = await move(target)
-            if stop is not None:
+        for label, sign in (("left", -1), ("right", 1)):
+            direction = -sign * left
+            span = 0.0
+            gap_steps = 0
+            depth = anchor_depth
+            for step in range(1, math.ceil(limit / spacing) + 1):
+                offset = min(step * spacing, limit)
+                current = _drone_position_ned(drone)
+                correction = 0.0 if gap_steps or depth is None else float(np.clip(0.6 * (depth - anchor_depth), -1.5, 1.5))
+                along_heading = float((current[:2] - anchor[:2]) @ forward) if span else 0.0
+                target = anchor.copy()
+                target[:2] += offset * direction + (along_heading + correction) * forward
+                stop = await move(target)
+                if stop is not None:
+                    break
+                cap = capture(frame_dir / f"frame_{len(frames):03d}")
+                span = float((_drone_position_ned(drone)[:2] - anchor[:2]) @ direction)
+                await observe(sign * span, cap)
+                if collided():
+                    stop = "scan_collision"
+                    break
+                depth = _facade_depth(_depth_image(cap))
+                gap_steps = gap_steps + 1 if depth is None or depth > anchor_depth + end_jump else 0
+                if gap_steps >= 2:
+                    stop = "surface_end_reached"
+                    break
+            else:
+                stop = "max_scan_half_span_reached"
+            metadata[f"{label}_span_m"] = round(max(0.0, span), 3)
+            metadata[f"{label}_stop_reason"] = stop
+            if stop not in {"surface_end_reached", "max_scan_half_span_reached"}:
                 break
-            cap = capture(frame_dir / f"frame_{len(frames):03d}")
-            span = float((_drone_position_ned(drone)[:2] - anchor[:2]) @ direction)
-            await observe(sign * span, cap)
-            if collided():
-                stop = "scan_collision"
-                break
-            depth = _facade_depth(_depth_image(cap))
-            gap_steps = gap_steps + 1 if depth is None or depth > anchor_depth + end_jump else 0
-            if gap_steps >= 2:
-                stop = "surface_end_reached"
-                break
-        else:
-            stop = "max_scan_half_span_reached"
-        metadata[f"{label}_span_m"] = round(max(0.0, span), 3)
-        metadata[f"{label}_stop_reason"] = stop
-        if stop not in {"surface_end_reached", "max_scan_half_span_reached"}:
-            break
-    if stop in {"surface_end_reached", "max_scan_half_span_reached"}:
-        if metadata["left_stop_reason"] != metadata["right_stop_reason"]:
-            stop = "sweeps_completed"
-    frames.sort(key=lambda frame: frame["s_along_m"])
-    if recorder is not None:
-        recorder.set_line_overlay(None)
-    return frames, {**metadata, "scan_stop_reason": stop}
+        if stop in {"surface_end_reached", "max_scan_half_span_reached"}:
+            if metadata["left_stop_reason"] != metadata["right_stop_reason"]:
+                stop = "sweeps_completed"
+        frames.sort(key=lambda frame: frame["s_along_m"])
+        return frames, {**metadata, "scan_stop_reason": stop}
+    finally:
+        if live_tracker is not None:
+            live_tracker.stop()
+        elif recorder is not None:
+            recorder.set_line_overlay(None)
 
 
 async def run_line_inspection(
@@ -1398,7 +1714,7 @@ async def run_line_inspection(
                             mode=mode, approach=cfg["approach"], detector=detector, vlm_client=vlm_client,
                             frame_dir=out_dir / "frames", rgb_wh=tuple(cfg["rgb_resolution"]),
                             fov_deg=float(cfg["camera_fov_deg"]), collision_flags=collision_flags,
-                            recorder=rec, t_fly=t_fly,
+                            recorder=rec, t_fly=t_fly, client=client,
                         )
                 else:
                     for idx, s_val in enumerate(s_samples):

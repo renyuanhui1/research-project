@@ -191,6 +191,7 @@ class HarborVideoRecorder:
         self._header_cache_img: np.ndarray | None = None
         self._servo_overlay: dict[str, Any] | None = None
         self._line_overlay: dict[str, Any] | None = None
+        self._line_overlays_by_ts: dict[int, dict[str, Any]] = {}
         self._front_listeners: dict[str, Callable[[dict[str, Any]], None]] = {}
 
         self._latest_msg: dict[str, dict[str, Any]] = {}
@@ -225,7 +226,17 @@ class HarborVideoRecorder:
 
     def set_line_overlay(self, overlay: dict[str, Any] | None) -> None:
         with self._lock:
-            self._line_overlay = dict(overlay) if overlay is not None else None
+            if overlay is None:
+                self._line_overlay = None
+                self._line_overlays_by_ts.clear()
+                return
+            copied = dict(overlay)
+            self._line_overlay = copied
+            ts = copied.get("time_stamp")
+            if ts is not None:
+                self._line_overlays_by_ts[int(ts)] = copied
+                while len(self._line_overlays_by_ts) > 16:
+                    self._line_overlays_by_ts.pop(min(self._line_overlays_by_ts))
 
     def set_front_listener(self, target_id: str, callback: Callable[[dict[str, Any]], None] | None) -> None:
         with self._lock:
@@ -338,7 +349,12 @@ class HarborVideoRecorder:
             status = self._status
             altitude_m = self._altitude_m
             servo_ov = dict(self._servo_overlay) if self._servo_overlay is not None else None
-            line_ov = dict(self._line_overlay) if self._line_overlay is not None else None
+            front_ts = self._cached_ts.get("front")
+            if self._line_overlays_by_ts and front_ts is not None:
+                best_ts = min(self._line_overlays_by_ts, key=lambda ts: abs(ts - front_ts))
+                line_ov = dict(self._line_overlays_by_ts[best_ts]) if abs(best_ts - front_ts) <= 250_000_000 else None
+            else:
+                line_ov = dict(self._line_overlay) if self._line_overlay is not None else None
             chase_tile = self._cached_tile.get("chase")
             front_tile = self._cached_tile.get("front")
             cached_key = self._header_cache_key
