@@ -445,9 +445,21 @@ def analyze_line_frame_rgbd(
     )
 
 
-def _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing):
+def _filter_small_mask_components(mask_u8: np.ndarray, min_area: int) -> np.ndarray:
+    num, labels, stats, _ = cv2.connectedComponentsWithStats(mask_u8)
+    cleaned = np.zeros_like(mask_u8)
+    for idx in range(1, num):
+        if int(stats[idx, cv2.CC_STAT_AREA]) >= min_area:
+            cleaned[labels == idx] = 255
+    return cleaned
+
+
+def _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing, *, return_boxes: bool = False):
     """Detect crater cores and neighboring cracks on a metric, rectified road grid."""
     spans = []
+    bboxes = []
+    mask_shape = (180, 320)
+    damage_mask = np.zeros(mask_shape, dtype=np.uint8) if return_boxes else None
     dh, dw = depth.shape
     measured = cv2.remap(depth, u * dw - 0.5, v * dh - 0.5, cv2.INTER_LINEAR)
     residual = measured - np.linalg.norm(plane, axis=2)
@@ -468,6 +480,7 @@ def _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing):
         seed = cv2.morphologyEx(seed.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
         _, labels, stats, _ = cv2.connectedComponentsWithStats(seed)
         cracks = ground & (narrow >= 24)
+        hit_grid = np.zeros(u.shape, dtype=bool) if return_boxes else None
         for label, (x, y, width, height, area) in enumerate(stats[1:], start=1):
             if area * spacing**2 < 0.5 or max(width, height) > 3 * min(width, height):
                 continue
@@ -480,6 +493,30 @@ def _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing):
             left = min(x, int(columns[0])) if columns.size else x
             right = max(x + width - 1, int(columns[-1])) if columns.size else x + width - 1
             spans.append((left, right))
+            if return_boxes and hit_grid is not None:
+                hit_grid[y:y + height, x:x + width] |= component
+                hit_grid[r0:r1, a:b] |= cracks[r0:r1, a:b]
+                rows = np.flatnonzero(cracks[r0:r1, a:b].sum(axis=1) >= 2) + r0
+                top = min(y, int(rows[0])) if rows.size else y
+                bottom = max(y + height - 1, int(rows[-1])) if rows.size else y + height - 1
+                corners_u = [float(u[r, c]) for r in (top, bottom) for c in (left, right)]
+                corners_v = [float(v[r, c]) for r in (top, bottom) for c in (left, right)]
+                u0 = max(0.0, min(corners_u) - 0.01)
+                v0 = max(0.0, min(corners_v) - 0.01)
+                u1 = min(1.0, max(corners_u) + 0.01)
+                v1 = min(1.0, max(corners_v) + 0.01)
+                if u1 > u0 and v1 > v0:
+                    bboxes.append([round(u0, 3), round(v0, 3), round(u1, 3), round(v1, 3)])
+        if return_boxes and hit_grid is not None and hit_grid.any() and damage_mask is not None:
+            mh, mw = mask_shape
+            us = np.clip(np.rint(u[hit_grid] * (mw - 1)).astype(int), 0, mw - 1)
+            vs = np.clip(np.rint(v[hit_grid] * (mh - 1)).astype(int), 0, mh - 1)
+            damage_mask[vs, us] = 255
+            damage_mask = cv2.morphologyEx(damage_mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+            damage_mask = cv2.dilate(damage_mask, np.ones((3, 3), np.uint8), iterations=1)
+            damage_mask = _filter_small_mask_components(damage_mask, min_area=18)
+    if return_boxes:
+        return bool(ground.any()), spans, bboxes, (damage_mask > 0 if damage_mask is not None and damage_mask.any() else None)
     return bool(ground.any()), spans
 
 
@@ -593,8 +630,12 @@ def _tarmac_fraction(rgb: np.ndarray) -> float:
     return float(np.mean((sat <= 75) & (val >= 25) & (val <= 240)))
 
 
-def _damage_span_result(visible: bool, spans: list[list[float]], description: str) -> dict[str, Any]:
-    return {
+def _damage_span_result(
+    visible: bool, spans: list[list[float]], description: str,
+    bboxes: list[list[float]] | None = None,
+    damage_mask: np.ndarray | None = None,
+) -> dict[str, Any]:
+    res: dict[str, Any] = {
         "roof_visible": visible,
         "has_roof_damage": bool(spans),
         "damage_u_start": min(a for a, _ in spans) if spans else 0.0,
@@ -602,6 +643,11 @@ def _damage_span_result(visible: bool, spans: list[list[float]], description: st
         "damage_u_spans": spans,
         "damage_description": description,
     }
+    if bboxes is not None:
+        res["damage_bboxes_norm"] = bboxes
+    if damage_mask is not None:
+        res["damage_mask"] = damage_mask
+    return res
 
 
 def analyze_line_frame_rgbd_local(
@@ -651,16 +697,91 @@ def analyze_line_frame_rgbd_local(
             foreground = near
     visible = bool(np.count_nonzero(foreground) >= 4)
     spans = []
+    bboxes: list[list[float]] = []
+    pixel_mask = np.zeros((height, width), dtype=np.uint8)
     if visible:
         trend = trend_all[foreground] if trend_all is not None else _robust_linear_trend(u[foreground], z[foreground])
+        trend_full = np.full(len(u), np.nan, dtype=float)
+        trend_full[foreground] = trend
         flags = np.zeros(len(u), dtype=bool)
         flags[foreground] = np.abs(z[foreground] - trend) > threshold
         indices = np.flatnonzero(flags)
-        runs = np.split(indices, np.flatnonzero(np.diff(indices) > 1) + 1)
+        runs = np.split(indices, np.flatnonzero(np.diff(indices) > 1) + 1) if indices.size else []
         edges = np.r_[u[0], (u[:-1] + u[1:]) / 2.0, u[-1]]
-        spans = [[round(float(edges[run[0]]), 3), round(float(edges[run[-1] + 1]), 3)] for run in runs if len(run) >= 3]
+        vr_min, vr_max = int(0.12 * height), math.ceil(0.88 * height)
+        intact_idx = np.flatnonzero(foreground & ~flags)
+        row_ref_full: np.ndarray | None = None
+        if intact_idx.size >= 4:
+            cols_ok = columns[intact_idx]
+            rn_ok = np.sqrt(1.0 + ((u[intact_idx] - 0.5) / focal) ** 2)[None, :]
+            ok_patch = depth[vr_min:vr_max, cols_ok]
+            ok_valid = _valid_depth(ok_patch)
+            z_ok = np.where(ok_valid, ok_patch / rn_ok, np.nan)
+            row_ref_full = np.nanmedian(z_ok, axis=1)
+        for run in runs:
+            if len(run) < 3:
+                continue
+            u0 = round(float(edges[run[0]]), 3)
+            u1 = round(float(edges[run[-1] + 1]), 3)
+            spans.append([u0, u1])
+            cols_run = columns[run]
+            rn_run = np.sqrt(1.0 + ((u[run] - 0.5) / focal) ** 2)[None, :]
+            patch = depth[vr_min:vr_max, cols_run]
+            p_valid = _valid_depth(patch)
+            z_patch = np.where(p_valid, patch / rn_run, np.nan)
+            if row_ref_full is not None:
+                row_dmg = np.nanmedian(z_patch, axis=1)
+                row_anom = np.isfinite(row_ref_full) & np.isfinite(row_dmg) & (np.abs(row_dmg - row_ref_full) > threshold)
+            else:
+                dev_mask = p_valid & (np.abs(z_patch - trend_full[run][None, :]) > threshold)
+                row_anom = dev_mask.mean(axis=1) >= 0.30
+            band_top = max(0, row0 - vr_min)
+            band_bot = min(vr_max - vr_min - 1, row1 - 1 - vr_min)
+            band_hits = np.flatnonzero(row_anom[band_top : band_bot + 1])
+            if band_hits.size:
+                top_r = band_top + int(band_hits[0])
+                bot_r = band_top + int(band_hits[-1])
+            else:
+                top_r, bot_r = band_top, band_bot
+            while top_r > 0 and row_anom[top_r - 1]:
+                top_r -= 1
+            while bot_r + 1 < len(row_anom) and row_anom[bot_r + 1]:
+                bot_r += 1
+            bv0 = max(0.0, (vr_min + top_r) / height - 0.015)
+            bv1 = min(1.0, (vr_min + bot_r + 1) / height + 0.015)
+            bboxes.append([u0, round(bv0, 3), u1, round(bv1, 3)])
+            # Build exact pixel-level mask inside the contiguous anomaly region.
+            c0 = max(0, int(round(u0 * width)))
+            c1 = min(width, int(round(u1 * width)))
+            r_start = vr_min + top_r
+            r_end = vr_min + bot_r + 1
+            if c1 > c0 and r_end > r_start:
+                sub_cols = np.arange(c0, c1)
+                sub_u = (sub_cols + 0.5) / width
+                sub_rn = np.sqrt(1.0 + ((sub_u - 0.5) / focal) ** 2)[None, :]
+                sub_d = depth[r_start:r_end, c0:c1]
+                sub_valid = _valid_depth(sub_d)
+                sub_z = np.where(sub_valid, sub_d / sub_rn, np.nan)
+                if row_ref_full is not None:
+                    ref_slice = row_ref_full[top_r : bot_r + 1, None]
+                    diff = sub_z - ref_slice
+                    # Exclude distant off-building grass/sky (> +12 m past roof) while keeping roof breaches.
+                    sub_hit = sub_valid & np.isfinite(ref_slice) & (np.abs(diff) > threshold) & (diff < 12.0)
+                else:
+                    ref_val = float(np.nanmedian(trend_full[run]))
+                    diff = sub_z - ref_val
+                    sub_hit = sub_valid & (np.abs(diff) > threshold) & (diff < 12.0)
+                pixel_mask[r_start:r_end, c0:c1] |= sub_hit.astype(np.uint8) * 255
+    damage_mask: np.ndarray | None = None
+    if pixel_mask.any():
+        small = cv2.resize(pixel_mask, (320, 180), interpolation=cv2.INTER_NEAREST)
+        small = cv2.morphologyEx(small, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        small = cv2.morphologyEx(small, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+        small = _filter_small_mask_components(small, min_area=36)
+        if small.any():
+            damage_mask = small > 0
     desc = f"RGB-D 深度异常（{len(spans)} 段）" if spans else "巡检面深度平稳" if visible else "巡检面有效深度采样不足"
-    return _damage_span_result(visible, spans, desc), (time.perf_counter() - t0) * 1000.0
+    return _damage_span_result(visible, spans, desc, bboxes=bboxes, damage_mask=damage_mask), (time.perf_counter() - t0) * 1000.0
 
 
 def analyze_line_frame_hybrid_local(
@@ -678,6 +799,8 @@ def analyze_line_frame_hybrid_local(
     cam_rot = quat_wxyz_to_rot(*capture["cam_rot_wxyz"]) if capture.get("cam_rot_wxyz") else None
     agl, planar = _nadir_depth(depth, focal, aspect, cam_rot=cam_rot)
     spans = []
+    bboxes: list[list[float]] = []
+    damage_mask: np.ndarray | None = None
     visible = False
     if agl is not None and planar:
         spacing = 0.045
@@ -699,7 +822,9 @@ def analyze_line_frame_hybrid_local(
                 u = (0.5 + focal * plane[..., 1] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
                 v = (0.5 + focal * aspect * plane[..., 2] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
                 in_frame = (plane[..., 0] > 0.1) & (u > 0.04) & (u < 0.96) & (v > 0.04) & (v < 0.96)
-                visible, columns = _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing)
+                visible, columns, bboxes, damage_mask = _detect_road_damage(
+                    rgb, depth, plane, u, v, in_frame, spacing, return_boxes=True,
+                )
                 mid_r = len(side) // 2
                 spans = sorted(
                     [round(float(np.clip(min(u[mid_r, a], u[mid_r, b]), 0.0, 1.0)), 3),
@@ -712,9 +837,14 @@ def analyze_line_frame_hybrid_local(
                 u = 0.5 + focal * y_cam / agl
                 v = 0.5 - focal * aspect * minus_z_cam / agl
                 in_frame = (u > 0.04) & (u < 0.96) & (v > 0.04) & (v < 0.96)
-                visible, columns = _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing)
+                visible, columns, bboxes, damage_mask = _detect_road_damage(
+                    rgb, depth, plane, u, v, in_frame, spacing, return_boxes=True,
+                )
                 spans = sorted([round(float(u[0, a]), 3), round(float(u[0, b]), 3)] for a, b in columns)
-    result = _damage_span_result(visible, spans, f"RGB 与深度道面异常（{len(spans)} 段）" if spans else "道面无连续异常")
+    result = _damage_span_result(
+        visible, spans, f"RGB 与深度道面异常（{len(spans)} 段）" if spans else "道面无连续异常",
+        bboxes=bboxes, damage_mask=damage_mask,
+    )
     result["tarmac_fraction"] = round(_tarmac_fraction(rgb), 4)
     return result, (time.perf_counter() - t0) * 1000.0
 
@@ -768,9 +898,15 @@ def _draw_strip_summary(frames: list[dict[str, Any]], metrics: dict[str, Any], o
         tile = cv2.resize(img, (480, 270), interpolation=cv2.INTER_AREA)
         v = fr.get("vlm_result") or {}
         if v.get("has_roof_damage"):
-            for a, b in v.get("damage_u_spans", [(v["damage_u_start"], v["damage_u_end"])]):
-                x0, x1 = round(a * 480), round(b * 480)
-                cv2.rectangle(tile, (x0, 34), (x1, 266), (0, 60, 255), 3)
+            if v.get("damage_bboxes_norm"):
+                for u0, v0, u1, v1 in v["damage_bboxes_norm"]:
+                    x0, x1 = round(u0 * 480), round(u1 * 480)
+                    y0, y1 = max(32, round(v0 * 270)), min(268, round(v1 * 270))
+                    cv2.rectangle(tile, (x0, y0), (x1, y1), (0, 60, 255), 3)
+            else:
+                for a, b in v.get("damage_u_spans", [(v["damage_u_start"], v["damage_u_end"])]):
+                    x0, x1 = round(a * 480), round(b * 480)
+                    cv2.rectangle(tile, (x0, 34), (x1, 266), (0, 60, 255), 3)
         cv2.rectangle(tile, (0, 0), (480, 30), (20, 20, 20), -1)
         lbl = f"s={fr['s_target_m']:.1f}m dmg={v.get('has_roof_damage')} [{v.get('damage_u_start',0):.2f},{v.get('damage_u_end',0):.2f}]"
         cv2.putText(tile, lbl, (8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (255, 255, 255), 1, cv2.LINE_AA)
@@ -959,6 +1095,8 @@ async def _run_autonomous_line_scan(
         return None
 
     async def move(target: np.ndarray) -> str | None:
+        if recorder is not None:
+            recorder.set_line_overlay(None)
         timeout = float(np.linalg.norm(target - _drone_position_ned(drone))) / speed + 10.0
         reason = await run_motion(
             lambda cb: drone.move_to_position_async(
@@ -974,20 +1112,24 @@ async def _run_autonomous_line_scan(
         # Keep unusable observations so the end-of-surface logic can count them.
         return _capture_rgbd(drone, camera_id, stem, require_usable=False)
 
-    def observe(s: float, cap: dict[str, Any]) -> dict[str, Any]:
+    async def observe(s: float, cap: dict[str, Any]) -> dict[str, Any]:
         index = len(frames)
         result, latency = _analyze_autonomous_frame(
             capture=cap, detector=detector, mode=mode, vlm_client=vlm_client, neutral_id=neutral_id,
             frame_index=index, rgb_wh=rgb_wh, fov_deg=fov_deg, road_width_m=road_width,
         )
+        stored_result = {k: v for k, v in result.items() if k != "damage_mask"}
         frames.append({
             "frame_index": index, "s_target_m": round(s, 3), "s_along_m": round(s, 3),
             "t_s": round(time.monotonic() - t_fly, 2), "capture": _strip_runtime_arrays(cap),
-            "vlm_result": result, "vlm_latency_ms": round(latency, 1),
+            "vlm_result": stored_result, "vlm_latency_ms": round(latency, 1),
         })
         if recorder is not None:
             recorder.set_line_overlay(result)
             recorder.set_status(neutral_id, "自主沿线扫描 · 发现受损区" if result["has_roof_damage"] else "自主沿线扫描")
+            if result["has_roof_damage"]:
+                # Briefly hold stationary so the tight 2D box displays cleanly before clearing on the next move.
+                await asyncio.sleep(0.35)
         return result
 
     stop = await run_motion(
@@ -1023,7 +1165,7 @@ async def _run_autonomous_line_scan(
         off_surface = 0
         while True:
             cap = capture(frame_dir / f"frame_{len(frames):03d}")
-            result = observe(distance, cap)
+            result = await observe(distance, cap)
             cap_rot = quat_wxyz_to_rot(*cap["cam_rot_wxyz"]) if cap.get("cam_rot_wxyz") else None
             agl, planar = _nadir_depth(_depth_image(cap), focal, aspect, cam_rot=cap_rot)
             if distance == 0.0:
@@ -1056,12 +1198,14 @@ async def _run_autonomous_line_scan(
                 stop = "scan_no_progress"
                 break
             distance += advance
+        if recorder is not None:
+            recorder.set_line_overlay(None)
         return frames, {**metadata, "scan_stop_reason": stop, "scan_distance_m": round(distance, 3)}
 
     anchor = _drone_position_ned(drone)
     cap = capture(frame_dir / "frame_000")
     anchor_depth = _facade_depth(_depth_image(cap))
-    observe(0.0, cap)
+    await observe(0.0, cap)
     metadata.update(anchor_depth_m=anchor_depth, left_span_m=0.0, right_span_m=0.0)
     if anchor_depth is None:
         stop = "scan_collision" if collided() else "scan_anchor_depth_invalid"
@@ -1084,7 +1228,7 @@ async def _run_autonomous_line_scan(
                 break
             cap = capture(frame_dir / f"frame_{len(frames):03d}")
             span = float((_drone_position_ned(drone)[:2] - anchor[:2]) @ direction)
-            observe(sign * span, cap)
+            await observe(sign * span, cap)
             if collided():
                 stop = "scan_collision"
                 break
@@ -1103,6 +1247,8 @@ async def _run_autonomous_line_scan(
         if metadata["left_stop_reason"] != metadata["right_stop_reason"]:
             stop = "sweeps_completed"
     frames.sort(key=lambda frame: frame["s_along_m"])
+    if recorder is not None:
+        recorder.set_line_overlay(None)
     return frames, {**metadata, "scan_stop_reason": stop}
 
 
@@ -1331,7 +1477,7 @@ async def run_line_inspection(
                     image_path=Path(fr["capture"]["jpg_path"]), surface_mode=mode,
                 )
                 res, lat_ms = resp.result, resp.latency_ms
-            fr.update(vlm_result=res, vlm_latency_ms=round(lat_ms, 1))
+            fr.update(vlm_result={k: v for k, v in res.items() if k != "damage_mask"}, vlm_latency_ms=round(lat_ms, 1))
         res, lat_ms = fr["vlm_result"], fr["vlm_latency_ms"]
         print(
             f"  [{detector.upper()} F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "

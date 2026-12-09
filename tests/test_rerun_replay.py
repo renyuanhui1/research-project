@@ -258,6 +258,20 @@ class TestRerunReplay(unittest.TestCase):
                 np.testing.assert_array_equal(line_frame[20, 800], [40, 80, 255])
                 np.testing.assert_array_equal(line_frame[340, 1120], [40, 80, 255])
                 np.testing.assert_array_equal(line_frame[180, 960], clean[180, 960])
+                rec.set_line_overlay({
+                    "has_roof_damage": True, "damage_u_start": 0.25, "damage_u_end": 0.75,
+                    "damage_bboxes_norm": [[0.25, 0.30, 0.75, 0.70]],
+                })
+                tight_frame = rec._compose_frame()[40:]
+                np.testing.assert_array_equal(tight_frame[20, 800], clean[20, 800])
+                np.testing.assert_array_equal(tight_frame[108, 800], [40, 80, 255])
+                np.testing.assert_array_equal(tight_frame[252, 1120], [40, 80, 255])
+                dmask = np.zeros((18, 32), dtype=bool)
+                dmask[6:12, 10:20] = True
+                rec.set_line_overlay({"has_roof_damage": True, "damage_mask": dmask})
+                mask_frame = rec._compose_frame()[40:]
+                self.assertGreater(mask_frame[180, 960, 2], clean[180, 960, 2])
+                np.testing.assert_array_equal(mask_frame[20, 800], clean[20, 800])
                 rec.set_line_overlay(None)
 
                 gap = np.zeros((36, 64), dtype=bool)

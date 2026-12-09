@@ -406,6 +406,11 @@ class LocalLineDetectorTests(unittest.TestCase):
         deep_breach = detect(front + 8.5 * ((u > 0.36) & (u < 0.64)))
         self.assertTrue(deep_breach["has_roof_damage"])
         np.testing.assert_allclose(deep_breach["damage_u_spans"], [[0.36, 0.64]], atol=0.01)
+        self.assertEqual(len(deep_breach["damage_bboxes_norm"]), 1)
+        bx0, by0, bx1, by1 = deep_breach["damage_bboxes_norm"][0]
+        self.assertAlmostEqual(bx0, 0.36, delta=0.02)
+        self.assertAlmostEqual(bx1, 0.64, delta=0.02)
+        self.assertGreater(by1, by0)
 
     def test_hybrid_local_detects_shallow_crater_and_adjacent_crack(self):
         import cv2
@@ -429,6 +434,10 @@ class LocalLineDetectorTests(unittest.TestCase):
             damaged, _ = line_inspection.analyze_line_frame_hybrid_local(capture=capture)
             self.assertTrue(damaged["has_roof_damage"])
             np.testing.assert_allclose(damaged["damage_u_spans"], [[290 / 640, 350 / 640]], atol=0.014)
+            self.assertEqual(len(damaged["damage_bboxes_norm"]), 1)
+            bx0, by0, bx1, by1 = damaged["damage_bboxes_norm"][0]
+            self.assertGreater(by0, 0.30)
+            self.assertLess(by1, 0.70)
             self.assertGreater(damaged["tarmac_fraction"], 0.95)
 
             pavement[:] = (32, 142, 35)
@@ -769,7 +778,10 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(summary["metrics"]["effective_coverage_ratio"], 1.0)
                 self.assertEqual(summary["metrics"]["damage_interval_iou"], 1.0)
                 if record_video:
-                    self.assertEqual(recorder.set_line_overlay.call_count, len(expected_offsets))
+                    overlay_args = [c.args[0] for c in recorder.set_line_overlay.call_args_list]
+                    self.assertEqual(sum(arg is not None for arg in overlay_args), len(expected_offsets))
+                    self.assertEqual(sum(arg is None for arg in overlay_args), len(expected_offsets))
+                    self.assertIsNone(overlay_args[-1])
             else:
                 self.assertEqual(timeline[stage_at + 4], ("capture", "nadir_agl"))
                 self.assertAlmostEqual(summary["initial_measured_agl_m"], 26.0, delta=0.25)

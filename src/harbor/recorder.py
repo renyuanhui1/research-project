@@ -360,13 +360,34 @@ class HarborVideoRecorder:
         else:
             front_tile = front_tile.copy()
             if line_ov is not None and line_ov.get("has_roof_damage"):
-                spans = line_ov.get("damage_u_spans") or [
-                    [float(line_ov.get("damage_u_start", 0.0)), float(line_ov.get("damage_u_end", 0.0))]
-                ]
-                for span in spans:
-                    u0, u1 = np.clip(np.rint(np.asarray(span, dtype=float) * TILE_W), 0, TILE_W - 1).astype(int)
-                    if u1 > u0:
-                        cv2.rectangle(front_tile, (u0, 20), (u1, TILE_H - 20), (40, 80, 255), 2)
+                damage_mask = line_ov.get("damage_mask")
+                if damage_mask is not None:
+                    mask_u8 = (cv2.resize(
+                        np.asarray(damage_mask, dtype=np.uint8), (TILE_W, TILE_H),
+                        interpolation=cv2.INTER_NEAREST,
+                    ) > 0).astype(np.uint8)
+                    mask_bool = mask_u8 > 0
+                    if mask_bool.any():
+                        front_tile[mask_bool] = np.rint(
+                            front_tile[mask_bool] * 0.65 + np.array([38, 60, 245]) * 0.35
+                        ).astype(np.uint8)
+                        contours, _ = cv2.findContours(mask_u8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                        cv2.drawContours(front_tile, contours, -1, (45, 78, 255), 1, cv2.LINE_AA)
+                elif line_ov.get("damage_bboxes_norm"):
+                    for box in line_ov["damage_bboxes_norm"]:
+                        u0, v0, u1, v1 = [float(x) for x in box]
+                        x0, x1 = np.clip(np.rint([u0 * TILE_W, u1 * TILE_W]), 0, TILE_W - 1).astype(int)
+                        y0, y1 = np.clip(np.rint([v0 * TILE_H, v1 * TILE_H]), 0, TILE_H - 1).astype(int)
+                        if x1 > x0 and y1 > y0:
+                            cv2.rectangle(front_tile, (x0, y0), (x1, y1), (40, 80, 255), 2)
+                else:
+                    spans = line_ov.get("damage_u_spans") or [
+                        [float(line_ov.get("damage_u_start", 0.0)), float(line_ov.get("damage_u_end", 0.0))]
+                    ]
+                    for span in spans:
+                        u0, u1 = np.clip(np.rint(np.asarray(span, dtype=float) * TILE_W), 0, TILE_W - 1).astype(int)
+                        if u1 > u0:
+                            cv2.rectangle(front_tile, (u0, 20), (u1, TILE_H - 20), (40, 80, 255), 2)
             if servo_ov is not None:
                 _draw_front_servo_overlay(front_tile, servo_ov)
 
