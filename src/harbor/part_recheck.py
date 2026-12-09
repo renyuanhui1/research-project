@@ -833,7 +833,40 @@ def _binary_damage_gt(damage_gt: str) -> str:
     return {"D0": "intact", "D1": "damaged", "D2": "damaged"}.get(damage_gt, damage_gt)
 
 
-def _severity_ground_truth(target: dict[str, Any]) -> str | None:
+_SEVERITY_ORD = {"D0": 0, "D1": 1, "D2": 2}
+_SCENE_CATALOG_FILES = {
+    "CoastalHarbor": "data/metadata/scene_targets/coastal_harbor.json",
+    "Airport": "data/metadata/scene_targets/airport.json",
+}
+
+
+def _load_scene_severity_map(scene_name: str) -> dict[str, str]:
+    rel = _SCENE_CATALOG_FILES.get(scene_name)
+    if not rel:
+        return {}
+    path = project_path(rel)
+    if not path.is_file():
+        return {}
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8")).get("targets", [])
+    except (OSError, ValueError):
+        return {}
+    out: dict[str, str] = {}
+    for row in rows:
+        tid = row.get("target_id")
+        sev = row.get("severity")
+        if tid and sev in _SEVERITY_ORD:
+            out[str(tid)] = str(sev)
+    return out
+
+
+def _normalize_severity_level(value: Any) -> str | None:
+    if value in _SEVERITY_ORD:
+        return str(value)
+    return {"intact": "D0", "minor": "D1", "severe": "D2"}.get(str(value or "").strip())
+
+
+def _severity_ground_truth(target: dict[str, Any], catalog_severity: dict[str, str] | None = None) -> str | None:
     gt = target["evaluation_gt"]
     damage_gt = gt["damage_gt"]
     if _binary_damage_gt(damage_gt) == "intact":
@@ -843,6 +876,10 @@ def _severity_ground_truth(target: dict[str, Any]) -> str | None:
             return value
         if value in ("minor", "severe"):
             return "D1" if value == "minor" else "D2"
+    if catalog_severity:
+        cat_sev = catalog_severity.get(str(target.get("target_id", "")))
+        if cat_sev in _SEVERITY_ORD:
+            return cat_sev
     return None
 
 
@@ -1448,10 +1485,21 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
             severity_scores = [t["severity_correct"] for t in sub if t.get("severity_correct") is not None]
             if severity_scores:
                 severity_correct = sum(severity_scores)
+                abs_errs = []
+                for t in sub:
+                    if t.get("severity_correct") is None:
+                        continue
+                    gt_lvl = _normalize_severity_level(t.get("severity_gt"))
+                    pred_lvl = _normalize_severity_level(
+                        t.get("final_lora_level") if "final_lora_level" in t else t.get("damage_severity")
+                    )
+                    if gt_lvl is not None and pred_lvl is not None:
+                        abs_errs.append(abs(_SEVERITY_ORD[pred_lvl] - _SEVERITY_ORD[gt_lvl]))
                 summary[regime][cond].update(
                     severity_denominator=len(severity_scores),
                     severity_correct_count=severity_correct,
                     severity_accuracy=round(severity_correct / len(severity_scores), 4),
+                    severity_mae=round(float(np.mean(abs_errs)), 4) if abs_errs else None,
                 )
     return summary
 
@@ -1504,15 +1552,17 @@ def render_report_md(
                 f"| {se} | {pd} | {s['mean_flight_time_s']:.1f} | {s['mean_captures']:.2f} | {s['total_collisions']} |"
             )
             if s.get("severity_denominator"):
+                mae_text = f"{s['severity_mae']:.3f}" if s.get("severity_mae") is not None else "—"
                 severity_lines.append(
                     f"| {regime_cn[regime]} | {cond_cn[cond]} "
-                    f"| {s['severity_correct_count']}/{s['severity_denominator']} ({s['severity_accuracy']:.1%}) |"
+                    f"| {s['severity_correct_count']}/{s['severity_denominator']} ({s['severity_accuracy']:.1%}) "
+                    f"| {mae_text} |"
                 )
 
     if severity_lines:
         lines.extend([
             "", "### LoRA 三档定级", "",
-            "| 工况 | 条件 | 精确等级正确率 |", "|---|---|---:|", *severity_lines,
+            "| 工况 | 条件 | 精确等级正确率 | 平均档位误差 (MAE) |", "|---|---|---:|---:|", *severity_lines,
         ])
 
     has_lora = any("final_lora_level" in t for t in trials)
@@ -1754,12 +1804,13 @@ async def run_benchmark(
         world.sim_instance_idx = -1
         drone = await _reset_drone_session()
 
+        scene_severity_map = _load_scene_severity_map(scene_name)
         for tgt in cfg["targets"]:
             tid = tgt["target_id"]
             if selected_targets and tid not in selected_targets:
                 continue
             eval_gt = tgt["evaluation_gt"]
-            severity_gt = _severity_ground_truth(tgt)
+            severity_gt = _severity_ground_truth(tgt, scene_severity_map)
             tgt_stop_dist = float(tgt.get("stop_dist_m", stop_dist_m))
             for vname, scfg in tgt["starts"].items():
                 if selected_views and vname not in selected_views:
@@ -2318,6 +2369,10 @@ async def run_benchmark(
                         level = assess.result["lora_level"]
                         trial["final_lora_level"] = level
                         trial["severity_correct"] = level == severity_gt if severity_gt is not None else None
+                    elif severity_gt is not None:
+                        pred_lvl = _normalize_severity_level(assess.result.get("damage_severity"))
+                        if pred_lvl is not None:
+                            trial["severity_correct"] = pred_lvl == severity_gt
                     if selector is not None:
                         trial["selector_relay"] = (
                             condition_template_metadata["selector"]
@@ -2325,9 +2380,14 @@ async def run_benchmark(
                         )
                     trials.append(trial)
                     distance_label = f"{best_dist:.2f}m" if best_dist is not None else "—"
+                    sev_note = (
+                        f" sev={trial.get('final_lora_level') or _normalize_severity_level(trial.get('damage_severity'))}"
+                        f"(gt={severity_gt}, ok={trial.get('severity_correct')})"
+                        if severity_gt is not None else ""
+                    )
                     print(
                         f"  [{cond}] clear={best_clear} dist={distance_label} stop_d={final_depth_m} "
-                        f"verdict={verdict} (gt={eval_gt['damage_gt']}, ok={verdict_correct}) "
+                        f"verdict={verdict} (gt={eval_gt['damage_gt']}, ok={verdict_correct}){sev_note} "
                         f"t={flight_time_s}s caps={len(vlm_imgs)} col={col_delta}",
                         flush=True,
                     )

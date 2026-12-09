@@ -86,6 +86,7 @@ def part_target(target, captures, roi, neutral_id):
             "part_normal_ue": [*np.round(direction, 6).tolist(), 0.0],
             "part_radius_m": round(max(0.5, 0.5 * min(extent[:2])), 2),
             "part_name_cn": focus, "damage_gt": "intact" if target["severity"] == "D0" else "damaged",
+            "severity_gt": target["severity"],
         },
         "starts": starts,
     }

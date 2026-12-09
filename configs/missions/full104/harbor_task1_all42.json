@@ -90,7 +90,8 @@
         "part_name_cn": "近侧外墙",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "intact exterior"
+        "evidence_gt": "intact exterior",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -165,7 +166,8 @@
           0.0
         ],
         "part_radius_m": 2.6,
-        "evaluation_source": "intact_subject_review"
+        "evaluation_source": "intact_subject_review",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -242,7 +244,8 @@
         "part_name_cn": "近侧外墙",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "intact exterior"
+        "evidence_gt": "intact exterior",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -319,7 +322,8 @@
           0.0
         ],
         "part_radius_m": 2.6,
-        "evaluation_source": "intact_subject_review"
+        "evaluation_source": "intact_subject_review",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -408,7 +412,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：尾部橙色龙门架一侧内折倾斜，后作业甲板一角撕开凹陷暗腔；船体端正，驾驶楼和主船体完整。"
+        "evidence_gt": "D1：尾部橙色龙门架一侧内折倾斜，后作业甲板一角撕开凹陷暗腔；船体端正，驾驶楼和主船体完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -495,7 +500,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：后甲板中后段局部撕裂凹口露暗腔，单侧黄色烟囱上段歪折缺口；驾驶楼主体和直立船体保留。"
+        "evidence_gt": "D1：后甲板中后段局部撕裂凹口露暗腔，单侧黄色烟囱上段歪折缺口；驾驶楼主体和直立船体保留。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -572,7 +578,8 @@
           0.0
         ],
         "part_radius_m": 1.5,
-        "evaluation_source": "intact_subject_review"
+        "evaluation_source": "intact_subject_review",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -651,7 +658,8 @@
           0.0
         ],
         "part_radius_m": 1.6,
-        "evaluation_source": "intact_subject_review"
+        "evaluation_source": "intact_subject_review",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -740,7 +748,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：前机盖大部掀翘压凹，局部撕裂露暗腔；乘员舱车顶、前后窗和四轮完整。"
+        "evidence_gt": "D1：前机盖大部掀翘压凹，局部撕裂露暗腔；乘员舱车顶、前后窗和四轮完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -815,7 +824,8 @@
         "part_name_cn": "近侧车身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "intact exterior"
+        "evidence_gt": "intact exterior",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -892,7 +902,8 @@
           0.0
         ],
         "part_radius_m": 1.4,
-        "evaluation_source": "intact_subject_review"
+        "evaluation_source": "intact_subject_review",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -981,7 +992,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：顶部黑色护顶架一角折塌，后部黄色机罩局部撕裂凹陷露暗腔；底盘直立、前门架主体完整。"
+        "evidence_gt": "D1：顶部黑色护顶架一角折塌，后部黄色机罩局部撕裂凹陷露暗腔；底盘直立、前门架主体完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1068,7 +1080,8 @@
             7.147599168509361
           ]
         ],
-        "evaluation_source": "documented_opening_on_current_mesh"
+        "evaluation_source": "documented_opening_on_current_mesh",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1159,7 +1172,8 @@
             7.253750570915264
           ]
         ],
-        "evaluation_source": "documented_opening_on_current_mesh"
+        "evaluation_source": "documented_opening_on_current_mesh",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1234,7 +1248,8 @@
           15.601769358718027,
           5.057434039458104
         ],
-        "evidence_gt": "positive-Y retained two-bay slope and connected side wall collapse; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole."
+        "evidence_gt": "positive-Y retained two-bay slope and connected side wall collapse; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1307,7 +1322,8 @@
           -63.840694415240144,
           2.6909400522408946
         ],
-        "evidence_gt": "positive-X end wall breach and existing roof/frame remnants folded inward; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole."
+        "evidence_gt": "positive-X end wall breach and existing roof/frame remnants folded inward; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1380,7 +1396,8 @@
           11.631531422719606,
           2.128502203374074
         ],
-        "evidence_gt": "long negative-Y eave/upper-wall strip failure with retained slope hinging at ridge; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole."
+        "evidence_gt": "long negative-Y eave/upper-wall strip failure with retained slope hinging at ridge; source floor/base, original remaining roof UV and per-loop colors retained, no new central roof hole.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1467,7 +1484,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: broad front/starboard cabin roof/side crush and torn dark opening, bent connected upper frame; lower hull retained."
+        "evidence_gt": "D1: broad front/starboard cabin roof/side crush and torn dark opening, bent connected upper frame; lower hull retained.",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1556,7 +1574,8 @@
             -1.2822433733697625
           ]
         ],
-        "evaluation_source": "bidirectional_mesh_difference"
+        "evaluation_source": "bidirectional_mesh_difference",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1647,7 +1666,8 @@
             1.2716539678197365
           ]
         ],
-        "evaluation_source": "mesh_difference_with_documented_opening"
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1738,7 +1758,8 @@
             5.385051554685676
           ]
         ],
-        "evaluation_source": "mesh_difference_with_documented_opening"
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1827,7 +1848,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D2: most pilothouse/roof torn away, broad dark wrecked deck cavity, folded cabin remnants, fallen arch and torn upper hull."
+        "evidence_gt": "D2: most pilothouse/roof torn away, broad dark wrecked deck cavity, folded cabin remnants, fallen arch and torn upper hull.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1914,7 +1936,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D2: forward-starboard diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved."
+        "evidence_gt": "D2: forward-starboard diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2001,7 +2024,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D2: wheelhouse largely ripped out, mast and gantry fallen diagonally onto torn working deck, two broad dark exposed wreck zones and folded source remnants."
+        "evidence_gt": "D2: wheelhouse largely ripped out, mast and gantry fallen diagonally onto torn working deck, two broad dark exposed wreck zones and folded source remnants.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2088,7 +2112,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D2: aft-port diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved."
+        "evidence_gt": "D2: aft-port diagonal superstructure collapse, wide torn deck/interior cavity and bent/fallen stack, extensive shattered upper plating; source low hull preserved.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2175,7 +2200,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk"
+        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2262,7 +2288,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk"
+        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2349,7 +2376,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk"
+        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -2438,7 +2466,8 @@
             6.319541430424307
           ]
         ],
-        "evaluation_source": "bidirectional_mesh_difference"
+        "evaluation_source": "bidirectional_mesh_difference",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -2529,7 +2558,8 @@
             3.7318854250060243
           ]
         ],
-        "evaluation_source": "bidirectional_mesh_difference"
+        "evaluation_source": "bidirectional_mesh_difference",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2618,7 +2648,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk"
+        "evidence_gt": "Original same-family rigid lower body retained; angular crushed upper cabin, missing exposed panels, broken glass and recessed interior; five low authentic building remnants, no trunk",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2705,7 +2736,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk"
+        "evidence_gt": "Actual vehicle family cabin sharply crushed, broken dark glass, locally twisted bed/cargo where present, low conforming original-building roof remnants; no trunk",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2792,7 +2824,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Source body crushed with broken dark glass, twisted bed/hood, small original-building UV-mapped roof remnants; no trunk"
+        "evidence_gt": "Source body crushed with broken dark glass, twisted bed/hood, small original-building UV-mapped roof remnants; no trunk",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2879,7 +2912,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted"
+        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2966,7 +3000,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted"
+        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -3053,7 +3088,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：右侧单坡偏中段不规则瓦面破口，约占单坡20%，裸露少量椽条与暗腔；屋脊、另一坡、烟囱和四面外墙保留。"
+        "evidence_gt": "D1：右侧单坡偏中段不规则瓦面破口，约占单坡20%，裸露少量椽条与暗腔；屋脊、另一坡、烟囱和四面外墙保留。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -3140,7 +3176,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted"
+        "evidence_gt": "roof covering missing across adjacent bays with exposed rafters and battens; one roof corner lifted",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -3227,7 +3264,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：右侧单坡靠山墙/檐口一端撕裂缺口，约占单坡20%，局部檐边折损；屋脊、另一坡、烟囱和四面外墙保留。"
+        "evidence_gt": "D1：右侧单坡靠山墙/檐口一端撕裂缺口，约占单坡20%，局部檐边折损；屋脊、另一坡、烟囱和四面外墙保留。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -3316,7 +3354,8 @@
             31.524436570551554
           ]
         ],
-        "evaluation_source": "mesh_difference_with_documented_opening"
+        "evaluation_source": "mesh_difference_with_documented_opening",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -3405,7 +3444,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：中段一侧舷墙不规则撕缺、残边翻折，邻近甲板舱口压裂凹陷；主船体端正、驾驶楼完整。"
+        "evidence_gt": "D1：中段一侧舷墙不规则撕缺、残边翻折，邻近甲板舱口压裂凹陷；主船体端正、驾驶楼完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -3492,7 +3532,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：后货斗一侧栏板和尾板局部撕裂砸凹，货斗轮廓不对称；驾驶室顶棚、风挡和四轮底面保留。"
+        "evidence_gt": "D1：后货斗一侧栏板和尾板局部撕裂砸凹，货斗轮廓不对称；驾驶室顶棚、风挡和四轮底面保留。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -3579,7 +3620,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: broad roof and bonnet crushed/opened into recessed dark cavities, buckled original rim and glazing, preserved wheels/base contact."
+        "evidence_gt": "D1: broad roof and bonnet crushed/opened into recessed dark cavities, buckled original rim and glazing, preserved wheels/base contact.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {

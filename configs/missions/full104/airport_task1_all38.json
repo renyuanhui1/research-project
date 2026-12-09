@@ -90,7 +90,8 @@
         "part_name_cn": "近侧机身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "机身、两侧主翼与尾翼外形完整。"
+        "evidence_gt": "机身、两侧主翼与尾翼外形完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -177,7 +178,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "一侧主翼大段向上卷折，翼根蒙皮撕开但主翼仍相连，撕口露出金属折边与内层。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "一侧主翼大段向上卷折，翼根蒙皮撕开但主翼仍相连，撕口露出金属折边与内层。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -264,7 +266,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "机鼻侧上壳局部压溃并撕开，保留相连翘边及凹入内衬，机身主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "机鼻侧上壳局部压溃并撕开，保留相连翘边及凹入内衬，机身主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -351,7 +354,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: large horizontal-tail/rear fuselage top tear, bent source tail panel and dark scorched recessed opening; original gear/base retained."
+        "evidence_gt": "D1: large horizontal-tail/rear fuselage top tear, bent source tail panel and dark scorched recessed opening; original gear/base retained.",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -426,7 +430,8 @@
         "part_name_cn": "近侧机身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "机身、两侧主翼与尾翼外形完整。"
+        "evidence_gt": "机身、两侧主翼与尾翼外形完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -513,7 +518,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "一侧主翼大段折叠，翼根出现相连撕裂折边和内部凹入结构，另一侧主翼保持完整。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "一侧主翼大段折叠，翼根出现相连撕裂折边和内部凹入结构，另一侧主翼保持完整。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -600,7 +606,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "座舱外壳局部明显压陷与开裂，凹陷边缘仍附着，机身外形和主翼连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "座舱外壳局部明显压陷与开裂，凹陷边缘仍附着，机身外形和主翼连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -687,7 +694,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "后机身与尾段整体折弯，一侧垂尾大幅翻折并伴随机背蒙皮撕裂，受损结构仍连着主体。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "后机身与尾段整体折弯，一侧垂尾大幅翻折并伴随机背蒙皮撕裂，受损结构仍连着主体。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -774,7 +782,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "主柱表层局部剥落，附带窗带和屋檐边缘破损，主柱仍连续。"
+        "evidence_gt": "主柱表层局部剥落，附带窗带和屋檐边缘破损，主柱仍连续。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -861,7 +870,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "主柱深部缺损，并伴随塔顶一侧明显折塌。"
+        "evidence_gt": "主柱深部缺损，并伴随塔顶一侧明显折塌。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -948,7 +958,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "主柱表层局部剥落，附带窗带和屋檐边缘破损，主柱仍连续。"
+        "evidence_gt": "主柱表层局部剥落，附带窗带和屋檐边缘破损，主柱仍连续。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1035,7 +1046,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "主柱深部缺损，并伴随塔顶一侧明显折塌。"
+        "evidence_gt": "主柱深部缺损，并伴随塔顶一侧明显折塌。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1110,7 +1122,8 @@
         "part_name_cn": "近侧塔身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "现有完好塔台，主柱与顶部控制室外壳完整。"
+        "evidence_gt": "现有完好塔台，主柱与顶部控制室外壳完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -1185,7 +1198,8 @@
         "part_name_cn": "近侧塔身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "现有完好塔台，主柱与顶部控制室外壳完整。"
+        "evidence_gt": "现有完好塔台，主柱与顶部控制室外壳完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -1272,7 +1286,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "D1：单侧水平尾翼外半段不规则撕裂缺口，残留翼尖上卷；座舱、机头、中央机身与双主翼完整。"
+        "evidence_gt": "D1：单侧水平尾翼外半段不规则撕裂缺口，残留翼尖上卷；座舱、机头、中央机身与双主翼完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1359,7 +1374,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1446,7 +1462,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1533,7 +1550,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1620,7 +1638,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1707,7 +1726,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "D1：单侧主翼外侧约28%翼尖局部撕缺并卷折；内翼段、中央机身、座舱与另一翼完整。"
+        "evidence_gt": "D1：单侧主翼外侧约28%翼尖局部撕缺并卷折；内翼段、中央机身、座舱与另一翼完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -1794,7 +1814,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -1869,7 +1890,8 @@
         "part_name_cn": "近侧机身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "外壳、主翼与尾翼外形完整。"
+        "evidence_gt": "外壳、主翼与尾翼外形完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -1956,7 +1978,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: original dorsal tear expanded to about 2.4 times its area, irregular curled source skin, deep dark cavity and internal stiffeners; cockpit/gear retained."
+        "evidence_gt": "D1: original dorsal tear expanded to about 2.4 times its area, irregular curled source skin, deep dark cavity and internal stiffeners; cockpit/gear retained.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2043,7 +2066,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "D1：单侧垂尾上部折裂缺口、残片外倾，同侧局部尾缘撕裂焦黑；双主翼、座舱、中央机身与双喷口主体完整。"
+        "evidence_gt": "D1：单侧垂尾上部折裂缺口、残片外倾，同侧局部尾缘撕裂焦黑；双主翼、座舱、中央机身与双喷口主体完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -2130,7 +2154,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -2217,7 +2242,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Uneven aft separation with broad continuous source-skin folds, unequal attached peeled edges, thin shell hems, open cavity and short irregular broken stringers. Detached tail also has missing/folded fin skin, rotated and nominally grounded; no physical contact claim."
+        "evidence_gt": "Uneven aft separation with broad continuous source-skin folds, unequal attached peeled edges, thin shell hems, open cavity and short irregular broken stringers. Detached tail also has missing/folded fin skin, rotated and nominally grounded; no physical contact claim.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2304,7 +2330,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: broad top-facing radome and forward dorsal tear, crushed nose skin and recessed black interior; original main wings and gear retained."
+        "evidence_gt": "D1: broad top-facing radome and forward dorsal tear, crushed nose skin and recessed black interior; original main wings and gear retained.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2391,7 +2418,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2466,7 +2494,8 @@
         "part_name_cn": "近侧机身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "外壳、主翼与尾翼外形完整。"
+        "evidence_gt": "外壳、主翼与尾翼外形完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -2553,7 +2582,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "Uneven aft separation with broad continuous source-skin folds, unequal attached peeled edges, thin shell hems, open cavity and short irregular broken stringers. Detached tail also has missing/folded fin skin, rotated and nominally grounded; no physical contact claim."
+        "evidence_gt": "Uneven aft separation with broad continuous source-skin folds, unequal attached peeled edges, thin shell hems, open cavity and short irregular broken stringers. Detached tail also has missing/folded fin skin, rotated and nominally grounded; no physical contact claim.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2640,7 +2670,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1：单侧主翼外后缘/副翼区局部撕裂缺口、残边上卷；中央机身、座舱、双主翼主体与另一翼完整。"
+        "evidence_gt": "D1：单侧主翼外后缘/副翼区局部撕裂缺口、残边上卷；中央机身、座舱、双主翼主体与另一翼完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -2727,7 +2758,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: enlarged broken/sunken canopy and forward skin tear with soot rim, recessed cockpit and bent frame; gear and main wings retained."
+        "evidence_gt": "D1: enlarged broken/sunken canopy and forward skin tear with soot rim, recessed cockpit and bent frame; gear and main wings retained.",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2802,7 +2834,8 @@
         "part_name_cn": "近侧机身",
         "damage_gt": "intact",
         "evaluation_source": "intact_subject_review",
-        "evidence_gt": "外壳、主翼与尾翼外形完整。"
+        "evidence_gt": "外壳、主翼与尾翼外形完整。",
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -2889,7 +2922,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "局部组件明显翘曲或压溃，并有宽幅撕口与相连翻边，主体连续。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -2976,7 +3010,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: broad rear dorsal tear and charred cavity, one fin visibly folded outward and rear skin buckled; forward fuselage and main wings retained."
+        "evidence_gt": "D1: broad rear dorsal tear and charred cavity, one fin visibly folded outward and rear skin buckled; forward fuselage and main wings retained.",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -3063,7 +3098,8 @@
           ]
         ],
         "evaluation_source": "mesh_difference_with_documented_opening",
-        "evidence_gt": "D1: expanded upper engine nacelle tear, exposed recessed dark engine bay and charred broken cowling; opposite engine retained."
+        "evidence_gt": "D1: expanded upper engine nacelle tear, exposed recessed dark engine bay and charred broken cowling; opposite engine retained.",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -3150,7 +3186,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。"
+        "evidence_gt": "单侧主翼大段卷折并改变整机轮廓，翼根宽幅撕裂，内衬与翻边随组件连续变形。 原受损几何保持，已有内腔加深为炭黑，破口周围增加局部径向烟熏。",
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -3237,7 +3274,8 @@
           ]
         ],
         "evaluation_source": "bidirectional_mesh_difference",
-        "evidence_gt": "D1：单侧水平尾翼局部破折缺口，邻近尾缘轻度压凹卷折；机头、金色座舱罩、中央机身与双主翼完整。"
+        "evidence_gt": "D1：单侧水平尾翼局部破折缺口，邻近尾缘轻度压凹卷折；机头、金色座舱罩、中央机身与双主翼完整。",
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {

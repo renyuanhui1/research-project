@@ -91,7 +91,8 @@
           -0.9266,
           0.0
         ],
-        "part_radius_m": 2.6
+        "part_radius_m": 2.6,
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -151,7 +152,8 @@
           -0.9638,
           0.0
         ],
-        "part_radius_m": 2.4
+        "part_radius_m": 2.4,
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -211,7 +213,8 @@
           -0.0877,
           0.0
         ],
-        "part_radius_m": 2.6
+        "part_radius_m": 2.6,
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -271,7 +274,8 @@
           -0.6552,
           0.0
         ],
-        "part_radius_m": 2.2
+        "part_radius_m": 2.2,
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -331,7 +335,8 @@
           0.9388,
           0.0
         ],
-        "part_radius_m": 1.5
+        "part_radius_m": 1.5,
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -391,7 +396,8 @@
           -0.9731,
           0.0
         ],
-        "part_radius_m": 1.5
+        "part_radius_m": 1.5,
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {
@@ -451,7 +457,8 @@
           0.9266,
           0.0
         ],
-        "part_radius_m": 1.8
+        "part_radius_m": 1.8,
+        "severity_gt": "D2"
       },
       "starts": {
         "direct": {
@@ -511,7 +518,8 @@
           0.3529,
           0.0
         ],
-        "part_radius_m": 1.5
+        "part_radius_m": 1.5,
+        "severity_gt": "D1"
       },
       "starts": {
         "direct": {
@@ -571,7 +579,8 @@
           -0.8766,
           0.0
         ],
-        "part_radius_m": 1.4
+        "part_radius_m": 1.4,
+        "severity_gt": "D0"
       },
       "starts": {
         "direct": {

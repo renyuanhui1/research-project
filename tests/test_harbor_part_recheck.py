@@ -829,5 +829,58 @@ class CrossScenePartRecheckTests(unittest.TestCase):
                     self.assertFalse(target["include_as_breach_positive"])
                     self.assertEqual(target["expected_entry_decision"], "reject_no_opening")
 
+    def test_severity_ground_truth_fallback_and_mae_summary(self) -> None:
+        from common.paths import project_path
+        from harbor.part_recheck import _load_scene_severity_map, _severity_ground_truth, summarize_trials
+
+        harbor_map = _load_scene_severity_map("CoastalHarbor")
+        airport_map = _load_scene_severity_map("Airport")
+        self.assertEqual(
+            _severity_ground_truth({"target_id": "Building_071", "evaluation_gt": {"damage_gt": "damaged"}}, harbor_map),
+            "D1",
+        )
+        self.assertEqual(
+            _severity_ground_truth({"target_id": "06-aircraft-b-folded-wing", "evaluation_gt": {"damage_gt": "damaged"}}, airport_map),
+            "D2",
+        )
+        for rel in (
+            "configs/missions/full104/harbor_task1_all42.json",
+            "configs/missions/full104/airport_task1_all38.json",
+            "configs/missions/coastal_harbor_part_recheck.json",
+            "configs/missions/coastal_harbor_part_recheck_heldout.json",
+        ):
+            cfg = json.loads(project_path(rel).read_text(encoding="utf-8"))
+            for row in cfg["targets"]:
+                self.assertIn(row["evaluation_gt"].get("severity_gt"), ("D0", "D1", "D2"), f"{rel}:{row['target_id']}")
+
+        trials = [
+            {
+                "target_id": "A", "view_regime": "direct", "condition": "preset_recheck",
+                "damage_gt": "damaged", "severity_gt": "D2", "final_lora_level": "D2", "severity_correct": True,
+                "verdict": "confirmed", "verdict_correct": True, "best_part_clear": True, "best_part_visible": True,
+                "part_scoring_available": True, "stop_dist_err_m": 0.1, "best_dist_to_part_m": 8.0,
+                "flight_time_s": 40.0, "num_captures": 2, "collisions": 0,
+            },
+            {
+                "target_id": "B", "view_regime": "direct", "condition": "preset_recheck",
+                "damage_gt": "damaged", "severity_gt": "D2", "final_lora_level": "D1", "severity_correct": False,
+                "verdict": "confirmed", "verdict_correct": True, "best_part_clear": True, "best_part_visible": True,
+                "part_scoring_available": True, "stop_dist_err_m": 0.2, "best_dist_to_part_m": 8.0,
+                "flight_time_s": 40.0, "num_captures": 2, "collisions": 0,
+            },
+            {
+                "target_id": "C", "view_regime": "direct", "condition": "preset_recheck",
+                "damage_gt": "intact", "severity_gt": "D0", "final_lora_level": "D0", "severity_correct": True,
+                "verdict": "ruled_out", "verdict_correct": True, "best_part_clear": False, "best_part_visible": False,
+                "part_scoring_available": False, "stop_dist_err_m": 0.1, "best_dist_to_part_m": None,
+                "flight_time_s": 28.0, "num_captures": 2, "collisions": 0,
+            },
+        ]
+        summary = summarize_trials(trials)["all"]["preset_recheck"]
+        self.assertEqual(summary["severity_denominator"], 3)
+        self.assertEqual(summary["severity_correct_count"], 2)
+        self.assertAlmostEqual(summary["severity_accuracy"], 0.6667, places=4)
+        self.assertAlmostEqual(summary["severity_mae"], 0.3333, places=4)
+
 if __name__ == "__main__":
     unittest.main()
