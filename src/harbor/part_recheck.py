@@ -1259,11 +1259,12 @@ def _fallback_whole_roi_around_part(part_roi: list[float]) -> list[float]:
 
 
 def prepare_selected_template(cap, out_dir, selector, *, target_id, capture_role="round1_far",
-                              detect_only: bool = False):
+                              detect_only: bool = False, is_road: bool = False):
     """Build servo inputs from the selected live RGB and its measured depth."""
     image_path = Path(cap["jpg_path"])
     select = selector.detect_whole if detect_only else selector.select
-    spec = select(image_path, out_dir, target_id=target_id, role=capture_role)
+    crop_options = {"is_road": True} if is_road else {}
+    spec = select(image_path, out_dir, target_id=target_id, role=capture_role, **crop_options)
     raw_whole_roi = list(spec.whole_target_roi_norm)
     part_roi = None
     if not detect_only and spec.has_suspected_damage and spec.damage_roi_norm:
@@ -1303,7 +1304,7 @@ async def _prepare_selected_template_async(*args, **kwargs):
 
 
 def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m, *,
-                              stop_on_intact_d0: bool = False):
+                              stop_on_intact_d0: bool = False, is_road: bool = False):
     selected = metadata.get("selector", {})
     if selector is None or depth_m <= 0:
         return {}
@@ -1323,6 +1324,8 @@ def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m, 
     else:
         return {}
 
+    crop_options = {"is_road": True} if is_road else {}
+
     def reselect(info):
         out_dir.mkdir(parents=True, exist_ok=True)
         image_path = out_dir / "midrange_rgb.jpg"
@@ -1332,7 +1335,7 @@ def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m, 
         np.save(depth_path, info["depth_arr"])
         _, servo_input, provenance = prepare_selected_template(
             {"jpg_path": image_path, "depth_arr": info["depth_arr"]}, out_dir, selector,
-            target_id=target_id, capture_role="midrange",
+            target_id=target_id, capture_role="midrange", **crop_options,
         )
         result = {
             **(servo_input["part_tracking"] or {}),

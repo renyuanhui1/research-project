@@ -441,7 +441,7 @@ class HarborPartRecheckTests(unittest.TestCase):
 
     def test_benchmark_reuses_selector_worker_or_owns_preset_worker(self) -> None:
         target = self.cfg["targets"][0]
-        target["evaluation_gt"].update(damage_gt="damaged", severity="D1")
+        target["evaluation_gt"].update(damage_gt="damaged", severity_gt="D1")
         self.cfg["targets"] = [target]
 
         def capture(_drone, _camera, stem):
@@ -678,7 +678,7 @@ class HarborPartRecheckTests(unittest.TestCase):
                 },
             )
             frame = rec._compose_frame()
-            self.assertEqual(frame.shape, (416, 1280, 3))
+            self.assertEqual(frame.shape, (360, 1280, 3))
             rec._writer.write(frame)
             rec._frames_written += 1
             info = rec.stop()

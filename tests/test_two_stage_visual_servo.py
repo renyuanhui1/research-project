@@ -411,5 +411,87 @@ class TwoStageServoTests(unittest.TestCase):
         self.assertEqual(res["stop_reason"], "range_confirmed")
 
 
+class OpeningVisualServoTests(unittest.TestCase):
+    def run_opening_sequence(self, observations, **config):
+        alt = observations[0][0]
+        sequence = iter(observations)
+
+        async def next_pair(last_ts, **_kwargs):
+            nonlocal alt
+            observation = next(sequence, None)
+            if observation is None:
+                return None
+            alt, floor_depth = observation
+            depth = np.full((60, 80), floor_depth if floor_depth is not None else 0.0, dtype=np.float32)
+            return last_ts + 1, None, last_ts + 1, depth
+
+        drone = Mock(move_by_velocity_body_frame_async=AsyncMock())
+        drone.get_ground_truth_kinematics.side_effect = lambda: {"pose": {
+            "position": {"x": 0, "y": 0, "z": -alt}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0},
+        }}
+        opening = {"detected": True, "aligned": True, "shaft_clear": True, "forward_mps": 0.4, "right_mps": -0.4,
+                   "cx": 0.0, "cy": 0.0, "visible_gap_mask": None, "err_horiz_m": 0.0, "clearance_m": 2.5,
+                   "near_layer_depth_m": 6.0, "center_p10_depth_m": None}
+        frames = Mock(next_pair=AsyncMock(side_effect=next_pair))
+        with (
+            patch.object(servo, "ServoFrameBuffer", return_value=frames),
+            patch.object(servo, "decode_depth_msg", side_effect=lambda depth: depth),
+            patch.object(servo, "_quat_to_rot", return_value=None),
+            patch.object(servo, "compute_nadir_opening_step", return_value=opening),
+            patch.object(servo, "_hover_zero", new_callable=AsyncMock),
+            patch.object(servo.asyncio, "sleep", new_callable=AsyncMock),
+        ):
+            result = asyncio.run(servo.run_opening_visual_servo(
+                client=None, drone=drone, drone_id="Drone1", target_id="opening", collision_flags={},
+                servo_cfg={"align_confirm_frames": 1, "min_floor_guard_m": 1.0, **config},
+            ))
+        return result, drone.move_by_velocity_body_frame_async.await_count
+
+    def test_floor_clearance_requires_two_consecutive_depth_frames_below_roof(self):
+        result, commands = self.run_opening_sequence(
+            [(34, 22), (11, 5.4), (10, 5.4), (9.4, 6.5), (9.0, 5.3), (8.8, None), (8.6, 5.2), (8.3, 5.1)],
+            target_floor_clearance_m=5.0, estimated_roof_height_m=12.0,
+        )
+        self.assertEqual(result["stop_reason"], "interior_reached")
+        self.assertTrue(result["entered_interior"])
+        self.assertEqual(result["final_alt_m"], 8.3)
+        self.assertEqual(commands, 7)
+        self.assertEqual(result["trace"][2]["cmd_body"], [0.18, -0.18, 2.0])
+        self.assertEqual(result["trace"][3]["cmd_body"], [0.0, 0.0, 0.9])
+        self.assertEqual(result["trace"][5]["cmd_body"], [0.0, 0.0, 0.0])
+
+    def test_floor_guard_takes_precedence_and_reports_whether_roof_was_crossed(self):
+        for alt, entered in ((10.0, False), (8.0, True)):
+            with self.subTest(alt=alt):
+                result, commands = self.run_opening_sequence(
+                    [(34, 22), (alt, 1.0)], target_floor_clearance_m=5.0, estimated_roof_height_m=12.0,
+                )
+                self.assertEqual(result["stop_reason"], "floor_depth_guard")
+                self.assertEqual(result["entered_interior"], entered)
+                self.assertFalse(result["succeeded"])
+                self.assertEqual(commands, 1)
+
+    def test_floor_clearance_without_roof_estimate_uses_descent_from_alignment(self):
+        result, _ = self.run_opening_sequence(
+            [(20, 12), (14, 5.4), (13.8, 5.4), (13.6, 5.2)], target_floor_clearance_m=5.0,
+        )
+        self.assertEqual(result["stop_reason"], "interior_reached")
+        self.assertEqual(result["steps"], 4)
+
+    def test_cbf_descent_uses_floor_relative_clearance(self):
+        result, _ = self.run_opening_sequence(
+            [(34, 22), (11, 16), (8, 6.5), (6.2, 5.4), (5.8, 5.2)],
+            target_floor_clearance_m=5.0, estimated_roof_height_m=12.0, controller="cbf_qp",
+            cbf_config={"enable_dob": False, "enable_depth_cbf": False, "max_accel_mps2": 100.0},
+        )
+        self.assertEqual(result["stop_reason"], "interior_reached")
+        self.assertGreater(result["trace"][2]["cmd_body"][2], 0.5)
+
+    def test_fixed_interior_altitude_remains_supported(self):
+        result, _ = self.run_opening_sequence([(18, 12), (15.4, 11)], target_interior_alt_m=15.0)
+        self.assertEqual(result["stop_reason"], "interior_reached")
+        self.assertTrue(result["entered_interior"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,28 +16,42 @@ import cv2
 import numpy as np
 
 from common.sensors import decode_image
-from coordination.video_recorder import (
-    _draw_servo_overlay,
-    _put_pill,
-    _transcode_h264_inplace,
-)
+from coordination.video_recorder import _transcode_h264_inplace
 
 TILE_W = 640
 TILE_H = 360
-HEADER_H = 48
-FOOTER_H = 8
-CANVAS_W = TILE_W * 2  # 1280
-CANVAS_H = HEADER_H + TILE_H + FOOTER_H  # 416 (divisible by 16 for H.264)
+HEADER_H = 0
+FOOTER_H = 0
+CANVAS_W = TILE_W * 2
+CANVAS_H = TILE_H
 
 
-def _blank_panel(label: str) -> np.ndarray:
-    tile = np.full((TILE_H, TILE_W, 3), (24, 28, 34), dtype=np.uint8)
-    _put_pill(tile, label, 20, TILE_H // 2 - 14, bg_bgr=(40, 46, 56), fg_bgr=(195, 202, 214), font_size=16)
-    return tile
+def _blank_panel() -> np.ndarray:
+    return np.full((TILE_H, TILE_W, 3), (24, 28, 34), dtype=np.uint8)
+
+
+def _draw_front_servo_overlay(tile: np.ndarray, overlay: dict[str, Any]) -> None:
+    if overlay.get("mode") == "opening":
+        gap_mask = overlay.get("gap_mask")
+        if gap_mask is not None:
+            mask = cv2.resize(np.asarray(gap_mask, dtype=np.uint8), (TILE_W, TILE_H),
+                              interpolation=cv2.INTER_NEAREST) > 0
+            tile[mask] = np.rint(tile[mask] * 0.78 + np.array([55, 215, 85]) * 0.22).astype(np.uint8)
+    elif (roi := overlay.get("search_roi")) is not None:
+        bounds = np.clip(roi, 0.0, 1.0).reshape(2, 2)
+        (u0, v0), (u1, v1) = np.rint(bounds * [TILE_W - 1, TILE_H - 1]).astype(int)
+        cv2.rectangle(tile, (u0, v0), (u1, v1), (145, 150, 155), 1, cv2.LINE_AA)
+
+    cx, cy = overlay.get("cx"), overlay.get("cy")
+    if cx is not None and cy is not None and np.isfinite([cx, cy]).all():
+        u, v = np.rint((np.clip([cx, cy], -1.0, 1.0) + 1.0) * 0.5 * [TILE_W - 1, TILE_H - 1]).astype(int)
+        color = (75, 235, 105) if overlay.get("locked") else (65, 180, 235)
+        cv2.circle(tile, (u, v), 11, color, 2, cv2.LINE_AA)
+        cv2.drawMarker(tile, (u, v), color, cv2.MARKER_CROSS, 17, 2, cv2.LINE_AA)
 
 
 class HarborVideoRecorder:
-    """Real-time 1280x416 dual-view (Chase + FrontCamera) MP4 recorder for one UAV."""
+    """Real-time text-free 1280x360 dual-view MP4 recorder for one UAV."""
 
     def __init__(
         self,
@@ -62,7 +76,6 @@ class HarborVideoRecorder:
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
-        self._started_mono = time.monotonic()
         self._started_wall_s: float | None = None
         self._first_frame_wall_s: float | None = None
         self._frame_wall_s: list[float] | None = [] if record_frame_times else None
@@ -73,7 +86,6 @@ class HarborVideoRecorder:
         self._servo_overlay: dict[str, Any] | None = None
         self._line_overlay: dict[str, Any] | None = None
         self._front_listeners: dict[str, Callable[[dict[str, Any]], None]] = {}
-        self._latest_pos: tuple[float, float, float] | None = None
 
         self._latest_msg: dict[str, dict[str, Any]] = {}
         self._latest_ts: dict[str, int] = {}
@@ -131,12 +143,6 @@ class HarborVideoRecorder:
                     self._latest_ts[cam_role] = ts
                     self._rx_counts[cam_role] = self._rx_counts.get(cam_role, 0) + 1
                     if cam_role == "front":
-                        if "pos_x" in msg and "pos_y" in msg and "pos_z" in msg:
-                            self._latest_pos = (
-                                float(msg["pos_x"]),
-                                float(msg["pos_y"]),
-                                float(msg["pos_z"]),
-                            )
                         listeners = list(self._front_listeners.values())
                 for fn in listeners:
                     try:
@@ -168,7 +174,6 @@ class HarborVideoRecorder:
     def start(self) -> None:
         if self._thread is not None:
             return
-        self._started_mono = time.monotonic()
         self._started_wall_s = time.time()
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._loop, name="harbor-video-recorder", daemon=True)
@@ -195,61 +200,25 @@ class HarborVideoRecorder:
     def _compose_frame(self) -> np.ndarray:
         self._refresh_tiles()
         with self._lock:
-            title = self.title
-            status = self._status
-            badge = self._badge
             servo_ov = dict(self._servo_overlay) if self._servo_overlay is not None else None
             line_ov = dict(self._line_overlay) if self._line_overlay is not None else None
-            pos = self._latest_pos
             chase_tile = self._cached_tile.get("chase")
             front_tile = self._cached_tile.get("front")
-            chase_tile = chase_tile.copy() if chase_tile is not None else _blank_panel("等待 Chase 第三人称流...")
-            front_tile = front_tile.copy() if front_tile is not None else _blank_panel("等待 FrontCamera 机载流...")
+        if chase_tile is None:
+            chase_tile = _blank_panel()
+        if front_tile is None:
+            front_tile = _blank_panel()
+        else:
+            front_tile = front_tile.copy()
+            if line_ov is not None and line_ov.get("has_roof_damage"):
+                span = [float(line_ov.get(key, 0.0)) for key in ("damage_u_start", "damage_u_end")]
+                u0, u1 = np.clip(np.rint(np.asarray(span) * TILE_W), 0, TILE_W - 1).astype(int)
+                cv2.rectangle(front_tile, (u0, 20), (u1, TILE_H - 20), (40, 80, 255), 2)
+            if servo_ov is not None:
+                _draw_front_servo_overlay(front_tile, servo_ov)
 
-        if servo_ov is not None:
-            front_tile = _draw_servo_overlay(front_tile, servo_ov)
-        elif line_ov is not None:
-            if line_ov.get("has_roof_damage"):
-                u0 = int(round(float(line_ov.get("damage_u_start", 0.0)) * TILE_W))
-                u1 = int(round(float(line_ov.get("damage_u_end", 0.0)) * TILE_W))
-                cv2.rectangle(front_tile, (max(2, u0), 36), (min(TILE_W - 2, u1), TILE_H - 12), (40, 80, 255), 3)
-                _put_pill(
-                    front_tile,
-                    f"检测到屋面破损 [{line_ov.get('damage_u_start', 0):.2f}, {line_ov.get('damage_u_end', 0):.2f}]",
-                    8,
-                    TILE_H - 34,
-                    bg_bgr=(35, 35, 165),
-                    fg_bgr=(255, 255, 255),
-                    font_size=13,
-                )
-            else:
-                _put_pill(
-                    front_tile,
-                    "屋面深度平稳（完好）",
-                    8,
-                    TILE_H - 34,
-                    bg_bgr=(26, 95, 52),
-                    fg_bgr=(240, 255, 245),
-                    font_size=13,
-                )
-
-        _put_pill(chase_tile, "第三人称跟踪视角 (Chase)", 8, 8, bg_bgr=(20, 24, 32), font_size=14)
-        _put_pill(front_tile, "机载主视角 (FrontCamera)", 8, 8, bg_bgr=(20, 24, 32), font_size=14)
-
-        canvas = np.full((CANVAS_H, CANVAS_W, 3), (18, 22, 28), dtype=np.uint8)
-        cv2.rectangle(canvas, (0, 0), (CANVAS_W, HEADER_H), (26, 32, 42), -1)
-
-        elapsed = time.monotonic() - self._started_mono
-        _put_pill(canvas, title, 12, 9, bg_bgr=(38, 72, 128), fg_bgr=(255, 255, 255), font_size=17)
-        if status:
-            _put_pill(canvas, status, 430, 10, bg_bgr=(34, 42, 54), fg_bgr=(230, 242, 255), font_size=15)
-        pos_txt = f"高度 {-pos[2]:.1f}m" if pos is not None else "高度 --"
-        right_txt = f"{badge} ｜ {pos_txt} ｜ {elapsed:05.1f}s" if badge else f"{pos_txt} ｜ {elapsed:05.1f}s"
-        _put_pill(canvas, right_txt, 12, 10, bg_bgr=(24, 30, 40), fg_bgr=(180, 225, 255), font_size=15, align_right=True)
-
-        canvas[HEADER_H : HEADER_H + TILE_H, 0:TILE_W] = chase_tile
-        canvas[HEADER_H : HEADER_H + TILE_H, TILE_W:CANVAS_W] = front_tile
-        cv2.line(canvas, (TILE_W, HEADER_H), (TILE_W, HEADER_H + TILE_H), (60, 72, 88), 2)
+        canvas = np.concatenate((chase_tile, front_tile), axis=1)
+        canvas[:, TILE_W - 1 : TILE_W + 1] = (60, 72, 88)
         return canvas
 
     def _loop(self) -> None:

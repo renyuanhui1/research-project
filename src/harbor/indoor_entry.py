@@ -168,9 +168,9 @@ def _vertical_exit_timeout_s(exit_alt: float, interior_alt: float) -> float:
 
 def _roof_handoff_point(
     capture: dict[str, Any], center: tuple[float, float], fov_deg: float,
-    hover_alt_m: float, min_roof_clearance_m: float, max_translation_m: float,
-) -> list[float]:
-    """Project depth near the final visual lock into a bounded above-roof waypoint."""
+    hover_clearance_m: float, min_roof_clearance_m: float, max_translation_m: float,
+) -> tuple[list[float], float]:
+    """Estimate the roof height and project the final lock to an above-roof waypoint."""
     depth = capture["depth_arr"]
     h, w = depth.shape
     u = float(np.clip((center[0] + 1.0) * w / 2.0, 0, w - 1))
@@ -183,23 +183,24 @@ def _roof_handoff_point(
     rays = np.stack([np.ones_like(uu), (uu - w / 2.0) / focal, (vv - h / 2.0) / focal], axis=-1)
     rays /= np.linalg.norm(rays, axis=-1, keepdims=True)
     valid = np.isfinite(ranges) & (ranges > 1.0) & (ranges < 150.0)
-    points = (rays[valid] * ranges[valid, None]) @ capture["cam_rot_matrix"].T + capture["cam_pos_ned"]
+    camera = np.asarray(capture["cam_pos_ned"])
+    points = (rays[valid] * ranges[valid, None]) @ capture["cam_rot_matrix"].T + camera
     heights = -points[:, 2]
-    roof_heights = heights[(heights >= min_roof_clearance_m) & (heights <= hover_alt_m - min_roof_clearance_m)]
+    roof_heights = heights[(heights >= min_roof_clearance_m) & (heights <= -camera[2] - 2.0)]
     if len(roof_heights) < 20:
         raise RuntimeError("insufficient elevated surface depth near the final visual lock")
     # The center of a breach may see the interior wall. Use adjacent elevated
     # roof returns for height while keeping the horizontal bearing of the lock.
     roof_height = float(np.quantile(roof_heights, 0.65))
     center_ray = capture["cam_rot_matrix"] @ np.array([1.0, (u - w / 2.0) / focal, (v - h / 2.0) / focal])
-    camera = np.asarray(capture["cam_pos_ned"])
     if center_ray[2] <= 0.0 or -camera[2] <= roof_height:
         raise RuntimeError("visual lock does not intersect the estimated roof from above")
     point = camera + center_ray * (-camera[2] - roof_height) / center_ray[2]
     start = np.asarray(capture["drone_pos_ned"])
     if np.linalg.norm(point[:2] - start[:2]) > max_translation_m:
         raise RuntimeError("roof handoff exceeds the configured horizontal travel limit")
-    return [float(point[0]), float(point[1]), -hover_alt_m]
+    dynamic_hover_alt = roof_height + hover_clearance_m
+    return [float(point[0]), float(point[1]), -dynamic_hover_alt], roof_height
 
 
 async def _approach_roof(
@@ -261,15 +262,16 @@ async def _approach_roof(
     await asyncio.sleep(0.4)
     near = _capture_rgbd(drone, camera_id, tdir / "oblique_near")
     last = servo["trace"][-1]
-    hover_alt = float(cfg["entry_defaults"]["hover_alt_ue_m"])
+    hover_clearance = float(cfg["entry_defaults"].get("hover_clearance_m", 22.0))
     try:
         result["oblique_near_capture"] = _strip_runtime_arrays(near)
-        waypoint = _roof_handoff_point(
-            near, (last["cx"], last["cy"]), fov_deg, hover_alt,
+        waypoint, roof_height = _roof_handoff_point(
+            near, (last["cx"], last["cy"]), fov_deg, hover_clearance,
             float(approach["min_roof_clearance_m"]), float(approach["max_handoff_translation_m"]),
         )
     except RuntimeError as exc:
         return {**result, "stop_reason": str(exc)}
+    min_handoff_alt = roof_height + max(8.0, hover_clearance - 6.0)
     samples = []
     travel_m = float(np.linalg.norm(np.asarray(waypoint) - near["drone_pos_ned"]))
     timeout = travel_m / 2.0 + 12.0
@@ -285,7 +287,7 @@ async def _approach_roof(
             samples.append({
                 "wall_s": round(time.time(), 3), "monotonic_s": time.monotonic(), "pose_ned": pos, "alt_m": -pos[2],
             })
-            if collision_flags[drone_id] != col_before or -pos[2] < hover_alt - 1.0:
+            if collision_flags[drone_id] != col_before or -pos[2] < min_handoff_alt:
                 reason = "handoff_safety_guard"
                 break
             if movement.done():
@@ -306,6 +308,7 @@ async def _approach_roof(
         reason = "remote_approach_not_demonstrated"
     return {
         **result, "stop_reason": reason, "ready": reason == "roof_handoff_ready",
+        "estimated_roof_height_m": round(roof_height, 3), "dynamic_hover_alt_m": round(-waypoint[2], 3),
         "handoff_waypoint_ned": waypoint,
         "handoff_final_ned": pos, "horizontal_advance_m": round(horizontal, 3), "descent_m": round(drop, 3),
     }
@@ -468,8 +471,7 @@ async def run_indoor_task(
 
             entry_log: dict[str, Any] = {"attempted": False, "entered": False, "exited": False}
             if mode == "enter":
-                interior_alt = float(tgt.get("target_interior_alt_ue_m", edef["target_interior_alt_ue_m"]))
-                exit_alt = float(tgt.get("exit_alt_ue_m", edef["exit_alt_ue_m"]))
+                roof_height = float(approach["estimated_roof_height_m"])
                 collided = collision_flags[drone_id] != col_before
                 if collided or not meas["passable"]:
                     entry_log = {
@@ -495,7 +497,8 @@ async def run_indoor_task(
                         "gain_xy": float(edef["gain_xy"]),
                         "max_xy_mps": float(edef["max_xy_mps"]),
                         "descend_mps": float(edef["descend_mps"]),
-                        "target_interior_alt_m": interior_alt,
+                        "target_floor_clearance_m": float(edef.get("target_floor_clearance_m", 5.0)),
+                        "estimated_roof_height_m": roof_height,
                         "min_floor_guard_m": float(edef["min_floor_guard_m"]),
                         "max_duration_s": float(edef["max_duration_s"]),
                         "controller": controller,
@@ -517,9 +520,12 @@ async def run_indoor_task(
                     vlm_interior = None
                     exited = False
                     exit_summary: dict[str, Any] | None = None
+                    interior_alt = float(sres["final_alt_m"])
+                    exit_alt = roof_height + float(edef.get("exit_clearance_m", 16.0))
                     actually_inside = bool(
                         sres["entered_interior"]
-                        and float(sres["final_alt_m"]) <= interior_alt + 2.5
+                        and sres["stop_reason"] == "interior_reached"
+                        and interior_alt < roof_height - 2.0
                     )
                     if actually_inside:
                         cbf_sum = sres.get("cbf_summary") or {}
@@ -604,6 +610,7 @@ async def run_indoor_task(
                         "entered": actually_inside,
                         "exited": bool(exited),
                         "exit_summary": exit_summary,
+                        "dynamic_exit_alt_m": round(exit_alt, 3),
                         "final_interior_alt_m": sres["final_alt_m"],
                         "duration_s": round(time.monotonic() - t_enter, 2),
                         "collisions": int(col_delta),

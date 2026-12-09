@@ -140,8 +140,9 @@ def load_detector(checkpoint, processor_path):
 
 def assess_image(detector, image, is_road=False):
     start = perf_counter()
+    detections = [] if is_road else detect_image(*detector, image)
     source, (label, confidence, box), crop = choose_crop(
-        detect_image(*detector, image), is_road=is_road, size=image.size,
+        detections, is_road=is_road, size=image.size,
     )
     return {
         "crop_source": source, "det_class": label, "det_confidence": confidence,

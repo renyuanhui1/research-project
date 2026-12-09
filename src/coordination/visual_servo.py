@@ -1634,7 +1634,13 @@ async def run_opening_visual_servo(
     gain_xy = float(servo_cfg.get("gain_xy", 0.28))
     max_xy_mps = float(servo_cfg.get("max_xy_mps", 0.85))
     descend_mps = float(servo_cfg.get("descend_mps", 2.0))
-    target_interior_alt_m = float(servo_cfg.get("target_interior_alt_m", 15.0))
+    target_floor_clearance_m = servo_cfg.get("target_floor_clearance_m")
+    estimated_roof_height_m = servo_cfg.get("estimated_roof_height_m")
+    target_interior_alt_m = None
+    if target_floor_clearance_m is None:
+        target_interior_alt_m = float(servo_cfg.get("target_interior_alt_m", 15.0))
+    else:
+        target_floor_clearance_m = float(target_floor_clearance_m)
     min_floor_guard_m = float(servo_cfg.get("min_floor_guard_m", 5.0))
     max_duration_s = float(servo_cfg.get("max_duration_s", 55.0))
     controller_mode = str(servo_cfg.get("controller", "baseline_p"))
@@ -1651,7 +1657,7 @@ async def run_opening_visual_servo(
             alpha_obs=float(cbf_cfg_raw.get("alpha_obs", 1.35)),
             cylindrical_obs=True,
             cylindrical_z_band_m=float(cbf_cfg_raw.get("cylindrical_z_band_m", 5.0)),
-            min_alt_m=max(1.0, target_interior_alt_m - 0.5),
+            min_alt_m=min_floor_guard_m if target_interior_alt_m is None else max(1.0, target_interior_alt_m - 0.5),
             max_alt_m=60.0,
             v_min=(-max_xy_mps, -max_xy_mps, -0.8, -0.2),
             v_max=(max_xy_mps, max_xy_mps, descend_mps, 0.2),
@@ -1670,8 +1676,11 @@ async def run_opening_visual_servo(
     t0_wall = time.time()
     last_rgb_ts = -1
     align_hits = 0
+    floor_hits = 0
     lost_count = 0
     align_alt_m = -float(drone.get_ground_truth_kinematics()["pose"]["position"]["z"])
+    below_roof_alt_m = (align_alt_m - 6.0 if estimated_roof_height_m is None
+                        else float(estimated_roof_height_m) - 2.5)
     phase = "align"  # align -> descend
     prev_u4 = np.zeros(4, dtype=float)
     prev_tick = time.monotonic()
@@ -1701,6 +1710,7 @@ async def run_opening_visual_servo(
             pos = kin["pose"]["position"]
             ori = kin["pose"]["orientation"]
             alt_m = -float(pos["z"])
+            below_roof = alt_m < below_roof_alt_m
             drone_yaw = math.atan2(
                 2.0 * (float(ori["w"]) * float(ori["z"]) + float(ori["x"]) * float(ori["y"])),
                 1.0 - 2.0 * (float(ori["y"]) ** 2 + float(ori["z"]) ** 2),
@@ -1734,24 +1744,36 @@ async def run_opening_visual_servo(
                     if align_hits >= align_confirm_target:
                         phase = "descend"
                         f = r = 0.0
-                        d_cmd = descend_mps * 0.6
+                        d_cmd = descend_mps if target_interior_alt_m is None else descend_mps * 0.6
                 else:
                     lost_count += 1
                     align_hits = 0
                 phase_cn = f"破口对准 {align_hits}/{align_confirm_target}" if res["detected"] else "搜索屋顶破口"
             else:
-                # Descending through the verified vertical free shaft
-                if res["detected"] and alt_m > target_interior_alt_m + 10.0:
+                if target_interior_alt_m is None:
+                    center_on_opening = not below_roof
+                    if not below_roof:
+                        d_cmd = descend_mps
+                    elif guard_d is not None:
+                        rem_floor = max(0.0, guard_d - target_floor_clearance_m)
+                        d_cmd = float(np.clip(rem_floor * 0.6, 0.45, descend_mps))
+                else:
+                    center_on_opening = alt_m > target_interior_alt_m + 10.0
+                    rem_alt = max(0.0, alt_m - target_interior_alt_m)
+                    d_cmd = float(np.clip(rem_alt * 0.6, 0.55, descend_mps))
+                if res["detected"] and center_on_opening:
                     # Keep gentle horizontal centering while roof rim is still in FOV
                     f = float(np.clip(res["forward_mps"] * 0.45, -0.5, 0.5))
                     r = float(np.clip(res["right_mps"] * 0.45, -0.5, 0.5))
-                rem_alt = max(0.0, alt_m - target_interior_alt_m)
-                d_cmd = float(np.clip(rem_alt * 0.6, 0.55, descend_mps))
                 phase_cn = f"垂直穿洞入室({alt_m:.1f}m)"
 
             tick_dt = max(0.04, min(time.monotonic() - prev_tick, 0.4))
             cbf_res = None
             if cbf_filter is not None:
+                # Apply the altitude barrier in floor-relative coordinates once the floor is visible.
+                cbf_alt_m = alt_m
+                if target_interior_alt_m is None:
+                    cbf_alt_m = guard_d if below_roof else None
                 drone_pos_ned = np.array([float(pos["x"]), float(pos["y"]), float(pos["z"])], dtype=float)
                 rim_obs = extract_opening_rim_obstacles_body(
                     depth_arr,
@@ -1769,7 +1791,7 @@ async def run_opening_visual_servo(
                     drone_pos_ned=drone_pos_ned,
                     drone_yaw_rad=drone_yaw,
                     now_s=time.monotonic(),
-                    alt_m=alt_m,
+                    alt_m=cbf_alt_m,
                 )
                 f, r, d_cmd = float(cbf_res.u_safe[0]), float(cbf_res.u_safe[1]), float(cbf_res.u_safe[2])
                 prev_u4 = cbf_res.u_safe.copy()
@@ -1842,12 +1864,24 @@ async def run_opening_visual_servo(
             if collision_flags.get(drone_id, 0) > col_baseline:
                 stop_reason = "collision_guard"
                 break
-            if phase == "descend" and alt_m <= target_interior_alt_m + 0.6:
-                stop_reason = "interior_reached"
-                break
-            if phase == "descend" and guard_d is not None and guard_d < min_floor_guard_m:
-                stop_reason = "floor_depth_guard"
-                break
+            if phase == "descend":
+                if target_interior_alt_m is None:
+                    if guard_d is not None and guard_d <= min_floor_guard_m:
+                        stop_reason = "floor_depth_guard"
+                        break
+                    at_floor_clearance = (below_roof and guard_d is not None
+                                          and guard_d <= target_floor_clearance_m + 0.5)
+                    floor_hits = floor_hits + 1 if at_floor_clearance else 0
+                    if floor_hits >= 2:
+                        stop_reason = "interior_reached"
+                        break
+                else:
+                    if alt_m <= target_interior_alt_m + 0.6:
+                        stop_reason = "interior_reached"
+                        break
+                    if guard_d is not None and guard_d < min_floor_guard_m:
+                        stop_reason = "floor_depth_guard"
+                        break
             if phase == "align" and lost_count >= 15:
                 stop_reason = "opening_lost"
                 break
@@ -1864,6 +1898,12 @@ async def run_opening_visual_servo(
             recorder.set_servo_overlay(target_id, None)
 
     final_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
+    final_alt_m = -float(final_pos["z"])
+    succeeded = stop_reason == "interior_reached"
+    entered_interior = succeeded or (phase == "descend" and final_alt_m < below_roof_alt_m)
+    if target_interior_alt_m is not None:
+        succeeded = succeeded or stop_reason == "floor_depth_guard"
+        entered_interior = phase == "descend" and succeeded
     cbf_summary = None
     if cbf_filter is not None:
         cbf_summary = {
@@ -1881,12 +1921,12 @@ async def run_opening_visual_servo(
         "target_id": target_id,
         "drone_id": drone_id,
         "stop_reason": stop_reason,
-        "succeeded": stop_reason in ("interior_reached", "floor_depth_guard"),
+        "succeeded": succeeded,
         "start_wall_s": round(t0_wall, 3),
         "duration_s": round(time.monotonic() - t0, 2),
         "steps": len(steps),
-        "entered_interior": phase == "descend" and stop_reason in ("interior_reached", "floor_depth_guard"),
-        "final_alt_m": round(-float(final_pos["z"]), 2),
+        "entered_interior": entered_interior,
+        "final_alt_m": round(final_alt_m, 2),
         "final_pose_ned": [round(float(final_pos["x"]), 2), round(float(final_pos["y"]), 2), round(float(final_pos["z"]), 2)],
         "cbf_summary": cbf_summary,
         "trace": steps,

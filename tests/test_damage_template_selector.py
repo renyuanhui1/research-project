@@ -39,6 +39,15 @@ def grounding(box=None):
 
 
 class GDINOCropTests(unittest.TestCase):
+    def test_assess_road_uses_center_crop_without_detection(self):
+        image = Image.new("RGB", (960, 540))
+        with patch.object(dino, "detect_image") as detect:
+            result = dino.assess_image(None, image, is_road=True)
+        detect.assert_not_called()
+        self.assertEqual(result["crop_source"], "road_center")
+        self.assertEqual(result["crop_bbox_xyxy"], dino.center_crop(image.size))
+        self.assertIsNone(result["det_bbox_xyxy"])
+
     def test_center_and_position_area_gate_scale_to_resolution(self):
         size = (960, 540)
         self.assertEqual(dino.center_crop(size), (216, 72, 744, 468))
@@ -137,6 +146,20 @@ class DamageTemplateSelectorTests(unittest.TestCase):
         self.grounder = Mock(locate=Mock(return_value=grounding()))
         self.selector = selector_mod.DamageTemplateSelector(self.assessor, self.grounder)
         self.output = self.root / "selection"
+
+    def test_select_and_detect_whole_forward_road_mode(self):
+        road = assessment()._replace(crop_source="road_center", det_class=None, det_confidence=None,
+                                     det_bbox_xyxy=None, crop_bbox_xyxy=dino.center_crop((200, 100)))
+        self.assessor.assess.return_value = road
+        self.assessor.detect_crop.return_value = selector_mod.CropDetection(
+            *(getattr(road, field) for field in selector_mod.CropDetection._fields),
+        )
+        detected = self.selector.detect_whole(self.image_path, self.output, is_road=True)
+        self.assessor.detect_crop.assert_called_once_with(self.image_path, is_road=True)
+        self.assessor.assess.assert_not_called()
+        assessed = self.selector.select(self.image_path, self.output, is_road=True)
+        self.assessor.assess.assert_called_once_with(self.image_path, is_road=True)
+        self.assertEqual((detected.crop_source, assessed.crop_source), ("road_center", "road_center"))
 
     def test_detect_whole_saves_only_whole_target_artifacts(self):
         detection = selector_mod.CropDetection("gdino_t025", "ship", .9, (60, 25, 140, 75), (40, 10, 160, 90), 11.0)
@@ -318,6 +341,19 @@ class DamageTemplateSelectorTests(unittest.TestCase):
 
 
 class SelectorBackendTests(unittest.TestCase):
+    def test_remote_worker_sends_road_mode_for_both_requests(self):
+        backend = selector_mod.RemoteGDINOLoraWorker()
+        image = Image.new("RGB", (16, 12))
+        with patch.object(backend, "_request") as request:
+            backend.assess(image, is_road=True)
+            backend.detect_crop(image, is_road=True)
+        full, detection = request.call_args_list
+        self.assertIs(full.args[0]["is_road"], True)
+        self.assertIs(full.args[1], selector_mod.CropAssessment)
+        self.assertIs(detection.args[0]["is_road"], True)
+        self.assertEqual(detection.args[0]["mode"], "detect_only")
+        self.assertIs(detection.args[1], selector_mod.CropDetection)
+
     def test_detect_only_worker_skips_loading_and_running_lora(self):
         data = BytesIO()
         Image.new("L", (16, 12)).save(data, format="PNG")

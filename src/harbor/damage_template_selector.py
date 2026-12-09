@@ -299,11 +299,11 @@ class RemoteGDINOLoraWorker:
         if self._read_reply() != {"ready": True}:
             raise RuntimeError("Remote GDINO/LoRA worker failed to initialize")
 
-    def assess(self, image):
-        return self._request({"image_b64": _encode_image(image), "is_road": False}, CropAssessment)
+    def assess(self, image, *, is_road: bool = False) -> CropAssessment:
+        return self._request({"image_b64": _encode_image(image), "is_road": bool(is_road)}, CropAssessment)
 
-    def detect_crop(self, image: Path | Image.Image) -> CropDetection:
-        return self._request({"mode": "detect_only", "image_b64": _encode_image(image), "is_road": False},
+    def detect_crop(self, image: Path | Image.Image, *, is_road: bool = False) -> CropDetection:
+        return self._request({"mode": "detect_only", "image_b64": _encode_image(image), "is_road": bool(is_road)},
                              CropDetection)
 
     def assess_images(self, images: Sequence[Path | Image.Image]) -> LoraAssessment:
@@ -429,32 +429,34 @@ class DamageTemplateSelector:
             if close is not None:
                 close()
 
-    def select(self, image_path, out_dir, *, target_id=None, role="round1_far", save_crops=True):
+    def select(self, image_path, out_dir, *, target_id=None, role="round1_far", save_crops=True,
+               is_road: bool = False):
         return self._select(image_path, out_dir, target_id=target_id, role=role, save_crops=save_crops,
-                            detect_only=False)
+                            detect_only=False, is_road=is_road)
 
     def detect_whole(self, image_path, out_dir, *, target_id=None, role="round1_far",
-                     save_crops=True) -> DamageTemplateSpec:
+                     save_crops=True, is_road: bool = False) -> DamageTemplateSpec:
         return self._select(image_path, out_dir, target_id=target_id, role=role, save_crops=save_crops,
-                            detect_only=True)
+                            detect_only=True, is_road=is_road)
 
-    def _select(self, image_path, out_dir, *, target_id, role, save_crops, detect_only):
+    def _select(self, image_path, out_dir, *, target_id, role, save_crops, detect_only, is_road: bool = False):
         start = time.perf_counter()
         image_path, out_dir = Path(image_path), Path(out_dir)
         with Image.open(image_path) as original:
             image = original.convert("RGB")
+        crop_options = {"is_road": True} if is_road else {}
         if detect_only:
             if hasattr(self.assessor, "detect_crop"):
-                detection = CropDetection(*self.assessor.detect_crop(image_path))
+                detection = CropDetection(*self.assessor.detect_crop(image_path, **crop_options))
             else:
-                full = CropAssessment(*self.assessor.assess(image_path))
+                full = CropAssessment(*self.assessor.assess(image_path, **crop_options))
                 detection = CropDetection(*(getattr(full, field) for field in CropDetection._fields))
             assessment = CropAssessment(
                 **detection._asdict(), lora_level=None, lora_damage_level_zh="", lora_basis="",
                 lora_raw_output="", lora_ms=0.0,
             )
         else:
-            assessment = CropAssessment(*self.assessor.assess(image_path))
+            assessment = CropAssessment(*self.assessor.assess(image_path, **crop_options))
         crop_box = tuple(assessment.crop_bbox_xyxy)
         x0, y0, x1, y1 = crop_box
         w, h = image.size

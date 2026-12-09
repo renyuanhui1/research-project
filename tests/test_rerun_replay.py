@@ -16,10 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
+from coordination.video_recorder import _transcode_h264_inplace  # noqa: E402
 from harbor.recorder import HarborVideoRecorder  # noqa: E402
 from visualization.rerun_replay import (  # noqa: E402
     _compute_video_time_offset_s,
     build_harbor_compare_rrd,
+    build_harbor_entry_rrd,
     build_opening_rrd,
     ned_to_enu,
     sanitize_depth_m,
@@ -83,9 +85,18 @@ class TestRerunReplay(unittest.TestCase):
             self.assertEqual(res["altitude_range_m"], [30.0, 60.0])
 
     def test_build_harbor_compare_rrd_with_pose_dob_and_clock(self) -> None:
-        def make_run(root: Path, *, controller: str, final_alt: float, succeeded: bool, stop_reason: str) -> None:
+        def make_run(root: Path, *, controller: str, final_alt: float, succeeded: bool,
+                     stop_reason: str, video_height: int) -> None:
             tdir = root / "Building_098"
             tdir.mkdir(parents=True)
+            video_path = tdir / "indoor_entry.mp4"
+            video = cv2.VideoWriter(str(video_path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (1280, video_height))
+            try:
+                self.assertTrue(video.isOpened())
+                video.write(np.full((video_height, 1280, 3), 80, dtype=np.uint8))
+            finally:
+                video.release()
+            self.assertTrue(_transcode_h264_inplace(video_path))
             cv2.imwrite(str(tdir / "nadir_overview.jpg"), np.full((60, 80, 3), 120, dtype=np.uint8))
             cv2.imwrite(str(tdir / "nadir_breach_overlay.jpg"), np.full((60, 80, 3), 150, dtype=np.uint8))
             np.savez(tdir / "nadir_overview.npz", depth_m=np.full((30, 40), 20.0, dtype=np.float16))
@@ -149,8 +160,10 @@ class TestRerunReplay(unittest.TestCase):
             tmp_path = Path(td)
             base_dir = tmp_path / "baseline"
             meth_dir = tmp_path / "dob_cbf"
-            make_run(base_dir, controller="baseline_p", final_alt=34.5, succeeded=False, stop_reason="opening_lost")
-            make_run(meth_dir, controller="cbf_qp", final_alt=6.0, succeeded=True, stop_reason="interior_reached")
+            make_run(base_dir, controller="baseline_p", final_alt=34.5, succeeded=False,
+                     stop_reason="opening_lost", video_height=416)
+            make_run(meth_dir, controller="cbf_qp", final_alt=6.0, succeeded=True,
+                     stop_reason="interior_reached", video_height=360)
 
             out_rrd = tmp_path / "compare.rrd"
             res = build_harbor_compare_rrd(base_dir, meth_dir, out_rrd)
@@ -158,6 +171,7 @@ class TestRerunReplay(unittest.TestCase):
             self.assertEqual(res["target_id"], "Building_098")
             self.assertEqual(res["baseline_steps"], 3)
             self.assertEqual(res["method_steps"], 3)
+            self.assertTrue(res["has_videos"])
             self.assertTrue(res["has_point_cloud"])
             self.assertTrue(res["has_pose_traj"])
             self.assertTrue(res["has_dob_series"])
@@ -176,14 +190,16 @@ class TestRerunReplay(unittest.TestCase):
         self.assertEqual(_compute_video_time_offset_s({}, {"trace": []}), 0.0)
 
         with tempfile.TemporaryDirectory() as td:
-            mp4 = Path(td) / "rec.mp4"
-            rec = HarborVideoRecorder(mp4, fps=10, encode_h264=False, record_frame_times=True)
+            root = Path(td)
+            mp4 = root / "Building_098" / "indoor_entry.mp4"
+            rec = HarborVideoRecorder(mp4, fps=10, record_frame_times=True)
             rec.ingest_frame_bgr("front", np.zeros((60, 80, 3), dtype=np.uint8), timestamp=1)
             rec._recording_live = True
             rec.start()
             time.sleep(0.25)
             info = rec.stop()
             self.assertGreater(info["frames"], 0)
+            self.assertTrue(info["h264_transcoded"])
             self.assertIsNotNone(info["start_wall_s"])
             self.assertIsNotNone(info["first_frame_wall_s"])
             self.assertGreaterEqual(info["first_frame_wall_s"], info["start_wall_s"] - 0.05)
@@ -191,6 +207,78 @@ class TestRerunReplay(unittest.TestCase):
             self.assertEqual(info["frame_wall_s"][0], info["first_frame_wall_s"])
             self.assertEqual(len(info["frame_monotonic_s"]), info["frames"])
             self.assertEqual(sorted(info["frame_monotonic_s"]), info["frame_monotonic_s"])
+            capture = cv2.VideoCapture(str(mp4))
+            try:
+                ok, frame = capture.read()
+                self.assertTrue(ok)
+                self.assertEqual(frame.shape, (360, 1280, 3))
+            finally:
+                capture.release()
+
+            summary = {"targets": [{"target_id": "Building_098", "entry": {"video": info}}]}
+            (root / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            out_rrd = root / "entry.rrd"
+            replay = build_harbor_entry_rrd(root, out_rrd)
+            self.assertGreater(out_rrd.stat().st_size, mp4.stat().st_size)
+            self.assertEqual(replay["timing_source"], "monotonic")
+            self.assertAlmostEqual(replay["playback_duration_s"],
+                                   info["frame_monotonic_s"][-1] - info["frame_monotonic_s"][0], delta=0.001)
+
+    def test_harbor_video_draws_only_front_camera_geometry(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            rec = HarborVideoRecorder(Path(td) / "clean.mp4", title="任务2｜目标 A", encode_h264=False)
+            try:
+                rec.set_title("屋面巡检")
+                rec.set_status("neutral_id", "检测到屋面破损")
+                rec.set_badge("B:预设直飞")
+                blank = np.full((360, 1280, 3), (24, 28, 34), dtype=np.uint8)
+                blank[:, 639:641] = (60, 72, 88)
+                np.testing.assert_array_equal(rec._compose_frame(), blank)
+
+                chase = np.full((360, 640, 3), (30, 75, 120), dtype=np.uint8)
+                front = np.full_like(chase, 80)
+                rec.ingest_frame_bgr("chase", chase)
+                rec.ingest_frame_bgr("front", front)
+                clean = np.concatenate((chase, front), axis=1)
+                clean[:, 639:641] = blank[:, 639:641]
+                rec.set_line_overlay({"has_roof_damage": False})
+                np.testing.assert_array_equal(rec._compose_frame(), clean)
+
+                rec.set_line_overlay({"has_roof_damage": True, "damage_u_start": 0.25, "damage_u_end": 0.75})
+                line_frame = rec._compose_frame()
+                span = np.zeros(clean.shape[:2], dtype=bool)
+                span[19:342, 799:1122] = True
+                np.testing.assert_array_equal(line_frame[~span], clean[~span])
+                np.testing.assert_array_equal(line_frame[20, 800], [40, 80, 255])
+                np.testing.assert_array_equal(line_frame[340, 1120], [40, 80, 255])
+                np.testing.assert_array_equal(line_frame[180, 960], clean[180, 960])
+                rec.set_line_overlay(None)
+
+                gap = np.zeros((36, 64), dtype=bool)
+                gap[8:15, 16:24] = True
+                rec.set_servo_overlay("neutral_id", {"mode": "opening", "gap_mask": gap, "cx": 0.0, "cy": 0.0,
+                                                      "locked": True, "badge": "屋面", "phase_cn": "垂直穿洞"})
+                opening = rec._compose_frame()
+                marker = np.zeros_like(span)
+                marker[165:195, 945:975] = True
+                tinted = marker.copy()
+                tinted[80:150, 800:880] = True
+                np.testing.assert_array_equal(opening[~tinted], clean[~tinted])
+                self.assertGreater(opening[100, 820, 1], clean[100, 820, 1])
+                self.assertGreater(opening[180, 960, 1], opening[180, 960, 2])
+
+                rec.set_servo_overlay("neutral_id", {"mode": "dino", "cx": 0.0, "cy": 0.0, "locked": False,
+                                                      "search_roi": [0.25, 0.25, 0.75, 0.75], "badge": "屋面",
+                                                      "sim_2d": np.eye(8), "cmd_down": 1.5})
+                dino = rec._compose_frame()
+                roi = marker.copy()
+                roi[89:92, 799:1121] = roi[268:271, 799:1121] = True
+                roi[89:271, 799:802] = roi[89:271, 1118:1121] = True
+                np.testing.assert_array_equal(dino[~roi], clean[~roi])
+                self.assertGreater(dino[90, 960, 1], clean[90, 960, 1])
+                self.assertGreater(dino[180, 960, 2], dino[180, 960, 1])
+            finally:
+                rec.stop()
 
 
 if __name__ == "__main__":

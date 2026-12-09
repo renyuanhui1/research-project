@@ -28,7 +28,14 @@ if str(ROOT / "src") not in sys.path:
 
 from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
+from coordination.visual_servo import run_dino_visual_servo
 from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
+from harbor.damage_template_selector import (
+    DEFAULT_SELECTOR_MODEL,
+    DamageTemplateSelector,
+    OllamaReferringGrounder,
+    RemoteGDINOLoraWorker,
+)
 from harbor.part_recheck import (
     DEFAULT_SSH_HOST,
     DEFAULT_SSH_KEY,
@@ -36,6 +43,8 @@ from harbor.part_recheck import (
     _camera_pose,
     _capture_rgbd,
     _load_harbor_runtime_scene,
+    _midrange_reselect_options,
+    _prepare_selected_template_async,
     _stage_drone_at_start,
     _strip_runtime_arrays,
     quat_wxyz_to_rot,
@@ -590,6 +599,150 @@ def _draw_strip_summary(frames: list[dict[str, Any]], metrics: dict[str, Any], o
     cv2.imwrite(str(out_path), grid, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
 
 
+def _load_line_matcher(device: str | None) -> Any:
+    from coordination.visual_servo import SharedDinoMatcher
+
+    return SharedDinoMatcher(device=None if device == "auto" else device)
+
+
+async def _approach_line(
+    *, client, drone, cfg, spec, mode, approach_dir, matcher, selector, collision_flags,
+    recorder, controller, cbf_overrides, initial_assess_mode, start_ned, yaw_deg, pitch_deg, speed_mps,
+) -> dict[str, Any]:
+    approach = cfg["approach"]
+    drone_id, camera_id, neutral_id = cfg["drone_id"], cfg["camera_id"], cfg["neutral_id"]
+    col_before = collision_flags[drone_id]
+    approach_dir.mkdir(parents=True, exist_ok=True)
+    oblique_pitch = float(approach["camera_pitch_deg"])
+    result: dict[str, Any] = {"ready": False}
+    await _stage_drone_at_start(
+        drone, approach["start_ned"], float(approach["yaw_deg"]), oblique_pitch, precise=True,
+    )
+    if collision_flags[drone_id] != col_before:
+        return {**result, "stop_reason": "approach_collision"}
+    far = _capture_rgbd(drone, camera_id, approach_dir / "oblique_far")
+    result["capture"] = _strip_runtime_arrays(far)
+    is_road = mode == "runway"
+    defer_assessment = initial_assess_mode == "midrange"
+    if recorder is not None:
+        recorder.set_status(neutral_id, "远端斜视选框")
+    image_path, template, metadata = await _prepare_selected_template_async(
+        far, approach_dir / "selector", selector, target_id=cfg["target_id"],
+        capture_role="task3_oblique_far", detect_only=defer_assessment, is_road=is_road,
+    )
+    result["template"] = metadata
+    if collision_flags[drone_id] != col_before:
+        return {**result, "stop_reason": "approach_collision"}
+
+    servo_defaults = {
+        "stop_dist_m": 22.0, "slow_dist_m": 36.0, "close_range_m": 26.0, "close_speed_mps": 1.2,
+        "v_forward_mps": 2.2, "v_down_mps": 2.4, "k_vert": 1.25, "allow_climb": True,
+        "min_alt_m": max(float(spec["flight_z_ue_m"]) - 2.0, 10.0), "max_alt_m": 120.0,
+        "min_peak": 0.22, "max_duration_s": 90.0, "enable_span_aware_stop_dist": False,
+        "part_switch_depth_m": 30.0, "part_standoff_settle_s": 4.0,
+        **(cfg.get("approach_servo_defaults") or {}),
+    }
+    midrange_options = {}
+    if defer_assessment or (metadata.get("selector") or {}).get("selection_status") == "intact_d0":
+        midrange_options = _midrange_reselect_options(
+            selector, metadata, approach_dir / "selector_midrange", cfg["target_id"],
+            float(servo_defaults["part_switch_depth_m"]), stop_on_intact_d0=True, is_road=is_road,
+        )
+    servo = await run_dino_visual_servo(
+        client=client, drone=drone, drone_id=drone_id, target_id=neutral_id, matcher=matcher,
+        template_image_path=image_path, collision_flags=collision_flags, recorder=recorder,
+        servo_cfg={
+            **servo_defaults, **template,
+            "camera_pitch_deg": oblique_pitch, "camera_fov_deg": float(cfg["camera_fov_deg"]),
+            "controller": controller, "cbf_config": dict(cbf_overrides or {}),
+        },
+        **midrange_options,
+    )
+    servo_trace = approach_dir / "approach_servo_trace.json"
+    servo_trace.write_text(json.dumps(servo, ensure_ascii=False, indent=2), encoding="utf-8")
+    servo_stop = servo["stop_reason"]
+    result.update({k: v for k, v in servo.items() if k != "trace"})
+    result.update(servo_stop_reason=servo_stop, servo_trace_path=str(servo_trace))
+    if collision_flags[drone_id] != col_before or servo_stop == "collision_guard":
+        return {**result, "stop_reason": "approach_collision"}
+
+    tracking = servo.get("part_tracking") or {}
+    midrange = servo.get("midrange_reselect") or {}
+    switched = (
+        midrange.get("status") == "triggered_switched"
+        and (midrange.get("selector") or {}).get("selection_status") in {"grounded", "override"}
+    )
+    if defer_assessment:
+        confirmed = switched and tracking.get("final_stage") == "part"
+    else:
+        confirmed = template["part_tracking"] is not None or switched
+    if not confirmed or servo_stop == "midrange_intact_d0":
+        return {**result, "stop_reason": "no_confirmed_line_damage"}
+    if servo_stop not in {"range_confirmed", "standoff_settled"}:
+        return result
+
+    if recorder is not None:
+        recorder.set_status(neutral_id, "飞往沿线巡检起点")
+    handoff_trace = approach_dir / "line_handoff_trace.json"
+    result.update(handoff_target_ned=list(start_ned), handoff_trace_path=str(handoff_trace))
+    samples: list[dict[str, Any]] = []
+    handoff_start = time.monotonic()
+
+    def sample_pose() -> list[float]:
+        position = drone.get_ground_truth_kinematics()["pose"]["position"]
+        pose = [float(position[axis]) for axis in "xyz"]
+        samples.append({"t_s": round(time.monotonic() - handoff_start, 3), "pose_ned": pose})
+        return pose
+
+    handoff_speed = max(2.0, speed_mps)
+    timeout = math.dist(sample_pose(), start_ned) / handoff_speed + 15.0
+    movement = asyncio.create_task(_await_task(
+        lambda cb: drone.move_to_position_async(*start_ned, handoff_speed, timeout_sec=timeout, callback=cb),
+        timeout_s=timeout + 2.0,
+    ))
+    handoff_step = "position"
+    try:
+        while not movement.done() and collision_flags[drone_id] == col_before:
+            await asyncio.wait((movement,), timeout=0.15)
+            sample_pose()
+        if collision_flags[drone_id] != col_before:
+            return {**result, "stop_reason": "approach_collision"}
+        if await movement is False:
+            return {**result, "stop_reason": "line_handoff_position_failed"}
+        handoff_step = "yaw"
+        rotated = await _await_task(
+            lambda cb: drone.rotate_to_yaw_async(math.radians(yaw_deg), timeout_sec=8.0, callback=cb),
+            timeout_s=12.0,
+        )
+        if collision_flags[drone_id] != col_before:
+            return {**result, "stop_reason": "approach_collision"}
+        if rotated is False:
+            return {**result, "stop_reason": "line_handoff_yaw_failed"}
+        handoff_step = "camera_pose"
+        if drone.set_camera_pose(camera_id, _camera_pose(pitch_deg)) is False:
+            return {**result, "stop_reason": "line_handoff_camera_pose_failed"}
+        await asyncio.sleep(0.4)
+        final_ned = sample_pose()
+    except asyncio.TimeoutError:
+        drone.cancel_last_task()
+        reason = "approach_collision" if collision_flags[drone_id] != col_before else f"line_handoff_{handoff_step}_timeout"
+        return {**result, "stop_reason": reason}
+    finally:
+        if not movement.done():
+            movement.cancel()
+            drone.cancel_last_task()
+        await asyncio.gather(movement, return_exceptions=True)
+        handoff_trace.write_text(json.dumps(samples, indent=2), encoding="utf-8")
+
+    if collision_flags[drone_id] != col_before:
+        return {**result, "stop_reason": "approach_collision"}
+    return {
+        **result, "ready": True, "stop_reason": "line_handoff_ready", "handoff_final_ned": final_ned,
+        "horizontal_advance_m": math.dist(far["drone_pos_ned"][:2], final_ned[:2]),
+        "descent_m": final_ned[2] - far["drone_pos_ned"][2],
+    }
+
+
 async def run_line_inspection(
     *,
     cfg: dict[str, Any],
@@ -599,6 +752,11 @@ async def run_line_inspection(
     detector: str = "rgbd",
     replay_from: Path | None = None,
     record_video: bool = False,
+    selector: DamageTemplateSelector | None = None,
+    initial_assess_mode: str = "far",
+    controller: str = "baseline_p",
+    cbf_overrides: dict[str, Any] | None = None,
+    dino_device: str | None = None,
 ) -> dict[str, Any]:
     if replay_from is None and cfg.get("current_scene_compatible") is False:
         raise ValueError("This historical line profile is retired for the current scene; use the current runway catalog.")
@@ -615,6 +773,7 @@ async def run_line_inspection(
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
     video_info: dict[str, Any] | None = None
+    approach_result: dict[str, Any] | None = None
 
     if replay_from is not None:
         prev = json.loads((replay_from / "summary.json").read_text(encoding="utf-8"))
@@ -640,7 +799,15 @@ async def run_line_inspection(
 
         configure_client_log(out_dir)
         scene_path = project_path(cfg["scene_config"])
-        runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=False)
+        use_approach = cfg.get("approach") is not None
+        matcher = None
+        if use_approach:
+            if selector is None:
+                raise ValueError("An online damage selector is required for the oblique approach")
+            matcher = _load_line_matcher(dino_device)
+            runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=True, dino_device=matcher.device)
+        else:
+            runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=False)
         (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
         s_min = float(spec["s_min_m"])
@@ -652,7 +819,8 @@ async def run_line_inspection(
         speed_mps = float(spec["cruise_speed_mps"])
 
         client = ProjectAirSimClient(address)
-        collision_count = 0
+        drone_id = cfg["drone_id"]
+        collision_flags = {drone_id: 0}
         frames = []
 
         try:
@@ -662,11 +830,10 @@ async def run_line_inspection(
             world.client = client
             world.sim_instance_idx = -1
             world.load_scene(runtime_scene, delay_after_load_sec=2)
-            drone = Drone(client, world, cfg["drone_id"])
+            drone = Drone(client, world, drone_id)
             if "collision_info" in drone.robot_info:
                 def _on_col(_t: str, _m: dict[str, Any]) -> None:
-                    nonlocal collision_count
-                    collision_count += 1
+                    collision_flags[drone_id] += 1
                 client.subscribe(drone.robot_info["collision_info"], _on_col)
 
             drone.enable_api_control()
@@ -677,8 +844,9 @@ async def run_line_inspection(
                 pass
 
             start_ned, yaw_deg = flight_point_ned(spec, s_samples[0])
-            await _stage_drone_at_start(drone, start_ned, yaw_deg, pitch_deg)
-            col_before = collision_count
+            if not use_approach:
+                await _stage_drone_at_start(drone, start_ned, yaw_deg, pitch_deg)
+            col_before = collision_flags[drone_id]
             t_fly = time.monotonic()
             rec: HarborVideoRecorder | None = None
             if record_video:
@@ -687,12 +855,22 @@ async def run_line_inspection(
                     title=f"任务3｜{cfg['target_id']} {_LINE_SURFACES[mode]}沿线连续巡检({detector})",
                 )
                 rec.set_badge(f"全长 {float(spec['s_max_m']) - float(spec['s_min_m']):.1f}m")
-                rec.set_status(cfg["neutral_id"], "沿线巡检启动 s=0.0m")
+                rec.set_status(cfg["neutral_id"], "高空斜视接近" if use_approach else "沿线巡检启动 s=0.0m")
                 rec.attach_streams(client, drone)
                 rec.start()
 
             try:
-                for idx, s_val in enumerate(s_samples):
+                scan_samples = s_samples
+                if use_approach:
+                    approach_result = await _approach_line(
+                        client=client, drone=drone, cfg=cfg, spec=spec, mode=mode, approach_dir=out_dir / "approach",
+                        matcher=matcher, selector=selector, collision_flags=collision_flags, recorder=rec,
+                        controller=controller, cbf_overrides=cbf_overrides, initial_assess_mode=initial_assess_mode,
+                        start_ned=start_ned, yaw_deg=yaw_deg, pitch_deg=pitch_deg, speed_mps=speed_mps,
+                    )
+                    if not approach_result["ready"]:
+                        scan_samples = []
+                for idx, s_val in enumerate(scan_samples):
                     pt_ned, pt_yaw_deg = flight_point_ned(spec, s_val)
                     if rec is not None:
                         rec.set_status(cfg["neutral_id"], f"沿线飞往 s={s_val:.1f}m ({idx+1}/{len(s_samples)})")
@@ -742,7 +920,7 @@ async def run_line_inspection(
                     video_info = rec.stop()
 
             flight_duration_s = round(time.monotonic() - t_fly, 2)
-            col_delta = collision_count - col_before
+            col_delta = collision_flags[drone_id] - col_before
         finally:
             client.disconnect()
 
@@ -779,14 +957,30 @@ async def run_line_inspection(
                 flush=True,
             )
 
-    metrics = evaluate_line_coverage_and_damage(
-        frames=frames,
-        line_spec=spec,
-        gt_damage_intervals=cfg["evaluation_gt"]["damage_intervals_m"],
-        rgb_wh=tuple(cfg["rgb_resolution"]),
-        fov_deg=float(cfg["camera_fov_deg"]),
-    )
-    _draw_strip_summary(frames, metrics, out_dir / "line_inspection_grid.jpg")
+    gt_intervals = cfg["evaluation_gt"]["damage_intervals_m"]
+    if approach_result is not None and not approach_result["ready"]:
+        metrics = {
+            "line_length_m": round(float(spec["s_max_m"]) - float(spec["s_min_m"]), 2),
+            "effective_coverage_ratio": 0.0,
+            "mean_views_per_bin": 0.0,
+            "missed_segment_count": 0,
+            "missed_segments_m": [],
+            "gt_damage_intervals_m": gt_intervals,
+            "predicted_damage_intervals_m": [],
+            "damage_start_error_m": None,
+            "damage_end_error_m": None,
+            "damage_interval_iou": 0.0 if gt_intervals else 1.0,
+            "skipped_scan_reason": approach_result["stop_reason"],
+        }
+    else:
+        metrics = evaluate_line_coverage_and_damage(
+            frames=frames,
+            line_spec=spec,
+            gt_damage_intervals=gt_intervals,
+            rgb_wh=tuple(cfg["rgb_resolution"]),
+            fov_deg=float(cfg["camera_fov_deg"]),
+        )
+        _draw_strip_summary(frames, metrics, out_dir / "line_inspection_grid.jpg")
 
     report = {
         "finished_at": datetime.now().isoformat(),
@@ -794,6 +988,8 @@ async def run_line_inspection(
         "target_id": cfg["target_id"],
         "surface_mode": mode,
         "detector": detector,
+        "initial_assess_mode": initial_assess_mode,
+        "approach": approach_result,
         "vlm_model": f"none (onboard_{detector})" if onboard_detector else (vlm_client.model_name if vlm_client else "mock"),
         "flight_duration_s": flight_duration_s,
         "total_wall_time_s": round(time.monotonic() - t0, 2),
@@ -816,8 +1012,10 @@ async def run_line_inspection(
         f"- **损伤区间真值**：`{metrics['gt_damage_intervals_m']}` m",
         f"- **损伤区间估计**：`{metrics['predicted_damage_intervals_m']}` m",
         f"- **起点误差 / 终点误差 / IoU**：`{metrics['damage_start_error_m']} m` / `{metrics['damage_end_error_m']} m` / `{metrics['damage_interval_iou']}`",
-        "",
     ]
+    if approach_result is not None:
+        md.append(f"- 高空斜视接近（`{initial_assess_mode}`）：`{approach_result['stop_reason']}`")
+    md.append("")
     (out_dir / "report.md").write_text("\n".join(md), encoding="utf-8")
     return report
 
@@ -844,6 +1042,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     p.add_argument("--ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--ssh-key", default=DEFAULT_SSH_KEY)
+    p.add_argument("--selector-model", default=DEFAULT_SELECTOR_MODEL)
+    p.add_argument("--initial-assess-mode", choices=("far", "midrange"), default="far")
+    p.add_argument("--controller", choices=("baseline_p", "cbf_qp"), default="baseline_p")
+    p.add_argument("--dino-device", choices=("auto", "cuda", "cpu"), default="auto")
+    p.add_argument("--cbf-depth", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--think", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False)
     return p.parse_args(argv)
@@ -863,17 +1067,35 @@ def main(argv: list[str] | None = None) -> None:
             temperature=0.1,
             timeout_s=110.0,
         )
-    asyncio.run(
-        run_line_inspection(
-            cfg=cfg,
-            address=args.address,
-            out_dir=args.out,
-            vlm_client=vlm_client,
-            detector=args.detector,
-            replay_from=args.replay_from,
-            record_video=args.record_video,
+    selector = None
+    if "approach" in cfg and args.replay_from is None:
+        selector = DamageTemplateSelector(
+            RemoteGDINOLoraWorker(args.ssh_host, args.ssh_key),
+            OllamaReferringGrounder(args.ssh_host, args.ssh_key, args.selector_model),
         )
-    )
+    try:
+        asyncio.run(
+            run_line_inspection(
+                cfg=cfg,
+                address=args.address,
+                out_dir=args.out,
+                vlm_client=vlm_client,
+                detector=args.detector,
+                replay_from=args.replay_from,
+                record_video=args.record_video,
+                selector=selector,
+                initial_assess_mode=args.initial_assess_mode,
+                controller=args.controller,
+                cbf_overrides={
+                    "enable_depth_cbf": args.cbf_depth,
+                    "enable_obstacle_memory": args.cbf_memory,
+                },
+                dino_device=args.dino_device,
+            )
+        )
+    finally:
+        if selector is not None:
+            selector.close()
 
 
 if __name__ == "__main__":

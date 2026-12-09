@@ -25,6 +25,7 @@
 
 | 归档详报 | 时间与范围 | 核心内容 |
 |---|---|---|
+| [2026-12-09-task3-high-alt-approach.md](experiments/2026-12-09-task3-high-alt-approach.md) | 2026-12-09 · 海港 `Building_100` + 机场 `RUNWAY-14L-32R` | 任务 3 高空 `-45°` 斜向抵近 + `30 m` 首评确认 + 完整沿线扫描（含 `is_road=True` 在线 `hybrid`）首轮验证 |
 | [2026-12-08-midrange-first-assess.md](experiments/2026-12-08-midrange-first-assess.md) | 2026-12-08 · 双场景 15 目标 | 双模式开关 `--initial-assess-mode midrange` + 高空 `-45°`（12 任务 1 + 3 任务 2 含机场机库与受阻对照）UE 扩大验证 |
 | [2026-12-08-high-alt-pitch45-verify.md](experiments/2026-12-08-high-alt-pitch45-verify.md) | 2026-12-08 · 机场 2 飞机 + 海港 `Building_098` | 做法 A（`-45°` 俯角 + `70–75 m` 高空起步 + `30 m` 切换）双场景 UE 实飞验证与单机 Rerun |
 | [2026-12-08-task2-harbor-oblique.md](experiments/2026-12-08-task2-harbor-oblique.md) | 2026-12-08 · 海港 `Building_098` | 远端斜向抵近、俯视净空门控、穿顶进出及单机 Rerun |
