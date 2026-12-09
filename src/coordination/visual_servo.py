@@ -859,7 +859,7 @@ async def run_dob_assisted_vertical_exit(
         prev_t = now
 
         if recorder is not None and target_id is not None:
-            recorder.set_status(target_id, f"DOB抗风退出({alt_m:.1f}m)")
+            recorder.set_status(target_id, "安全垂直退出")
 
         trace.append(
             {
@@ -1302,10 +1302,7 @@ async def run_dino_visual_servo(
 
             phase_cn = "停机确认" if confirm_count > 0 else ("视觉抵近" if locked else "失锁悬停")
             if recorder is not None:
-                recorder.set_status(
-                    target_id,
-                    f"视觉伺服·{phase_cn}({cur_dist:.1f}m)" if cur_dist is not None else f"视觉伺服·{phase_cn}",
-                )
+                recorder.set_status(target_id, f"高空斜视抵近 · {phase_cn}")
                 recorder.set_servo_overlay(
                     target_id,
                     {
@@ -1431,7 +1428,7 @@ async def run_dino_visual_servo(
                     midrange_event.update(rgb_ts=last_rgb_ts, depth_ts=last_depth_ts)
                     info = {"rgb": settled_rgb, "depth_arr": settled_depth, **midrange_event}
                     if recorder is not None:
-                        recorder.set_status(target_id, "中距离悬停重选")
+                        recorder.set_status(target_id, "中距损伤评估")
                         recorder.set_servo_overlay(target_id, None)
                     work = asyncio.create_task(asyncio.to_thread(midrange_reselect_cb, info))
                     try:
@@ -1482,7 +1479,7 @@ async def run_dino_visual_servo(
                                 "midrange_reselect": "triggered_switched",
                             })
                             if recorder is not None:
-                                recorder.set_status(target_id, "中距离重选已锁定部位")
+                                recorder.set_status(target_id, "锁定受损部位")
                                 if hasattr(recorder, "on_stage_switch"):
                                     recorder.on_stage_switch(target_id, {
                                         "step": len(steps),
@@ -1506,7 +1503,7 @@ async def run_dino_visual_servo(
                             step_row["midrange_reselect"] = str(result.get("midrange_status") or "triggered_stop")
                             stop_reason = str(result.get("stop_reason") or "midrange_intact_d0")
                             if recorder is not None:
-                                recorder.set_status(target_id, "中距离复核完好，提前结案")
+                                recorder.set_status(target_id, "中距确认完好 · 结束巡检")
                         elif result.get("lora_level") == "D0":
                             step_row["midrange_reselect"] = "confirmed_d0"
                         else:

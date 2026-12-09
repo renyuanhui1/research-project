@@ -1366,9 +1366,15 @@ def _prepare_demo_template(
         )
         damage_template = sel.get("damage_template_path")
         ref_depth = None
-        trace_path = meta_path.parent.parent / "preset_recheck" / "servo_trace.json"
-        if trace_path.is_file():
-            ref_depth = (json.loads(trace_path.read_text(encoding="utf-8")).get("part_tracking") or {}).get("reference_depth_m")
+        for trace_path in (
+            meta_path.parent / "servo_trace.json",
+            meta_path.parent.parent / "servo_trace.json",
+            meta_path.parent.parent / "preset_recheck" / "servo_trace.json",
+        ):
+            if trace_path.is_file():
+                ref_depth = (json.loads(trace_path.read_text(encoding="utf-8")).get("part_tracking") or {}).get("reference_depth_m")
+                if ref_depth is not None:
+                    break
         if ref_depth is None and part_roi is not None:
             ref_depth = _roi_reference_depth(r1_cap.get("depth_arr"), part_roi)
 

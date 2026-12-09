@@ -1,6 +1,6 @@
 import asyncio
 import base64
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
@@ -580,6 +580,7 @@ class PartRecheckSelectorTests(unittest.TestCase):
         argv = ["--mode", "run", "--out", "test"]
         defaults = part_recheck.parse_args(argv)
         self.assertEqual(defaults.roi_source, "preset")
+        self.assertEqual(defaults.planner, "vlm")
         self.assertEqual(defaults.initial_assess_mode, "far")
         self.assertEqual(defaults.midrange_reselect_depth_m, 30.0)
         self.assertEqual(defaults.selector_ssh_host, "ryh2025@192.168.31.237")
@@ -595,7 +596,7 @@ class PartRecheckSelectorTests(unittest.TestCase):
                          ("host", "key", "local"))
         self.assertEqual(options.midrange_reselect_depth_m, 0.0)
 
-    def test_benchmark_shares_live_round1_and_refreshes_on_active_relay(self):
+    def test_benchmark_stages_once_and_refreshes_template_after_vlm_orbit(self):
         with TemporaryDirectory() as tmp:
             out = Path(tmp)
             assessor = Mock(assess=Mock(side_effect=[assessment("D0"), assessment()]))
@@ -634,55 +635,75 @@ class PartRecheckSelectorTests(unittest.TestCase):
                 "part_visible": True, "part_clear": False, "legacy_part_visible": True, "legacy_part_clear": False,
                 "dist_to_part_m": 19.0, "view_angle_deg": 12.0, "depth_occluded": False, "part_pixel_uv": [5, 5],
             }
-            servo = AsyncMock(return_value={"stop_reason": "range_confirmed", "trace": [], "final_depth_m": 6})
+            dob = [0.5, -0.2, 0.0]
+            servo = AsyncMock(return_value={
+                "stop_reason": "range_confirmed", "trace": [], "final_depth_m": 6,
+                "cbf_summary": {"final_dob_ned_mps": dob},
+            })
+            final_pulse = AsyncMock()
             vlm = Mock(backend="mock", model_name="fake")
             vlm.plan_viewpoint.return_value = Mock(result={"recommended_maneuver": "reposition_opposite",
                                                             "part_visibility": "occluded_or_backside"}, latency_ms=0)
             vlm.assess_damage.return_value = Mock(result={"verdict": "confirmed", "damage_severity": "severe",
                                                             "part_clearly_visible": True}, latency_ms=0)
-            with (
-                patch.dict(sys.modules, {"projectairsim": api}),
-                patch.object(part_recheck, "configure_client_log"),
-                patch.object(part_recheck, "_load_runtime_scene", return_value={}),
-                patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")),
-                patch.object(part_recheck, "NativeWindDriver", return_value=Mock(stop=AsyncMock(), samples=[],
-                                                                                 metadata=Mock(return_value={}))),
-                patch.object(part_recheck, "_await_task", new_callable=AsyncMock),
-                patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock) as stage,
-                patch.object(part_recheck, "_needs_sim_reset", return_value=False),
-                patch.object(part_recheck, "_capture_rgbd", side_effect=capture),
-                patch.object(part_recheck, "_fly_orbit_waypoints", new_callable=AsyncMock) as orbit,
-                patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry),
-                patch.object(part_recheck, "_part_capture_record", return_value={}),
-                patch.object(part_recheck, "run_dino_visual_servo", servo),
-                patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=assessor),
-                patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder),
-                patch.object(part_recheck, "prepare_round1_template", side_effect=AssertionError("used frozen reference")),
-                patch.object(part_recheck, "render_report_md", return_value="report"),
-                patch.object(part_recheck, "_build_starts_collage"),
-            ):
+            with ExitStack() as stack:
+                stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                stack.enter_context(patch.object(part_recheck, "configure_client_log"))
+                stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
+                stack.enter_context(patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")))
+                stack.enter_context(patch.object(part_recheck, "NativeWindDriver", return_value=Mock(stop=AsyncMock(), samples=[],
+                                                                                 metadata=Mock(return_value={}))))
+                stack.enter_context(patch.object(part_recheck, "_await_task", new_callable=AsyncMock))
+                stage = stack.enter_context(patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock))
+                stack.enter_context(patch.object(part_recheck, "_needs_sim_reset", return_value=False))
+                stack.enter_context(patch.object(part_recheck, "_capture_rgbd", side_effect=capture))
+                orbit = stack.enter_context(patch.object(part_recheck, "_fly_orbit_waypoints", new_callable=AsyncMock))
+                stack.enter_context(patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry))
+                stack.enter_context(patch.object(part_recheck, "_part_capture_record", return_value={}))
+                stack.enter_context(patch.object(part_recheck, "run_dino_visual_servo", servo))
+                hover = stack.enter_context(patch.object(part_recheck, "hold_dob_hover", new_callable=AsyncMock))
+                hover.side_effect = lambda *args, **kwargs: {"final_pulse": final_pulse()}
+                stack.enter_context(patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=assessor))
+                stack.enter_context(patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder))
+                stack.enter_context(patch.object(part_recheck, "prepare_round1_template", side_effect=AssertionError("used frozen reference")))
+                stack.enter_context(patch.object(part_recheck, "render_report_md", return_value="report"))
+                recorder = stack.enter_context(patch.object(part_recheck, "HarborVideoRecorder", return_value=Mock(stop=Mock(return_value={}))))
+                stack.enter_context(patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock))
+                stack.enter_context(patch.object(part_recheck, "_build_starts_collage"))
                 report = asyncio.run(part_recheck.run_benchmark(
                     cfg=cfg, address="mock", out_dir=out, vlm=vlm, think=False, roi_source="lora_27b",
-                    selected_conditions={"preset_recheck", "active_viewpoint"},
+                    record_video=True, controller="cbf_qp", cbf_overrides={"enable_depth_cbf": False},
+                    wind_ned_mps=(2.0, -1.0, 0.0),
                 ))
             orbit.assert_awaited_once()
             self.assertEqual(report["meta"]["initial_assess_mode"], "far")
-            self.assertEqual(stage.await_count, 3)
-            self.assertTrue(all(call.kwargs.get("precise") is True for call in stage.await_args_list))
+            stage.assert_awaited_once_with(
+                api.Drone.return_value, [0, 0, -20], 0, -30, precise=True,
+            )
             self.assertEqual([c.args[0].stem for c in assessor.assess.call_args_list],
-                             ["round1_far", "round2_active_relay"])
-            direct, active = report["trials"]
-            self.assertEqual(direct["round1_template"]["initial_assess_mode"], "far")
+                             ["round1_far", "round2_relay"])
+            trial, = report["trials"]
+            self.assertEqual(trial["condition"], "inspect")
+            self.assertEqual(trial["maneuver_taken"], "reposition_opposite")
+            self.assertEqual(trial["round1_template"]["initial_assess_mode"], "far")
             assessor.detect_crop.assert_not_called()
-            self.assertEqual(direct["round1_template"], active["round1_template"])
-            self.assertEqual(active["selector_relay"]["role"], "round2_relay")
-            self.assertEqual(active["servo_template"]["reference_depth_m"], 19.0)
-            direct_kw, relay_kw = [call.kwargs for call in servo.await_args_list]
-            self.assertEqual(direct_kw["midrange_reselect_depth_m"], 30.0)
-            self.assertIsNone(direct_kw["servo_cfg"]["part_tracking"])
-            self.assertEqual(relay_kw["template_image_path"].stem, "round2_active_relay")
+            self.assertEqual(trial["selector_relay"]["role"], "round2_relay")
+            self.assertEqual(trial["servo_template"]["reference_depth_m"], 19.0)
+            servo.assert_awaited_once()
+            relay_kw = servo.await_args.kwargs
+            self.assertEqual(relay_kw["template_image_path"].stem, "round2_relay")
             self.assertNotIn("midrange_reselect_cb", relay_kw)
             self.assertNotIn("12345", json.dumps(relay_kw["servo_cfg"]))
+            self.assertEqual(relay_kw["servo_cfg"]["controller"], "cbf_qp")
+            self.assertEqual(relay_kw["servo_cfg"]["cbf_config"], {"enable_depth_cbf": False})
+            self.assertEqual(relay_kw["servo_cfg"]["wind_disturbance_ned"], [2.0, -1.0, 0.0])
+            hover.assert_awaited_once_with(api.Drone.return_value, dob, duration_s=0.4, leave_active_s=1.2)
+            final_pulse.assert_awaited_once()
+            recorder.assert_called_once_with(
+                out / "captures" / "SECRET_TARGET" / "occluded" / "flight.mp4",
+                title="海港 · 部件抵近巡检",
+            )
+            recorder.return_value.set_badge.assert_not_called()
             grounder.locate.assert_called_once()
             grounder.close.assert_called_once()
             assessor.close.assert_called_once()

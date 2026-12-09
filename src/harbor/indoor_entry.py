@@ -45,8 +45,10 @@ from harbor.part_recheck import (
     _load_harbor_runtime_scene,
     _midrange_reselect_options,
     _prepare_selected_template_async,
+    _scene_label,
     _stage_drone_at_start,
     _strip_runtime_arrays,
+    infer_scene_name,
 )
 from harbor.recorder import HarborVideoRecorder
 from perception.opening_geometry import opening_candidates
@@ -413,9 +415,11 @@ async def run_indoor_task(
                 )
                 if record_video:
                     rec = HarborVideoRecorder(
-                        tdir / "indoor_entry.mp4", title=f"任务2｜{tid} 远端抵近与穿顶入室", record_frame_times=True,
+                        tdir / "indoor_entry.mp4",
+                        title=f"{_scene_label(infer_scene_name(cfg))} · 穿顶入室巡检",
+                        record_frame_times=True,
                     )
-                    rec.set_status(tgt["neutral_id"], "远端斜视悬停")
+                    rec.set_status(tgt["neutral_id"], "高空远景感知")
                     rec.attach_streams(client, drone)
                     rec.start()
                 approach = await _approach_roof(
@@ -437,7 +441,7 @@ async def run_indoor_task(
                     rec = None
                     continue
                 if rec is not None:
-                    rec.set_status(tgt["neutral_id"], "切俯视测量破口净空")
+                    rec.set_status(tgt["neutral_id"], "破口净空评估")
                 drone.set_camera_pose(cfg["camera_id"], _camera_pose(-90.0))
                 await asyncio.sleep(0.9)
             else:
@@ -487,8 +491,7 @@ async def run_indoor_task(
                     print(f"  -> BLOCKED_ABORT: {entry_log['reason']}", flush=True)
                 else:
                     if rec is not None:
-                        rec.set_badge(f"净空半径 {meas['max_clearance_radius_m']:.2f}m")
-                        rec.set_status(tgt["neutral_id"], "顶视破口对准中")
+                        rec.set_status(tgt["neutral_id"], "破口对准与穿顶入室")
                     servo_cfg = {
                         "min_layer_gap_m": min_gap,
                         "min_clearance_m": min_clr,

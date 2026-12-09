@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 import json
 import math
 from pathlib import Path
@@ -14,6 +15,7 @@ from unittest.mock import AsyncMock, Mock, call, patch
 
 import numpy as np
 from PIL import Image
+from scipy.spatial.transform import Rotation
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
@@ -32,11 +34,8 @@ from harbor.part_recheck import camera_rot_from_yaw_pitch
 
 
 def _rot_to_quat_wxyz(r: np.ndarray) -> list[float]:
-    tr = float(np.trace(r))
-    if tr > 0:
-        s = math.sqrt(tr + 1.0) * 2.0
-        return [0.25 * s, (r[2, 1] - r[1, 2]) / s, (r[0, 2] - r[2, 0]) / s, (r[1, 0] - r[0, 1]) / s]
-    return [1.0, 0.0, 0.0, 0.0]
+    x, y, z, w = Rotation.from_matrix(r).as_quat()
+    return [float(w), float(x), float(y), float(z)]
 
 
 class HarborLineInspectionTests(unittest.TestCase):
@@ -383,54 +382,194 @@ class LineSurfaceModeTests(unittest.TestCase):
                 else:
                     self.assertGreater(m["damage_interval_iou"], 0.85)
 
+class LocalLineDetectorTests(unittest.TestCase):
+    def test_rgbd_fits_slanted_eave_ignores_background_and_keeps_separate_damage_spans(self):
+        u = (np.arange(320) + 0.5) / 320
+        front = 21.0 + 5.0 * (u - 0.5)
+        off_end = (u < 0.18) | (u > 0.83)
+        front[off_end] += 18.0
+
+        def detect(profile):
+            depth = profile * np.sqrt(1.0 + (2.0 * (u - 0.5)) ** 2)
+            capture = {"depth_arr": np.tile(depth, (180, 1))}
+            return line_inspection.analyze_line_frame_rgbd_local(capture=capture)[0]
+
+        intact = detect(front)
+        self.assertTrue(intact["roof_visible"])
+        self.assertFalse(intact["has_roof_damage"])
+        self.assertEqual(intact["damage_u_spans"], [])
+        damaged = detect(front + 1.75 * ((u > 0.32) & (u < 0.40)) - 1.1 * ((u > 0.60) & (u < 0.71)))
+        self.assertTrue(damaged["has_roof_damage"])
+        np.testing.assert_allclose(damaged["damage_u_spans"], [[0.32, 0.40], [0.60, 0.71]], atol=0.01)
+        self.assertEqual(damaged["damage_u_start"], damaged["damage_u_spans"][0][0])
+        self.assertEqual(damaged["damage_u_end"], damaged["damage_u_spans"][-1][1])
+        deep_breach = detect(front + 8.5 * ((u > 0.36) & (u < 0.64)))
+        self.assertTrue(deep_breach["has_roof_damage"])
+        np.testing.assert_allclose(deep_breach["damage_u_spans"], [[0.36, 0.64]], atol=0.01)
+
+    def test_hybrid_local_detects_shallow_crater_and_adjacent_crack(self):
+        import cv2
+
+        yy, xx = np.mgrid[:360, :640]
+        depth = 20 * np.sqrt(1 + ((xx + 0.5 - 320) / 320) ** 2 + ((yy + 0.5 - 180) / 320) ** 2)
+        pavement = np.full((360, 640, 3), 128, dtype=np.uint8)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "nadir.jpg"
+            capture = {"jpg_path": path, "depth_arr": depth}
+            cv2.imwrite(str(path), pavement)
+            intact, _ = line_inspection.analyze_line_frame_hybrid_local(capture=capture)
+            self.assertTrue(intact["roof_visible"])
+            self.assertFalse(intact["has_roof_damage"])
+            self.assertEqual(intact["tarmac_fraction"], 1.0)
+
+            depth[(abs(xx - 320) < 20) & (abs(yy - 180) < 20)] += 0.06
+            cv2.line(pavement, (290, 167), (350, 192), (30, 30, 30), 3)
+            cv2.circle(pavement, (320, 180), 17, (65, 65, 65), -1)
+            cv2.imwrite(str(path), pavement)
+            damaged, _ = line_inspection.analyze_line_frame_hybrid_local(capture=capture)
+            self.assertTrue(damaged["has_roof_damage"])
+            np.testing.assert_allclose(damaged["damage_u_spans"], [[290 / 640, 350 / 640]], atol=0.014)
+            self.assertGreater(damaged["tarmac_fraction"], 0.95)
+
+            pavement[:] = (32, 142, 35)
+            cv2.imwrite(str(path), pavement)
+            non_tarmac, _ = line_inspection.analyze_line_frame_hybrid_local(capture=capture)
+            self.assertLess(non_tarmac["tarmac_fraction"], 0.20)
+
+    def test_evaluation_keeps_gaps_between_image_space_damage_spans(self):
+        spec = json.loads(DEFAULT_LINE_CONFIG.read_text(encoding="utf-8"))["line_spec"]
+        cam_ned, yaw_deg = flight_point_ned(spec, 16.0)
+        cam_rot = camera_rot_from_yaw_pitch(math.radians(yaw_deg), spec["camera_pitch_deg"])
+        gt = [[11.0, 13.0], [19.0, 21.0]]
+        spans = [
+            sorted(project_line_point(
+                pt_ue=line_point_ue(spec, s), cam_pos_ned=cam_ned, cam_rot=cam_rot,
+            )["u_norm"] for s in interval)
+            for interval in gt
+        ]
+        visible = {"cam_pos_ned": cam_ned, "cam_rot_wxyz": _rot_to_quat_wxyz(cam_rot)}
+        result = {"has_roof_damage": True, "damage_u_spans": spans, "damage_s_intervals_m": [[11.0, 21.0]],
+                  "damage_u_start": min(a for a, _ in spans), "damage_u_end": max(b for _, b in spans)}
+        metrics = evaluate_line_coverage_and_damage(
+            frames=[{"capture": visible, "vlm_result": result}], line_spec=spec, gt_damage_intervals=gt,
+        )
+        self.assertEqual(metrics["predicted_damage_intervals_m"], gt)
+        self.assertEqual(metrics["damage_interval_iou"], 1.0)
+
+
 class LineApproachTests(unittest.IsolatedAsyncioTestCase):
     async def _run_mission(self, *, mode="eave", far_level=None, midrange_level="D2", collision=False,
-                           use_approach=True, record_video=False, device="cpu"):
+                           use_approach=True, record_video=False, device="cpu", runway_stop="color",
+                           scan_collision=False, detector="rgbd", eave_limit=12.0, eave_drift=False):
         cfg_path = DEFAULT_LINE_CONFIG if mode == "eave" else DEFAULT_LINE_CONFIG.with_name("airport_road_runway_d1.json")
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         spec = cfg["line_spec"]
         spec.update(s_max_m=4.0, sample_spacing_m=2.0)
         cfg["evaluation_gt"]["damage_intervals_m"] = [] if midrange_level == "D0" else [[1.0, 2.0]]
         start_ned, yaw_deg = flight_point_ned(spec, 0.0)
-        oblique = [start_ned[0] - 30, start_ned[1] - 40, -65.0]
+        oblique = [122.0, 135.0, -65.0]
+        servo_final = np.array([17.0, -33.0, -29.0])
+        approach_heading = 45.0
+        fwd = np.array([math.sqrt(0.5), math.sqrt(0.5)])
+        right = np.array([-fwd[1], fwd[0]])
         if use_approach:
-            cfg["approach"] = {"start_ned": oblique, "yaw_deg": 45.0, "camera_pitch_deg": -35.0}
+            cfg["approach"] = {"start_ned": oblique, "yaw_deg": approach_heading, "camera_pitch_deg": -35.0}
             cfg["approach_servo_defaults"] = {"v_forward_mps": 2.6}
+            if mode == "eave":
+                cfg["approach"].update(sample_spacing_m=2.0, max_scan_half_span_m=eave_limit)
+                # Place the evaluation line on the virtual facade, in the rightward scan direction.
+                eave_pos = servo_final + camera_rot_from_yaw_pitch(math.pi / 4, -35.0)[:, 0] * 22.0
+                eave_pos[:2] -= 4.0 * right
+                spec.update(
+                    s_max_m=8.0, building_origin_ue_m=line_inspection.ue_to_ned(eave_pos).tolist(),
+                    eave_y_offset_m=0.0, local_x_at_s0_m=0.0, eave_z_ue_m=float(-eave_pos[2]),
+                    axis_x_ue=line_inspection.ue_to_ned([*right, 0]).tolist(),
+                    axis_y_ue=line_inspection.ue_to_ned([*fwd, 0]).tolist(),
+                )
+                cfg["evaluation_gt"]["damage_intervals_m"] = [] if midrange_level == "D0" else [[3.0, 5.0]]
+            else:
+                cfg["approach"]["max_scan_distance_m"] = 6.0 if runway_stop == "max" else 30.0
 
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         out_dir = Path(directory.name)
         pos = list(oblique)
+        yaw = math.radians(yaw_deg)
+        pitch = float(spec["camera_pitch_deg"])
         timeline = []
+        width, height = 320, 180
+        u = (np.arange(width) + 0.5) / width
+        v = (np.arange(height) + 0.5) / height
+        depth_factor = np.sqrt(1.0 + (2.0 * (u - 0.5)) ** 2 + (2.0 * (v[:, None] - 0.5) * height / width) ** 2)
 
-        async def stage(_drone, position, yaw, pitch, *, precise=False):
-            timeline.append(("stage", position, yaw, pitch, precise))
+        async def stage(_drone, position, stage_yaw, stage_pitch, *, precise=False):
+            nonlocal yaw, pitch
+            timeline.append(("stage", position, stage_yaw, stage_pitch, precise))
             pos[:] = position
+            yaw, pitch = math.radians(stage_yaw), stage_pitch
 
         async def complete(*args, callback, **kwargs):
             callback(True)
             return asyncio.sleep(0)
 
+        async def rotate(new_yaw, **kwargs):
+            nonlocal yaw
+            yaw = new_yaw
+            timeline.append(("rotate", yaw))
+            return await complete(**kwargs)
+
+        def set_camera(_camera, pose):
+            nonlocal pitch
+            pitch = -90.0 if pose == line_inspection._camera_pose(-90.0) else -35.0
+
         async def move(n, e, d, speed, **kwargs):
             pos[:] = [n, e, d]
             timeline.append(("move", list(pos), speed))
+            if scan_collision:
+                client.subscribe.call_args.args[1]("collisions", {})
             return await complete(**kwargs)
 
-        def capture(_drone, camera_id, stem):
+        def capture(_drone, camera_id, stem, **kwargs):
             self.assertEqual(camera_id, cfg["camera_id"])
             timeline.append(("capture", stem.name))
             stem.parent.mkdir(parents=True, exist_ok=True)
             path = stem.with_suffix(".jpg")
-            Image.new("RGB", (32, 24)).save(path)
-            cam_rot = camera_rot_from_yaw_pitch(math.radians(yaw_deg), spec["camera_pitch_deg"])
+            color = (132, 132, 132)
+            if not use_approach or stem.name == "oblique_far":
+                size = (32, 24)
+                depth = np.full((24, 32), 65.0)
+            elif mode == "runway":
+                size = (width, height)
+                distance = (np.asarray(pos[:2]) - servo_final[:2]) @ fwd
+                ground_z = -3.0 if distance < 2.0 else -5.5
+                depth = (ground_z - pos[2]) * depth_factor
+                if distance > 6.0 and runway_stop == "color":
+                    color = (30, 145, 40)
+                if distance > 6.0 and runway_stop == "depth":
+                    depth = np.zeros_like(depth)
+            else:
+                size = (width, height)
+                lateral = (np.asarray(pos[:2]) - servo_final[:2]) @ right
+                if abs(lateral) > 4.1:
+                    z = np.full(width, 36.0)
+                else:
+                    # A 2 m breach on a locally slanted facade projects into successive frames.
+                    local_s = lateral + (u - 0.5) * 44.0
+                    z = 22.0 + 1.2 * (u - 0.5) + 1.8 * ((local_s >= -1.0) & (local_s <= 1.0))
+                    if eave_drift and math.isclose(abs(lateral), 2.0):
+                        z += 3.0
+                depth = z * np.broadcast_to(np.sqrt(1.0 + (2.0 * (u - 0.5)) ** 2), (height, width))
+            Image.new("RGB", size, color).save(path)
+            cam_rot = camera_rot_from_yaw_pitch(yaw, pitch)
             return {
                 "jpg_path": str(path), "drone_pos_ned": list(pos), "cam_pos_ned": list(pos),
-                "cam_rot_wxyz": _rot_to_quat_wxyz(cam_rot), "depth_arr": np.full((24, 32), 65.0),
+                "cam_rot_wxyz": _rot_to_quat_wxyz(cam_rot), "depth_arr": depth,
             }
 
         drone = Mock(
             robot_info={"collision_info": "collisions"}, takeoff_async=AsyncMock(side_effect=complete),
-            move_to_position_async=AsyncMock(side_effect=move), rotate_to_yaw_async=AsyncMock(side_effect=complete),
+            move_to_position_async=AsyncMock(side_effect=move), rotate_to_yaw_async=AsyncMock(side_effect=rotate),
+            set_camera_pose=Mock(side_effect=set_camera),
             get_ground_truth_kinematics=Mock(side_effect=lambda: {"pose": {"position": dict(zip("xyz", pos))}}),
         )
         client = Mock()
@@ -448,7 +587,6 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
         matcher = Mock(device=device)
         initial_mode = "midrange" if far_level is None else "far"
         road_options = {"is_road": True} if mode == "runway" else {}
-        servo_final = [start_ned[0] + 4, start_ned[1] - 7, -29.0]
 
         async def servo(**kwargs):
             timeline.append(("servo",))
@@ -460,7 +598,7 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(servo_cfg["v_forward_mps"], 2.6)
             self.assertEqual(servo_cfg["stop_dist_m"], 22.0)
             self.assertEqual(servo_cfg["camera_pitch_deg"], -35.0)
-            self.assertEqual(servo_cfg["min_alt_m"], spec["flight_z_ue_m"] - 2.0)
+            self.assertEqual(servo_cfg["min_alt_m"], 10.0)
             far_path = out_dir / "approach" / "oblique_far.jpg"
             self.assertEqual(kwargs["template_image_path"], far_path)
             if initial_mode == "midrange":
@@ -499,6 +637,39 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
             pos[:] = servo_final
             return ret
 
+        evaluate = evaluate_line_coverage_and_damage
+
+        def evaluate_after_disconnect(**kwargs):
+            client.disconnect.assert_called_once()
+            return evaluate(**kwargs)
+
+        if use_approach:
+            class OfflineLineSpec(Mapping):
+                def __getitem__(self, key):
+                    if key != "surface_mode":
+                        client.disconnect.assert_called_once()
+                    return spec[key]
+
+                def __iter__(self):
+                    client.disconnect.assert_called_once()
+                    return iter(spec)
+
+                def __len__(self):
+                    return len(spec)
+
+            cfg["line_spec"] = OfflineLineSpec()
+
+        def baseline_only(*args):
+            self.assertFalse(use_approach, "Autonomous flight called flight_point_ned")
+            return flight_point_ned(*args)
+
+        analyze_vlm = line_inspection.analyze_line_frame
+
+        def verify_vlm_timing(**kwargs):
+            if use_approach:
+                client.disconnect.assert_not_called()
+            return analyze_vlm(**kwargs)
+
         real_load_scene = line_inspection._load_harbor_runtime_scene
         with (
             patch.dict(sys.modules, {"projectairsim": api}),
@@ -508,11 +679,14 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
             patch.object(line_inspection, "_stage_drone_at_start", side_effect=stage),
             patch.object(line_inspection, "_capture_rgbd", side_effect=capture),
             patch.object(line_inspection, "run_dino_visual_servo", side_effect=servo) as run_servo,
+            patch.object(line_inspection, "flight_point_ned", side_effect=baseline_only),
+            patch.object(line_inspection, "evaluate_line_coverage_and_damage", side_effect=evaluate_after_disconnect),
+            patch.object(line_inspection, "analyze_line_frame", side_effect=verify_vlm_timing),
             patch.object(line_inspection, "HarborVideoRecorder", return_value=recorder),
             patch.object(line_inspection.asyncio, "sleep", new_callable=AsyncMock),
         ):
             summary = await line_inspection.run_line_inspection(
-                cfg=cfg, address="mock", out_dir=out_dir, vlm_client=None, detector="vlm",
+                cfg=cfg, address="mock", out_dir=out_dir, vlm_client=None, detector=detector if use_approach else "vlm",
                 selector=selector if use_approach else None, initial_assess_mode=initial_mode, dino_device=device,
                 record_video=record_video, controller="cbf_qp", cbf_overrides={"enable_depth_cbf": False},
             )
@@ -520,7 +694,7 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(summary["initial_assess_mode"], initial_mode)
         client.disconnect.assert_called_once()
         should_scan = not use_approach or (midrange_level != "D0" and not collision)
-        if should_scan:
+        if not use_approach:
             self.assertEqual([frame["s_target_m"] for frame in summary["frames"]], [0.0, 2.0, 4.0])
             for frame in summary["frames"]:
                 expected, _ = flight_point_ned(spec, frame["s_target_m"])
@@ -556,22 +730,61 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(approach["stop_reason"], (out_dir / "report.md").read_text(encoding="utf-8"))
         if should_scan:
             self.assertTrue(approach["ready"])
-            self.assertEqual(approach["stop_reason"], "line_handoff_ready")
-            self.assertEqual(approach["handoff_target_ned"], start_ned)
-            self.assertEqual(approach["handoff_final_ned"], start_ned)
-            self.assertAlmostEqual(approach["horizontal_advance_m"], 50.0)
-            self.assertAlmostEqual(approach["descent_m"], start_ned[2] - oblique[2])
-            samples = json.loads(Path(approach["handoff_trace_path"]).read_text(encoding="utf-8"))
-            self.assertEqual((samples[0]["pose_ned"], samples[-1]["pose_ned"]), (servo_final, start_ned))
-            handoff_speed = max(2.0, spec["cruise_speed_mps"])
-            self.assertEqual(timeline[stage_at + 3:stage_at + 5], [
-                ("move", start_ned, handoff_speed), ("capture", "frame_00_s0.0m"),
-            ])
-            self.assertAlmostEqual(drone.move_to_position_async.call_args_list[0].kwargs["timeout_sec"],
-                                   math.dist(servo_final, start_ned) / handoff_speed + 15.0)
-            self.assertAlmostEqual(drone.rotate_to_yaw_async.call_args_list[0].args[0], math.radians(yaw_deg))
-            expected_pitch = -90.0 if mode == "runway" else spec["camera_pitch_deg"]
+            self.assertEqual(approach["stop_reason"], "approach_ready")
+            np.testing.assert_allclose(approach["final_pose_ned"], servo_final)
+            self.assertEqual(summary["scan_mode"], "autonomous_coordinate_free")
+            self.assertIn(summary["scan_stop_reason"], (out_dir / "report.md").read_text(encoding="utf-8"))
+            expected_yaw = approach_heading - 90.0 if mode == "runway" else approach_heading
+            self.assertEqual(timeline[stage_at + 3], ("rotate", math.radians(expected_yaw)))
+            expected_pitch = -90.0 if mode == "runway" else -35.0
             drone.set_camera_pose.assert_called_once_with(cfg["camera_id"], line_inspection._camera_pose(expected_pitch))
+            self.assertTrue(all(c.kwargs["yaw"] == math.radians(expected_yaw)
+                                for c in drone.move_to_position_async.await_args_list))
+            moves = [entry for entry in timeline if entry[0] == "move"]
+            if scan_collision:
+                self.assertEqual(summary["scan_stop_reason"], "scan_collision")
+                self.assertEqual(summary["collisions"], 1)
+                self.assertEqual(len(moves), 1)
+                drone.cancel_last_task.assert_called_once()
+            elif mode == "eave" and eave_drift:
+                self.assertEqual(summary["scan_stop_reason"], "max_scan_half_span_reached")
+                self.assertEqual(summary["left_span_m"], eave_limit)
+                self.assertEqual(summary["right_span_m"], eave_limit)
+                actual_moves = np.array([p for _, p, _ in moves])[:, :2] - servo_final[:2]
+                np.testing.assert_allclose(actual_moves @ right, [-2, -eave_limit, 2, eave_limit])
+                np.testing.assert_allclose(actual_moves @ fwd, [0.0, 1.5, 0.0, 1.5], atol=1e-9)
+            elif mode == "eave":
+                self.assertEqual(timeline[stage_at + 4], ("capture", "frame_000"))
+                expected_offsets = list(range(-8, 9, 2))
+                self.assertEqual([frame["s_along_m"] for frame in summary["frames"]], expected_offsets)
+                self.assertEqual([frame["s_target_m"] for frame in summary["frames"]], expected_offsets)
+                self.assertEqual(summary["scan_stop_reason"], "surface_end_reached")
+                self.assertEqual(summary["left_span_m"], 8.0)
+                self.assertEqual(summary["right_span_m"], 8.0)
+                self.assertAlmostEqual(summary["anchor_depth_m"], 22.0, delta=0.25)
+                actual_moves = np.array([p for _, p, _ in moves])
+                np.testing.assert_allclose((actual_moves[:, :2] - servo_final[:2]) @ right, [-2, -4, -6, -8, 2, 4, 6, 8])
+                np.testing.assert_allclose(actual_moves[4, :2], servo_final[:2] + 2.0 * right)
+                self.assertTrue((out_dir / "line_inspection_grid.jpg").is_file())
+                self.assertEqual(summary["metrics"]["effective_coverage_ratio"], 1.0)
+                self.assertEqual(summary["metrics"]["damage_interval_iou"], 1.0)
+                if record_video:
+                    self.assertEqual(recorder.set_line_overlay.call_count, len(expected_offsets))
+            else:
+                self.assertEqual(timeline[stage_at + 4], ("capture", "nadir_agl"))
+                self.assertAlmostEqual(summary["initial_measured_agl_m"], 26.0, delta=0.25)
+                self.assertAlmostEqual(summary["measured_agl_m"], 20.0, delta=0.25)
+                np.testing.assert_allclose(moves[0][1][:2], servo_final[:2])
+                self.assertAlmostEqual(moves[0][1][2], -23.0, delta=0.25)
+                self.assertLess(moves[2][1][2], moves[1][1][2] - 1.0)
+                distances = [0.0, 2.5, 5.0, 6.0] if runway_stop == "max" else [0, 2.5, 5, 7.5, 10, 12.5]
+                frames = summary["frames"]
+                self.assertEqual([frame["s_target_m"] for frame in frames], distances)
+                for frame in frames:
+                    np.testing.assert_allclose(
+                        frame["capture"]["drone_pos_ned"][:2], servo_final[:2] + frame["s_target_m"] * fwd,
+                    )
+                self.assertEqual(summary["scan_stop_reason"], "max_scan_distance_reached" if runway_stop == "max" else "surface_end_reached")
         else:
             reason = "approach_collision" if collision else "no_confirmed_line_damage"
             self.assertFalse(approach["ready"])
@@ -580,7 +793,7 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(summary["num_frames"], 0)
             self.assertEqual(summary["collisions"], int(collision))
             self.assertEqual(summary["metrics"], {
-                "line_length_m": 4.0, "effective_coverage_ratio": 0.0, "mean_views_per_bin": 0.0,
+                "line_length_m": spec["s_max_m"], "effective_coverage_ratio": 0.0, "mean_views_per_bin": 0.0,
                 "missed_segment_count": 0, "missed_segments_m": [],
                 "gt_damage_intervals_m": cfg["evaluation_gt"]["damage_intervals_m"], "predicted_damage_intervals_m": [],
                 "damage_start_error_m": None, "damage_end_error_m": None, "damage_interval_iou": 0.0 if collision else 1.0,
@@ -591,11 +804,23 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse((out_dir / "line_inspection_grid.jpg").exists())
             drone.move_to_position_async.assert_not_awaited()
 
-    async def test_midrange_damaged_eave_hands_off_and_scans_full_line(self):
+    async def test_midrange_damaged_eave_sweeps_both_sides_and_scores_offline(self):
         await self._run_mission(record_video=True)
 
-    async def test_midrange_damaged_runway_hands_off_with_nadir_camera(self):
-        await self._run_mission(mode="runway", device="cuda")
+    async def test_eave_limits_standoff_correction_and_ends_at_half_span(self):
+        await self._run_mission(eave_limit=3.0, eave_drift=True)
+
+    async def test_runway_adjusts_nadir_altitude_and_stops_after_visual_exit(self):
+        await self._run_mission(mode="runway", device="cuda", detector="hybrid")
+
+    async def test_runway_stops_after_consecutive_invalid_depth(self):
+        await self._run_mission(mode="runway", runway_stop="depth")
+
+    async def test_runway_stops_at_odometry_limit(self):
+        await self._run_mission(mode="runway", runway_stop="max", detector="vlm")
+
+    async def test_scan_collision_stops_before_another_capture_or_move(self):
+        await self._run_mission(scan_collision=True)
 
     async def test_midrange_intact_skips_scan_and_writes_reports(self):
         await self._run_mission(midrange_level="D0")
@@ -628,6 +853,39 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(summary["flight_duration_s"], 2.0)
         self.assertEqual(summary["collisions"], 1)
         self.assertNotIn("skipped_scan_reason", summary["metrics"])
+
+
+    async def test_autonomous_replay_uses_local_detector_and_preserves_odometry(self):
+        cfg = json.loads(DEFAULT_LINE_CONFIG.read_text(encoding="utf-8"))
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            u = (np.arange(160) + 0.5) / 160
+            z = 22.0 + 2.0 * ((u > 0.4) & (u < 0.6))
+            depth = np.tile(z * np.sqrt(1 + (2 * (u - 0.5)) ** 2), (90, 1))
+            np.savez_compressed(root / "depth.npz", depth_m=depth)
+            Image.new("RGB", (160, 90), "grey").save(root / "rgb.jpg")
+            cam, yaw = flight_point_ned(cfg["line_spec"], 16.0)
+            rot = camera_rot_from_yaw_pitch(math.radians(yaw), cfg["line_spec"]["camera_pitch_deg"])
+            previous = {
+                "scan_mode": "autonomous_coordinate_free", "scan_stop_reason": "surface_end_reached",
+                "frames": [{
+                    "frame_index": 2, "s_target_m": -2.0, "s_along_m": -2.0, "t_s": 6,
+                    "capture": {
+                        "jpg_path": str(root / "rgb.jpg"), "npz_path": str(root / "depth.npz"),
+                        "cam_pos_ned": cam, "cam_rot_wxyz": _rot_to_quat_wxyz(rot),
+                    },
+                }],
+            }
+            (root / "summary.json").write_text(json.dumps(previous), encoding="utf-8")
+            with patch.object(line_inspection, "analyze_line_frame_rgbd", side_effect=AssertionError("legacy detector")):
+                report = await line_inspection.run_line_inspection(
+                    cfg=cfg, address="mock", out_dir=root / "replay", vlm_client=None, replay_from=root,
+                )
+            frame, = report["frames"]
+            self.assertEqual(frame["s_along_m"], -2.0)
+            self.assertTrue(frame["vlm_result"]["has_roof_damage"])
+            np.testing.assert_allclose(frame["vlm_result"]["damage_u_spans"], [[0.4, 0.6]], atol=0.01)
+            self.assertEqual(report["scan_stop_reason"], "surface_end_reached")
 
 
 if __name__ == "__main__":

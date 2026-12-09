@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
+
 import asyncio
 import json
 import math
@@ -10,7 +12,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import cv2
 import numpy as np
@@ -304,7 +306,7 @@ class HarborPartRecheckTests(unittest.TestCase):
                 "target_id": "Vessel_037",
                 "damage_gt": "damaged",
                 "view_regime": "direct",
-                "condition": "far_only",
+                "condition": "custom",
                 "best_part_clear": False,
                 "best_part_visible": True,
                 "verdict": "still_uncertain",
@@ -319,7 +321,7 @@ class HarborPartRecheckTests(unittest.TestCase):
                 "target_id": "Vessel_037",
                 "damage_gt": "damaged",
                 "view_regime": "occluded",
-                "condition": "active_viewpoint",
+                "condition": "inspect",
                 "best_part_clear": True,
                 "best_part_visible": True,
                 "verdict": "confirmed",
@@ -335,9 +337,10 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.assertTrue(score_verdict_correct("ruled_out", "intact"))
         self.assertFalse(score_verdict_correct("still_uncertain", "intact"))
         s = summarize_trials(trials, target_stop_dist_m=6.0)
-        self.assertEqual(s["direct"]["far_only"]["part_clear_count"], 0)
-        self.assertEqual(s["occluded"]["active_viewpoint"]["part_clear_count"], 1)
-        self.assertAlmostEqual(s["occluded"]["active_viewpoint"]["mean_stop_dist_err_m"], 0.2, places=2)
+        self.assertEqual(list(s["all"]), ["inspect", "custom"])
+        self.assertEqual(s["direct"]["custom"]["part_clear_count"], 0)
+        self.assertEqual(s["occluded"]["inspect"]["part_clear_count"], 1)
+        self.assertAlmostEqual(s["occluded"]["inspect"]["mean_stop_dist_err_m"], 0.2, places=2)
 
     def test_midrange_reselect_arms_for_suspect_tiny_eccentric_grounded_roi(self) -> None:
         from harbor.part_recheck import _midrange_reselect_options
@@ -403,7 +406,7 @@ class HarborPartRecheckTests(unittest.TestCase):
                         vlm = HarborPartVLM(backend="lora", lora_worker=worker, input_mode=mode)
                         response = vlm.assess_damage(
                             neutral_id="OBJ-1", target_class_hint="船", focus_part_request="船舷",
-                            images=images, condition_label="preset_recheck", round1_crop=crop,
+                            images=images, condition_label="inspect", round1_crop=crop,
                         )
                         result = response.result
                         self.assertEqual(tuple(result[key] for key in ("verdict", "damage_severity", "part_clearly_visible")), fields)
@@ -436,7 +439,7 @@ class HarborPartRecheckTests(unittest.TestCase):
             crop.touch()
             vlm = HarborPartVLM(backend="lora", lora_worker=worker, input_mode="both_crop")
             vlm.assess_damage(neutral_id="OBJ-1", target_class_hint="船", focus_part_request="船舷",
-                              images=[far], condition_label="far_only", round1_crop=crop)
+                              images=[far], condition_label="inspect", round1_crop=crop)
             worker.assess_images.assert_called_with([crop])
 
     def test_benchmark_reuses_selector_worker_or_owns_preset_worker(self) -> None:
@@ -475,31 +478,32 @@ class HarborPartRecheckTests(unittest.TestCase):
                 api = SimpleNamespace(World=type("FakeWorld", (), {"load_scene": Mock()}),
                                       Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock(return_value=client))
                 events.attach_mock(Mock(wraps=vlm.close), "vlm_close")
-                with (
-                    patch.dict(sys.modules, {"projectairsim": api}),
-                    patch.object(vlm, "close", events.vlm_close),
-                    patch.object(part_recheck, "configure_client_log"),
-                    patch.object(part_recheck, "_load_runtime_scene", return_value={}),
-                    patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")),
-                    patch.object(part_recheck, "NativeWindDriver", return_value=Mock(stop=AsyncMock(), samples=[])),
-                    patch.object(part_recheck, "_await_task", new_callable=AsyncMock),
-                    patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock),
-                    patch.object(part_recheck, "_needs_sim_reset", return_value=False),
-                    patch.object(part_recheck, "_capture_rgbd", side_effect=capture),
-                    patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry),
-                    patch.object(part_recheck, "_part_capture_record", return_value={}),
-                    patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker) as create,
-                    patch.object(part_recheck, "OllamaReferringGrounder"),
-                    patch.object(part_recheck, "prepare_round1_template", return_value=(None, {}, {"source": "preset"})),
-                    patch.object(part_recheck, "_build_starts_collage"),
-                ):
-                    # Keep the fake wind metadata serializable once run_benchmark writes its summary.
+                with ExitStack() as stack:
+                    stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                    stack.enter_context(patch.object(vlm, "close", events.vlm_close))
+                    stack.enter_context(patch.object(part_recheck, "configure_client_log"))
+                    stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
+                    stack.enter_context(patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")))
+                    stack.enter_context(patch.object(part_recheck, "NativeWindDriver", return_value=Mock(stop=AsyncMock(), samples=[])))
+                    stack.enter_context(patch.object(part_recheck, "_await_task", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_needs_sim_reset", return_value=False))
+                    stack.enter_context(patch.object(part_recheck, "_capture_rgbd", side_effect=capture))
+                    stack.enter_context(patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry))
+                    stack.enter_context(patch.object(part_recheck, "_part_capture_record", return_value={}))
+                    create = stack.enter_context(patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker))
+                    stack.enter_context(patch.object(part_recheck, "OllamaReferringGrounder"))
+                    stack.enter_context(patch.object(part_recheck, "prepare_round1_template", return_value=(None, {}, {"source": "preset"})))
+                    stack.enter_context(patch.object(part_recheck, "run_dino_visual_servo", new_callable=AsyncMock,
+                                 return_value={"stop_reason": "range_confirmed", "final_depth_m": 6.0, "trace": []}))
+                    stack.enter_context(patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_build_starts_collage"))
                     part_recheck.NativeWindDriver.return_value.metadata.return_value = {}
                     result = asyncio.run(part_recheck.run_benchmark(
                         cfg=self.cfg, address="mock", out_dir=out, vlm=vlm, think=False,
                         roi_source=args.roi_source, selector_ssh_host=args.selector_ssh_host,
                         selector_ssh_key=args.selector_ssh_key,
-                        selected_views={"direct"}, selected_conditions={"far_only"},
+                        selected_views={"direct"}, planner_mode="none",
                     ))
                 if source == "lora_27b":
                     create.assert_called_once_with("shared", "shared-key")
@@ -510,37 +514,43 @@ class HarborPartRecheckTests(unittest.TestCase):
                     worker.assess.assert_not_called()
                     expected_name = "round1_far.jpg"
                 worker.assess_images.assert_called_once()
-                self.assertEqual([p.name for p in worker.assess_images.call_args.args[0]], [expected_name])
+                self.assertEqual([p.name for p in worker.assess_images.call_args.args[0]], [expected_name, "round2_close.jpg"])
                 self.assertEqual([call[0] for call in events.mock_calls], ["vlm_close", "worker_close", "disconnect"])
                 trial = result["trials"][0]
                 self.assertEqual((trial["severity_gt"], trial["final_lora_level"], trial["severity_correct"]),
                                  ("D1", "D1", True))
-                aggregate = result["summary"]["all"]["far_only"]
+                aggregate = result["summary"]["all"]["inspect"]
                 self.assertEqual((aggregate["severity_correct_count"], aggregate["severity_denominator"]), (1, 1))
-                self.assertIn("1/1 (100.0%)", (out / "report.md").read_text(encoding="utf-8"))
+                report_md = (out / "report.md").read_text(encoding="utf-8")
+                self.assertIn("1/1 (100.0%)", report_md)
+                header, divider, row, *_ = [line for line in report_md.splitlines() if line.startswith("|")]
+                self.assertIn("D0/D1/D2 正确率 | 等级 MAE", header)
+                self.assertEqual(header.count("|"), divider.count("|"))
+                self.assertEqual(header.count("|"), row.count("|"))
 
     def test_midrange_first_benchmark_assesses_the_correct_captures(self) -> None:
         self.cfg["targets"] = self.cfg["targets"][:1]
         detection = CropDetection("gdino_t025", "building", .9, None, (4, 3, 28, 21), 1.0)
         geometry = {"part_visible": True, "part_clear": True, "dist_to_part_m": 6,
                     "legacy_part_visible": True, "legacy_part_clear": True,
-                    "view_angle_deg": 0, "depth_occluded": False}
+                    "view_angle_deg": 0, "depth_occluded": False, "part_pixel_uv": [16, 12]}
         cases = (
-            ("preset_recheck", "D1", "both_crop", ["whole_crop.jpg", "round2_preset_close.jpg"]),
-            ("preset_recheck", "D2", "both", ["whole_crop.jpg", "round2_preset_close.jpg"]),
-            ("preset_recheck", "D0", "both_crop", ["whole_crop.jpg"]),
-            ("preset_recheck", "D0", "both", ["round2_preset_close.jpg"]),
-            ("preset_recheck", "D0", "close_only", ["round2_preset_close.jpg"]),
-            ("active_viewpoint", "D0", "both_crop", ["whole_crop.jpg", "round2_active_close.jpg"]),
-            ("far_only", "D0", "both_crop", ["whole_crop.jpg"]),
+            ("none", "D1", "both_crop", ["whole_crop.jpg", "round2_close.jpg"]),
+            ("vlm", "D2", "both", ["whole_crop.jpg", "round2_close.jpg"]),
+            ("template", "D2", "both", ["round2_relay.jpg", "whole_crop.jpg", "round2_close.jpg"]),
+            ("none", "D0", "both_crop", ["whole_crop.jpg"]),
+            ("vlm", "D0", "both", ["round2_close.jpg"]),
+            ("template", "D0", "close_only", ["round2_close.jpg"]),
         )
-        for condition, level, input_mode, expected in cases:
-            with self.subTest(condition=condition, level=level, input_mode=input_mode), tempfile.TemporaryDirectory() as tmp:
+        for planner, level, input_mode, expected in cases:
+            with self.subTest(planner=planner, level=level, input_mode=input_mode), tempfile.TemporaryDirectory() as tmp:
                 args = part_recheck.parse_args([
-                    "--mode", "run", "--out", tmp, "--conditions", condition, "--roi-source", "lora_27b",
+                    "--mode", "run", "--out", tmp, "--planner", planner, "--roi-source", "lora_27b",
                     "--initial-assess-mode", "midrange", "--vlm", "lora", "--vlm-input-mode", input_mode,
                 ])
-                stopped_early = condition == "preset_recheck" and level == "D0"
+                stopped_early = level == "D0"
+                should_orbit = planner == "template"
+                Image.new("RGB", (32, 24)).save(Path(tmp) / f"{self.cfg['targets'][0]['target_id']}.jpg")
                 full_assessment = CropAssessment(
                     *detection[:5], level, "等级", "依据", "原文", detection.gdino_ms, 2.0,
                 )
@@ -557,12 +567,14 @@ class HarborPartRecheckTests(unittest.TestCase):
                     Image.new("RGB", (32, 24)).save(path)
                     depth = 95 if stem.name == "round1_far" else 30 if stopped_early else 6
                     return {"jpg_path": str(path), "cam_pos_ned": [0, 0, -20], "cam_rot_matrix": np.eye(3),
-                            "depth_arr": np.full((24, 32), depth, dtype=np.float32)}
+                            "depth_arr": np.full((24, 32), depth, dtype=np.float32),
+                            "drone_pos_ned": [0, 0, -20], "drone_yaw_rad": 0}
 
                 async def fly(**kwargs):
                     self.assertIsNone(kwargs["servo_cfg"]["part_tracking"])
                     self.assertEqual(kwargs["midrange_reselect_depth_m"], 30.0)
-                    worker.detect_crop.assert_called_once_with(kwargs["template_image_path"])
+                    self.assertEqual(worker.detect_crop.call_count, 2 if should_orbit else 1)
+                    self.assertEqual(worker.detect_crop.call_args, call(kwargs["template_image_path"]))
                     worker.assess.assert_not_called()
                     worker.assess_images.assert_not_called()
                     grounder.locate.assert_not_called()
@@ -581,30 +593,34 @@ class HarborPartRecheckTests(unittest.TestCase):
                             "final_depth_m": 30 if stopped_early else 6,
                             "midrange_reselect": {"selector": mid["selector"]}}
 
-                with (
-                    patch.dict(sys.modules, {"projectairsim": api}),
-                    patch.object(vlm, "plan_viewpoint", return_value=Mock(
-                        result={"recommended_maneuver": "direct_approach", "part_visibility": "visible_far"}, latency_ms=0)),
-                    patch.object(part_recheck, "configure_client_log"),
-                    patch.object(part_recheck, "_load_runtime_scene", return_value={}),
-                    patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")),
-                    patch.object(part_recheck, "NativeWindDriver", return_value=Mock(
-                        stop=AsyncMock(), samples=[], metadata=Mock(return_value={}))),
-                    patch.object(part_recheck, "_await_task", new_callable=AsyncMock),
-                    patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock),
-                    patch.object(part_recheck, "_needs_sim_reset", return_value=False),
-                    patch.object(part_recheck, "_capture_rgbd", side_effect=capture),
-                    patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry),
-                    patch.object(part_recheck, "_part_capture_record", return_value={}),
-                    patch.object(part_recheck, "run_dino_visual_servo", side_effect=fly) as servo,
-                    patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock),
-                    patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker),
-                    patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder),
-                    patch.object(part_recheck, "_build_starts_collage"),
-                ):
+                with ExitStack() as stack:
+                    stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                    plan_vlm = stack.enter_context(patch.object(vlm, "plan_viewpoint", return_value=Mock(
+                        result={"recommended_maneuver": "direct_approach", "part_visibility": "visible_far"}, latency_ms=0)))
+                    plan_template = stack.enter_context(patch.object(part_recheck.TemplateViewpointPlanner, "plan_viewpoint", return_value={
+                        "result": {"recommended_maneuver": "reposition_left_90",
+                                   "part_visibility": "occluded_or_backside"}, "latency_ms": 0,
+                    }))
+                    orbit = stack.enter_context(patch.object(part_recheck, "_fly_orbit_waypoints", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "configure_client_log"))
+                    stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
+                    stack.enter_context(patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")))
+                    stack.enter_context(patch.object(part_recheck, "NativeWindDriver", return_value=Mock(
+                        stop=AsyncMock(), samples=[], metadata=Mock(return_value={}))))
+                    stack.enter_context(patch.object(part_recheck, "_await_task", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_needs_sim_reset", return_value=False))
+                    stack.enter_context(patch.object(part_recheck, "_capture_rgbd", side_effect=capture))
+                    stack.enter_context(patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry))
+                    stack.enter_context(patch.object(part_recheck, "_part_capture_record", return_value={}))
+                    servo = stack.enter_context(patch.object(part_recheck, "run_dino_visual_servo", side_effect=fly))
+                    stack.enter_context(patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker))
+                    stack.enter_context(patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder))
+                    stack.enter_context(patch.object(part_recheck, "_build_starts_collage"))
                     report = asyncio.run(part_recheck.run_benchmark(
                         cfg=self.cfg, address="mock", out_dir=args.out, vlm=vlm, think=False, roi_source=args.roi_source,
-                        selected_views={"direct"}, selected_conditions=set(args.conditions),
+                        selected_views={"direct"}, planner_mode=args.planner, template_dir=args.out,
                         initial_assess_mode=args.initial_assess_mode,
                     ))
                 self.assertEqual(report["meta"]["initial_assess_mode"], "midrange")
@@ -613,18 +629,22 @@ class HarborPartRecheckTests(unittest.TestCase):
                 paths = worker.assess_images.call_args.args[0]
                 self.assertEqual([path.name for path in paths], expected)
                 self.assertTrue(all(path.is_file() for path in paths))
-                if condition == "far_only":
-                    servo.assert_not_awaited()
-                    worker.detect_crop.assert_not_called()
-                    self.assertEqual(worker.assess.call_args.args[0].name, "round1_far.jpg")
-                    self.assertEqual(paths[0].parent.name, "selector_round1")
-                else:
-                    servo.assert_awaited_once()
-                    self.assertEqual(worker.assess.call_args.args[0].name, "midrange_rgb.jpg")
-                    self.assertEqual(trial["round1_template"]["selector"]["roi_source"], "gdino_only")
-                    self.assertEqual(trial["servo_stop_reason"], "midrange_intact_d0" if stopped_early else "range_confirmed")
-                    self.assertEqual(trial["final_depth_m"], 30 if stopped_early else 6)
-                    self.assertEqual(paths[0].parent.name, "selector_midrange" if paths[0].name == "whole_crop.jpg" else condition)
+                servo.assert_awaited_once()
+                self.assertEqual(plan_vlm.call_count, int(planner == "vlm"))
+                self.assertEqual(plan_template.call_count, int(should_orbit))
+                self.assertEqual(orbit.await_count, int(should_orbit))
+                self.assertEqual(worker.assess.call_args.args[0].name, "midrange_rgb.jpg")
+                self.assertEqual(trial["round1_template"]["selector"]["roi_source"], "gdino_only")
+                self.assertEqual(trial["servo_stop_reason"], "midrange_intact_d0" if stopped_early else "range_confirmed")
+                self.assertEqual(trial["final_depth_m"], 30 if stopped_early else 6)
+                self.assertEqual(trial["condition"], "inspect")
+                self.assertEqual(trial["severity_mae"], 2 - int(level[-1]))
+                self.assertEqual(trial["maneuver_taken"], "reposition_left_90" if should_orbit else "direct_approach")
+                if should_orbit:
+                    self.assertEqual(trial["selector_relay"]["roi_source"], "gdino_only")
+                episode = args.out / "captures" / trial["target_id"] / "direct"
+                self.assertTrue((episode / "servo_trace.json").is_file())
+                self.assertTrue((episode / "round2_close.jpg").is_file())
 
     def test_midrange_first_requires_positive_reselection_depth(self) -> None:
         with self.assertRaisesRegex(ValueError, "requires --midrange-reselect-depth-m > 0"):
@@ -678,7 +698,7 @@ class HarborPartRecheckTests(unittest.TestCase):
                 },
             )
             frame = rec._compose_frame()
-            self.assertEqual(frame.shape, (360, 1280, 3))
+            self.assertEqual(frame.shape, (400, 1280, 3))
             rec._writer.write(frame)
             rec._frames_written += 1
             info = rec.stop()
@@ -714,7 +734,6 @@ class CrossScenePartRecheckTests(unittest.TestCase):
 
     def test_airport_report_and_runtime_scene_alias(self) -> None:
         from tempfile import TemporaryDirectory
-        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
         from harbor.part_recheck import _load_harbor_runtime_scene, _load_runtime_scene, render_report_md
 
         self.assertIs(_load_harbor_runtime_scene, _load_runtime_scene)
@@ -724,7 +743,7 @@ class CrossScenePartRecheckTests(unittest.TestCase):
         report = render_report_md(meta=meta, summary=summarize_trials([]), trials=[])
         self.assertIn("# 机场任务 1", report)
         self.assertNotIn("海港", report)
-        with TemporaryDirectory(dir=DEFAULT_RUN_DIR) as directory:
+        with TemporaryDirectory() as directory:
             scene_path = Path(directory) / "airport.json"
             inline = {"sensors": [{"id": "FrontCamera", "capture-settings": [{"image-type": 2, "streaming-enabled": False}]}]}
             scene_path.write_text(json.dumps({"actors": [{"robot-config": inline}]}))
@@ -781,7 +800,6 @@ class CrossScenePartRecheckTests(unittest.TestCase):
     def test_rgbd_capture_records_serializable_quality_result(self) -> None:
         from tempfile import TemporaryDirectory
         from unittest.mock import Mock
-        from coordination.offline_dispatch_replay import DEFAULT_RUN_DIR
         from harbor.part_recheck import _capture_rgbd, _part_capture_record, _strip_runtime_arrays
 
         width, height = 24, 16
@@ -796,7 +814,7 @@ class CrossScenePartRecheckTests(unittest.TestCase):
         drone.get_ground_truth_kinematics.return_value = {
             "pose": {"position": {"x": 0, "y": 0, "z": -6}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
         }
-        with TemporaryDirectory(dir=DEFAULT_RUN_DIR) as directory:
+        with TemporaryDirectory() as directory:
             raw = _capture_rgbd(drone, "FrontCamera", Path(directory) / "capture")
             cap = _strip_runtime_arrays(raw)
             self.assertEqual(cap["capture_quality"]["decision"], "reject")
@@ -806,13 +824,18 @@ class CrossScenePartRecheckTests(unittest.TestCase):
             framed = _part_capture_record(raw, {"part_pixel_uv": [23.5, 8], "part_span_px": 120, "view_angle_deg": 25})
             self.assertEqual(framed["capture_quality"]["decision"], "recapture_backstep")
             self.assertIn("part_out_of_frame", framed["capture_quality"]["reasons"])
+            drone.get_images.return_value[0]["data"] = np.zeros_like(rgb).tobytes()
+            drone.get_images.return_value[2]["data"] = np.zeros_like(depth).tobytes()
+            invalid = _capture_rgbd(drone, "FrontCamera", Path(directory) / "invalid", require_usable=False)
+            self.assertEqual(invalid["capture_quality"]["decision"], "reject")
+            self.assertFalse(np.any(invalid["depth_arr"]))
 
-    def test_candidate_starts_use_frozen_pending_roster_and_external_controls(self) -> None:
+    def test_candidate_starts_use_tracked_pending_roster_and_external_controls(self) -> None:
         from harbor.generate_candidate_starts import generate_candidate_starts
 
-        outputs, summary = generate_candidate_starts()
-        self.assertEqual(summary["pending_by_scene"], {"coastal_harbor": 21, "airport": 40})
-        self.assertEqual(summary["total_pending"], 61)
+        outputs, summary = generate_candidate_starts(ROOT / "data/metadata/scene_targets")
+        self.assertEqual(summary["pending_by_scene"], {"coastal_harbor": 38, "airport": 40})
+        self.assertEqual(summary["total_pending"], 78)
         identifiers = [f"Survey_Hangar_{n}" for n in range(10, 15)]
         self.assertEqual(summary["external_intact_control_hangars"], identifiers)
         self.assertTrue(set(identifiers).isdisjoint(summary["breach_positive_targets"]))
@@ -855,28 +878,28 @@ class CrossScenePartRecheckTests(unittest.TestCase):
 
         trials = [
             {
-                "target_id": "A", "view_regime": "direct", "condition": "preset_recheck",
+                "target_id": "A", "view_regime": "direct", "condition": "inspect",
                 "damage_gt": "damaged", "severity_gt": "D2", "final_lora_level": "D2", "severity_correct": True,
                 "verdict": "confirmed", "verdict_correct": True, "best_part_clear": True, "best_part_visible": True,
                 "part_scoring_available": True, "stop_dist_err_m": 0.1, "best_dist_to_part_m": 8.0,
                 "flight_time_s": 40.0, "num_captures": 2, "collisions": 0,
             },
             {
-                "target_id": "B", "view_regime": "direct", "condition": "preset_recheck",
+                "target_id": "B", "view_regime": "direct", "condition": "inspect",
                 "damage_gt": "damaged", "severity_gt": "D2", "final_lora_level": "D1", "severity_correct": False,
                 "verdict": "confirmed", "verdict_correct": True, "best_part_clear": True, "best_part_visible": True,
                 "part_scoring_available": True, "stop_dist_err_m": 0.2, "best_dist_to_part_m": 8.0,
                 "flight_time_s": 40.0, "num_captures": 2, "collisions": 0,
             },
             {
-                "target_id": "C", "view_regime": "direct", "condition": "preset_recheck",
+                "target_id": "C", "view_regime": "direct", "condition": "inspect",
                 "damage_gt": "intact", "severity_gt": "D0", "final_lora_level": "D0", "severity_correct": True,
                 "verdict": "ruled_out", "verdict_correct": True, "best_part_clear": False, "best_part_visible": False,
                 "part_scoring_available": False, "stop_dist_err_m": 0.1, "best_dist_to_part_m": None,
                 "flight_time_s": 28.0, "num_captures": 2, "collisions": 0,
             },
         ]
-        summary = summarize_trials(trials)["all"]["preset_recheck"]
+        summary = summarize_trials(trials)["all"]["inspect"]
         self.assertEqual(summary["severity_denominator"], 3)
         self.assertEqual(summary["severity_correct_count"], 2)
         self.assertAlmostEqual(summary["severity_accuracy"], 0.6667, places=4)

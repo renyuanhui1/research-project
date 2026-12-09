@@ -1,19 +1,8 @@
-"""Coastal Harbor Task 1: Targeted Part Re-Inspection (3-condition benchmark).
+"""Task 1: Targeted Part Re-Inspection.
 
-Compares three conditions on the exact same frozen Round-1 far imagery, with identical
-start poses, time budget, and capture budget for the two flight conditions:
-1. `far_only`: Round-1 far image assessment only (0 s flight, 1 capture).
-2. `preset_recheck`: Direct visual-servo approach along the initial viewing ray without
-   active viewpoint selection (replicates the airport baseline behavior).
-3. `active_viewpoint`: VLM inspects the Round-1 image against the requested part, decides
-   whether to approach directly or actively orbit/reposition (using ONLY depth-estimated
-   standoff distance, never reading target ground-truth coordinates), confirms visibility
-   on relay imagery, then runs closed-loop DINOv2 RGB-D visual servoing to the stop range.
-
-Ground-truth target/part coordinates (`evaluation_gt`) are strictly isolated for:
-- Start-viewpoint staging (`verify-starts` and episode reset)
-- Post-hoc independent geometric scoring (`evaluate_capture_geometry`)
-and are NEVER passed to VLM prompts, orbit planning, or closed-loop visual servoing.
+Stage each start, optionally plan a depth-guided orbit, then approach by RGB-D
+visual servo and assess the collected views. Evaluation ground truth is used
+only to score captures and verdicts.
 """
 
 from __future__ import annotations
@@ -1063,6 +1052,8 @@ def _capture_rgbd(
     camera_id: str,
     save_stem: Path,
     timeout_s: float = 25.0,
+    *,
+    require_usable: bool = True,
 ) -> dict[str, Any]:
     """Capture one synchronized RGB + Depth frame via RPC, saving JPG + NPZ and exact camera extrinsics."""
     from capture.collect_part_views import decode_rpc_depth
@@ -1081,10 +1072,11 @@ def _capture_rgbd(
         depth = decode_rpc_depth(frames[2]).astype(np.float32)
         if depth.ndim == 3:
             depth = depth[..., 0]
-        valid = np.isfinite(depth) & (depth > 0.2) & (depth < 500.0)
-        if rgb.std() < 2.0 or valid.mean() < 0.2:
-            time.sleep(0.3)
-            continue
+        if require_usable:
+            valid = np.isfinite(depth) & (depth > 0.2) & (depth < 500.0)
+            if rgb.std() < 2.0 or valid.mean() < 0.2:
+                time.sleep(0.3)
+                continue
 
         jpg_path = save_stem.with_suffix(".jpg")
         npz_path = save_stem.with_suffix(".npz")
@@ -1433,9 +1425,10 @@ def _build_starts_collage(items: list[tuple[str, Path]], out_path: Path) -> None
 def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6.0) -> dict[str, Any]:
     """Aggregate metrics split by viewpoint regime (`direct`, `occluded`, `all`) and condition."""
     summary: dict[str, Any] = {}
+    conditions = sorted({t["condition"] for t in trials}, key=lambda c: (c != "inspect", c))
     for regime in ("direct", "occluded", "all"):
         summary[regime] = {}
-        for cond in ("far_only", "preset_recheck", "active_viewpoint"):
+        for cond in conditions:
             sub = [
                 t
                 for t in trials
@@ -1492,6 +1485,9 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 for t in sub:
                     if t.get("severity_correct") is None:
                         continue
+                    if t.get("severity_mae") is not None:
+                        abs_errs.append(float(t["severity_mae"]))
+                        continue
                     gt_lvl = _normalize_severity_level(t.get("severity_gt"))
                     pred_lvl = _normalize_severity_level(
                         t.get("final_lora_level") if "final_lora_level" in t else t.get("damage_severity")
@@ -1514,7 +1510,7 @@ def render_report_md(
     trials: list[dict[str, Any]],
 ) -> str:
     lines = [
-        f"# {_scene_label(infer_scene_name(meta))}任务 1：指定部位二次抵近观测三条件对照报告",
+        f"# {_scene_label(infer_scene_name(meta))}任务 1：指定部位抵近巡检与定损报告",
         "",
         f"- 生成时间：{meta['finished_at']}",
         f"- 仿真地址：`{meta['address']}` · VLM 模型：`{meta['vlm_model']}`（think={meta['think']}）",
@@ -1523,61 +1519,44 @@ def render_report_md(
         "校准规则有网格差样点时检查入画比例和逐点深度支持，缺少样点时沿用旧规则。"
         f"两项评分共用中心入画、距离 ≤ {meta['scoring']['part_clear_max_dist_m']} m 和等效跨度 ≥ {meta['scoring']['part_clear_min_span_px']} px。",
         "",
-        "## 一、分工况汇总对比（无遮挡 vs 有遮挡）",
+        "## 一、分工况巡检结果",
         "",
-        "| 工况 | 条件 | 试验数(独立目标) | 旧规则拍清率 | 校准拍清率 | 复评正确率 | 误报/漏报/存疑 | 平均停距误差(m) | 平均部位距(m) | 平均飞行耗时(s) | 平均取图(张) | 碰撞 |",
-        "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|",
+        "| 工况 | 条件 | 试验数(独立目标) | 旧规则拍清率 | 校准拍清率 | 二分类正确率 | D0/D1/D2 正确率 | 等级 MAE | 误报/漏报/存疑 | 平均停距误差(m) | 平均部位距(m) | 平均飞行耗时(s) | 平均取图(张) | 碰撞 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|",
     ]
-    cond_cn = {
-        "far_only": "A. 只用首轮远景",
-        "preset_recheck": "B. 预设机位直飞复查",
-        "active_viewpoint": "C. 主动选视角复查",
-    }
     regime_cn = {"direct": "无遮挡(direct)", "occluded": "有遮挡(occluded)", "all": "全部合计(all)"}
-    severity_lines = []
-    for regime in ("direct", "occluded", "all"):
-        for cond in ("far_only", "preset_recheck", "active_viewpoint"):
-            s = summary.get(regime, {}).get(cond)
-            if not s:
-                continue
+    for regime, label in regime_cn.items():
+        for cond, s in summary.get(regime, {}).items():
             se = f"{s['mean_stop_dist_err_m']:.2f}" if s["mean_stop_dist_err_m"] is not None else "—"
             clear_rate = f"{s['part_clear_rate']:.1%}" if s["part_clear_rate"] is not None else "—"
             legacy_rate = s.get("legacy_part_clear_rate", s["part_clear_rate"])
             legacy_rate_text = f"{legacy_rate:.1%}" if legacy_rate is not None else "—"
             scored_n = s.get("part_scoring_denominator", s["n_trials"])
             pd = f"{s['mean_best_dist_to_part_m']:.2f}" if s["mean_best_dist_to_part_m"] is not None else "—"
+            severity_rate = (
+                f"{s['severity_correct_count']}/{s['severity_denominator']} ({s['severity_accuracy']:.1%})"
+                if s.get("severity_denominator") else "—"
+            )
+            mae = f"{s['severity_mae']:.3f}" if s.get("severity_mae") is not None else "—"
             lines.append(
-                f"| {regime_cn[regime]} | {cond_cn[cond]} | {s['n_trials']} ({s['n_unique_targets']}) "
+                f"| {label} | {cond} | {s['n_trials']} ({s['n_unique_targets']}) "
                 f"| {s.get('legacy_part_clear_count', s['part_clear_count'])}/{scored_n} ({legacy_rate_text}) "
                 f"| {s['part_clear_count']}/{scored_n} ({clear_rate}) "
                 f"| {s['verdict_correct_count']}/{s['n_trials']} ({s['verdict_accuracy']*100:.1f}%) "
+                f"| {severity_rate} | {mae} "
                 f"| {s['false_positive_count']}/{s['false_negative_count']}/{s['uncertain_count']} "
                 f"| {se} | {pd} | {s['mean_flight_time_s']:.1f} | {s['mean_captures']:.2f} | {s['total_collisions']} |"
             )
-            if s.get("severity_denominator"):
-                mae_text = f"{s['severity_mae']:.3f}" if s.get("severity_mae") is not None else "—"
-                severity_lines.append(
-                    f"| {regime_cn[regime]} | {cond_cn[cond]} "
-                    f"| {s['severity_correct_count']}/{s['severity_denominator']} ({s['severity_accuracy']:.1%}) "
-                    f"| {mae_text} |"
-                )
-
-    if severity_lines:
-        lines.extend([
-            "", "### LoRA 三档定级", "",
-            "| 工况 | 条件 | 精确等级正确率 | 平均档位误差 (MAE) |", "|---|---|---:|---:|", *severity_lines,
-        ])
-
-    has_lora = any("final_lora_level" in t for t in trials)
+    has_severity = any(t.get("severity_gt") is not None for t in trials)
     lines.extend(
         [
             "",
             "## 二、逐次试验明细",
             "",
             "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 旧规则拍清 | 校准拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |"
-            + (" 等级真值 | LoRA 等级 | 等级正确 |" if has_lora else ""),
+            + (" 等级真值 | 预测等级 | 等级正确 |" if has_severity else ""),
             "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|"
-            + ("---|---|---|" if has_lora else ""),
+            + ("---|---|---|" if has_severity else ""),
         ]
     )
     sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定", "moderate": "轻损(旧)"}
@@ -1588,9 +1567,9 @@ def render_report_md(
         parts_list = t.get("damaged_parts") or (t.get("vlm_assessment", {}).get("result", {}).get("damaged_parts") or [])
         parts_str = "、".join(parts_list) if parts_list else "—"
         severity_columns = ""
-        if has_lora:
+        if has_severity:
             correct = {True: "✓", False: "✗"}.get(t.get("severity_correct"), "—")
-            predicted = (t["final_lora_level"] or "待定") if "final_lora_level" in t else "—"
+            predicted = _normalize_severity_level(t.get("final_lora_level", t.get("damage_severity"))) or "—"
             severity_columns = f" {t.get('severity_gt') or '—'} | {predicted} | {correct} |"
         lines.append(
             f"| {t['target_id']} | {t['damage_gt']} | {t['view_regime']} | {t['condition']} "
@@ -1695,7 +1674,6 @@ async def run_benchmark(
     template_dir: Path | None = None,
     selected_targets: set[str] | None = None,
     selected_views: set[str] | None = None,
-    selected_conditions: set[str] | None = None,
     reuse_starts_dir: Path | None = None,
     record_video: bool = False,
     controller: str = "baseline_p",
@@ -1726,9 +1704,7 @@ async def run_benchmark(
     scene_name = infer_scene_name(cfg)
     vlm.scene_name = scene_name
 
-    conditions = [c for c in ("far_only", "preset_recheck", "active_viewpoint") if not selected_conditions or c in selected_conditions]
-    # The shared Round-1 template also serves the far-only trial when it is requested.
-    detect_round1_only = roi_source == "lora_27b" and initial_assess_mode == "midrange" and "far_only" not in conditions
+    detect_round1_only = roi_source == "lora_27b" and initial_assess_mode == "midrange"
     budget = cfg["budget"]
     scoring = cfg["scoring"]
     servo_defaults = cfg["servo_defaults"]
@@ -1819,27 +1795,41 @@ async def run_benchmark(
                 if selected_views and vname not in selected_views:
                     continue
 
-                # Step 0: Capture (or load) ONE frozen Round-1 far RGB-D shared by all 3 conditions
-                use_precise_start = (frozen_round1_dir is not None) or (selector is not None)
-                r1_stem = out_dir / "captures" / tid / vname / "round1_far"
+                ep_start = time.monotonic()
+                ep_dir = out_dir / "captures" / tid / vname
+                ep_dir.mkdir(parents=True, exist_ok=True)
+                use_precise_start = frozen_round1_dir is not None or selector is not None
                 print(f"\n================ {tid} / {vname} ================", flush=True)
+                if pending_reset:
+                    drone = await _reset_drone_session()
+                try:
+                    staged = await _stage_drone_at_start(
+                        drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                        precise=use_precise_start,
+                    )
+                except RuntimeError:
+                    if not use_precise_start:
+                        raise
+                    drone = await _reset_drone_session()
+                    staged = await _stage_drone_at_start(
+                        drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
+                        precise=use_precise_start,
+                    )
+
                 if frozen_round1_dir is not None:
-                    r1_cap = _load_frozen_round1(frozen_round1_dir / tid)
+                    frozen_view = frozen_round1_dir / tid / vname
+                    r1_cap = _load_frozen_round1(frozen_view if frozen_view.is_dir() else frozen_view.parent)
                 else:
-                    r1_cap = None
+                    r1_stem = ep_dir / "round1_far"
                     try:
-                        await _stage_drone_at_start(
-                            drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
-                            precise=use_precise_start,
-                        )
                         r1_cap = _capture_rgbd(drone, cfg["camera_id"], r1_stem)
                     except RuntimeError:
                         if not use_precise_start:
                             raise
-                        pending_reset = True
-                    if pending_reset or r1_cap is None or _needs_sim_reset(r1_cap, scfg["position_ned"]):
+                        r1_cap = None
+                    if r1_cap is None or _needs_sim_reset(r1_cap, scfg["position_ned"]):
                         drone = await _reset_drone_session()
-                        await _stage_drone_at_start(
+                        staged = await _stage_drone_at_start(
                             drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
                             precise=use_precise_start,
                         )
@@ -1855,138 +1845,252 @@ async def run_benchmark(
                 )
                 r1_img = VLMImage(image_id=f"{tgt['neutral_id']}-R1", view_type="首轮远景斜俯视", image_path=Path(r1_cap["jpg_path"]))
                 print(
-                    f"[Round-1 frozen] vis={r1_geom['part_visible']} clear={r1_geom['part_clear']} "
+                    f"[Round-1] vis={r1_geom['part_visible']} clear={r1_geom['part_clear']} "
                     f"dist={r1_geom['dist_to_part_m']}m ang={r1_geom['view_angle_deg']}deg occ={r1_geom['depth_occluded']}",
                     flush=True,
                 )
 
                 legacy_roi = None
-                reference = None
+                reference = tgt.get("inspection_reference")
                 if selector is None:
                     legacy_roi = tgt.get("template_roi", servo_defaults["template_roi"])
-                    reference = tgt.get("inspection_reference")
                     template_path, template_input, template_metadata = prepare_round1_template(
-                        r1_cap, r1_stem.parent, legacy_roi, reference)
+                        r1_cap, ep_dir, legacy_roi, reference)
                     if frozen_round1_dir is not None and template_metadata["source"] != "live_locked_round1":
                         raise ValueError(f"{tid}: frozen start requires a template on the exact locked Round-1 image")
                 else:
                     template_path, template_input, template_metadata = await _prepare_selected_template_async(
-                        r1_cap, r1_stem.parent / "selector_round1", selector,
+                        r1_cap, ep_dir / "selector_round1", selector,
                         target_id=tid, detect_only=detect_round1_only,
                     )
 
-                for cond in conditions:
-                    t_cond_start = time.monotonic()
-                    condition_template_path = template_path
-                    condition_template_input = template_input
-                    condition_template_metadata = template_metadata
-                    ep_dir = out_dir / "captures" / tid / vname / cond
-                    ep_dir.mkdir(parents=True, exist_ok=True)
-                    ep_captures: list[dict[str, Any]] = [
-                        {"role": "round1_far", "capture": _part_capture_record(r1_cap, r1_geom), "geometry": r1_geom}
-                    ]
-                    vlm_imgs: list[VLMImage] = [r1_img]
-                    flight_time_s = 0.0
-                    col_delta = 0
-                    maneuver_taken = "none"
-                    servo_summary: dict[str, Any] | None = None
-                    vlm_plan_log: list[dict[str, Any]] = []
-                    video_info: dict[str, Any] | None = None
-                    if cond != "far_only":
-                        if pending_reset:
-                            drone = await _reset_drone_session()
-                        try:
-                            staged = await _stage_drone_at_start(
-                                drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
-                                precise=use_precise_start,
-                            )
-                        except RuntimeError:
-                            if not use_precise_start:
-                                raise
-                            drone = await _reset_drone_session()
-                            staged = await _stage_drone_at_start(
-                                drone, scfg["position_ned"], scfg["yaw_deg"], scfg["camera_pitch_deg"],
-                                precise=use_precise_start,
-                            )
-                        if frozen_round1_dir is not None:
-                            live_start = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "start_pose_check")
-                            alignment = _verify_frozen_start(r1_cap, live_start, template_metadata["whole_roi"])
-                            (ep_dir / "start_alignment.json").write_text(json.dumps({
-                                **alignment, "staged": staged, "capture": _strip_runtime_arrays(live_start),
-                            }, indent=2), encoding="utf-8")
-                            if not alignment["passed"]:
-                                raise RuntimeError(f"{tid}: start does not match frozen frame: {alignment}")
+                if frozen_round1_dir is not None:
+                    live_start = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "start_pose_check")
+                    alignment = _verify_frozen_start(r1_cap, live_start, template_metadata["whole_roi"])
+                    (ep_dir / "start_alignment.json").write_text(json.dumps({
+                        **alignment, "staged": staged, "capture": _strip_runtime_arrays(live_start),
+                    }, indent=2), encoding="utf-8")
+                    if not alignment["passed"]:
+                        raise RuntimeError(f"{tid}: start does not match frozen frame: {alignment}")
 
-                    if cond == "far_only":
-                        # Condition A: No flight, assess Round-1 image only
-                        pass
+                cond = "inspect"
+                servo_template_path = template_path
+                servo_template_input = template_input
+                servo_template_metadata = template_metadata
+                ep_captures = [
+                    {"role": "round1_far", "capture": _part_capture_record(r1_cap, r1_geom), "geometry": r1_geom}
+                ]
+                vlm_imgs = [r1_img]
+                maneuver_taken = "direct_approach"
+                servo_summary: dict[str, Any] | None = None
+                vlm_plan_log: list[dict[str, Any]] = []
+                video_info: dict[str, Any] | None = None
+                col_before = collision_flags.get(drone_id, 0)
+                t_fly = time.monotonic()
+                deadline = t_fly + max_duration_s
+                rec = None
+                if record_video:
+                    rec = HarborVideoRecorder(
+                        ep_dir / "flight.mp4",
+                        title=f"{_scene_label(scene_name)} · 部件抵近巡检",
+                    )
+                    rec.set_status(tgt["neutral_id"], "高空远景感知")
+                    rec.attach_streams(client, drone)
+                    rec.start()
 
-                    elif cond == "preset_recheck":
-                        # Condition B: Same start pose -> direct DINO visual servo along initial ray (no active viewpoint switch)
-                        col_before = collision_flags.get(drone_id, 0)
-                        t_fly = time.monotonic()
-                        rec: HarborVideoRecorder | None = None
-                        if record_video:
-                            rec = HarborVideoRecorder(
-                                ep_dir / "flight.mp4",
-                                title=f"{_scene_label(scene_name)}任务1｜{tid} ({vname}) 预设直飞",
+                try:
+                    if planner_mode != "none":
+                        ref_path = None
+                        ref_roi = None
+                        if tmpl_planner is not None:
+                            if template_dir is not None:
+                                for cand in (template_dir / f"{tid}.jpg", template_dir / f"{tid}.png"):
+                                    if cand.exists():
+                                        ref_path = cand
+                                        break
+                            if ref_path is None and reference is not None:
+                                ref_path = project_path(reference["image"])
+                                ref_roi = reference["part_roi"]
+                            if ref_path is None and tgt.get("reference_template"):
+                                ref_path = project_path(tgt["reference_template"])
+                            if ref_path is None:
+                                raise FileNotFoundError(
+                                    f"--planner template requires a reference template for {tid} via --template-dir or target.reference_template"
+                                )
+                            ref_roi = ref_roi or tgt.get(
+                                "reference_template_roi",
+                                [0.22, 0.35, 0.78, 0.75] if tgt.get("category") == "Vessel" else [0.15, 0.35, 0.85, 0.78],
                             )
-                            rec.set_badge("B:预设直飞")
-                            rec.set_status(tgt["neutral_id"], "准备视觉抵近")
-                            rec.attach_streams(client, drone)
-                            rec.start()
-                        try:
-                            servo_cfg = {
-                                **servo_defaults,
-                                "camera_pitch_deg": scfg["camera_pitch_deg"],
-                                "stop_dist_m": tgt_stop_dist,
-                                "max_span_stop_dist_m": min(13.5, round(0.90 * float(scoring.get("part_clear_max_dist_m", 15.0)), 2)),
-                                "min_alt_m": float(tgt["min_alt_m"]),
-                                "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
-                                **condition_template_input,
-                                "max_duration_s": min(float(servo_defaults["max_duration_s"]), max_duration_s - 6.0),
-                                "controller": controller,
-                                "cbf_config": dict(cbf_overrides or {}),
-                            }
-                            servo_res = await run_dino_visual_servo(
-                                client=client,
-                                drone=drone,
-                                drone_id=drone_id,
-                                target_id=tgt["neutral_id"],
-                                matcher=matcher,
-                                template_image_path=condition_template_path,
-                                servo_cfg=servo_cfg,
-                                collision_flags=collision_flags,
-                                recorder=rec,
-                                **_midrange_reselect_options(
-                                    selector, condition_template_metadata, ep_dir / "selector_midrange",
-                                    tid, midrange_reselect_depth_m,
-                                    stop_on_intact_d0=initial_assess_mode == "midrange",
-                                ),
+                            plan_out = tmpl_planner.plan_viewpoint(
+                                template_path=ref_path,
+                                template_roi=ref_roi,
+                                image_path=Path(r1_cap["jpg_path"]),
+                            )
+                            vlm_plan_log.append({"attempt": 1, **plan_out})
+                            plan_res = plan_out["result"]
+                            plan_lat_ms = float(plan_out["latency_ms"])
+                        else:
+                            plan1 = vlm.plan_viewpoint(
+                                neutral_id=tgt["neutral_id"],
+                                target_class_hint=tgt["target_class_hint"],
+                                focus_part_request=tgt["focus_part_request"],
+                                image=r1_img,
+                                attempt_index=1,
+                            )
+                            vlm_plan_log.append(
+                                {"attempt": 1, "latency_ms": round(plan1.latency_ms, 1), "result": plan1.result}
+                            )
+                            plan_res = plan1.result
+                            plan_lat_ms = float(plan1.latency_ms)
+
+                        maneuver = plan_res["recommended_maneuver"]
+                        print(f"  [{planner_mode} plan] vis={plan_res['part_visibility']} "
+                              f"maneuver={maneuver} ({plan_lat_ms:.0f}ms)", flush=True)
+                        # Active repositioning if planner judges target part is occluded / on opposite side
+                        angle_map = {
+                            "reposition_opposite": 180.0,
+                            "reposition_left_90": -90.0,
+                            "reposition_right_90": 90.0,
+                        }
+                        if maneuver in angle_map and len(vlm_imgs) + 1 < max_captures:
+                            maneuver_taken = maneuver
+                            if rec is not None:
+                                rec.set_status(tgt["neutral_id"], f"绕飞换位 {int(angle_map[maneuver])}°")
+                            depth_off = float(
+                                tgt.get("depth_center_offset_m", budget.get("depth_center_offset_m", 4.0))
+                            )
+                            est_center_ne, est_r = estimate_target_center_from_depth(
+                                drone_pos_ned=r1_cap["drone_pos_ned"],
+                                drone_yaw_rad=r1_cap["drone_yaw_rad"],
+                                camera_pitch_deg=scfg["camera_pitch_deg"],
+                                depth_arr=r1_cap["depth_arr"],
+                                min_radius_m=float(budget["reposition_min_radius_m"]),
+                                max_radius_m=float(budget["reposition_max_radius_m"]),
+                                depth_center_offset_m=depth_off,
+                                roi=(template_input["template_roi"] if selector is not None else
+                                     tgt.get("template_roi") if reference is None else
+                                     template_input["template_roi"]
+                                     if template_metadata["source"] == "live_registered_reference" else None),
+                            )
+                            start_alt = -float(r1_cap["drone_pos_ned"][2])
+                            orbit_alt = max(start_alt, float(budget["orbit_min_alt_m"]))
+                            max_standoff = float(tgt.get("max_orbit_standoff_m", budget["reposition_max_radius_m"]))
+                            orbit_r = min(max_standoff, est_r)
+                            pitch_aligned_alt = orbit_r * math.tan(math.radians(abs(float(scfg["camera_pitch_deg"]))))
+                            final_alt = max(
+                                float(tgt["min_alt_m"]) + 6.0,
+                                start_alt - 1.5,
+                                min(start_alt + 1.5, pitch_aligned_alt),
+                            )
+                            wps = plan_orbit_waypoints(
+                                drone_pos_ned=r1_cap["drone_pos_ned"],
+                                center_ne=est_center_ne,
+                                radius_m=orbit_r,
+                                delta_angle_deg=angle_map[maneuver],
+                                orbit_alt_m=orbit_alt,
+                                final_alt_m=final_alt,
+                                num_arc_steps=3,
+                            )
+                            print(
+                                f"  [Active orbit] est_center_ne={np.round(est_center_ne,2).tolist()} "
+                                f"est_r={est_r:.1f}m orbit_r={orbit_r:.1f}m final_alt={final_alt:.1f}m delta={angle_map[maneuver]}deg",
+                                flush=True,
+                            )
+                            await _fly_orbit_waypoints(
+                                drone,
+                                wps,
+                                speed_mps=float(budget["orbit_speed_mps"]),
+                                camera_pitch_deg=scfg["camera_pitch_deg"],
+                                deadline_mono=deadline,
                             )
                             if rec is not None:
-                                status = "悬停中距取证" if servo_res.get("stop_reason") == "midrange_intact_d0" else "悬停近景取证"
-                                rec.set_status(tgt["neutral_id"], status)
-                            cbf_sum = servo_res.get("cbf_summary") or {}
-                            hover = None
-                            if (
-                                controller == "cbf_qp"
-                                and cbf_sum.get("enable_dob", True)
-                                and cbf_sum.get("final_dob_ned_mps") is not None
-                            ):
-                                hover = await hold_dob_hover(
-                                    drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
+                                rec.set_status(tgt["neutral_id"], "中继视角确认")
+                            relay_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_relay")
+                            relay_geom = evaluate_capture_geometry(
+                                cam_pos_ned=relay_cap["cam_pos_ned"],
+                                cam_rot=relay_cap["cam_rot_matrix"],
+                                depth_arr=relay_cap["depth_arr"],
+                                evaluation_gt=eval_gt,
+                                scoring_cfg=scoring,
+                                rgb_wh=tuple(cfg["rgb_resolution"]),
+                                fov_deg=float(cfg["camera_fov_deg"]),
+                            )
+                            ep_captures.append(
+                                {"role": "round2_relay", "capture": _part_capture_record(relay_cap, relay_geom), "geometry": relay_geom}
+                            )
+                            relay_img = VLMImage(
+                                image_id=f"{tgt['neutral_id']}-R2-RELAY",
+                                view_type="主动换位中继视角",
+                                image_path=Path(relay_cap["jpg_path"]),
+                            )
+                            vlm_imgs.append(relay_img)
+                            if selector is None:
+                                relay_template = prepare_round1_template(
+                                    relay_cap, ep_dir / "relay_template", legacy_roi, reference,
+                                    capture_role="round2_relay",
                                 )
                             else:
-                                await asyncio.sleep(0.5)
-                            close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_preset_close")
+                                relay_template = await _prepare_selected_template_async(
+                                    relay_cap, ep_dir / "selector_relay", selector,
+                                    target_id=tid, capture_role="round2_relay", detect_only=detect_round1_only,
+                                )
+                            servo_template_path, servo_template_input, servo_template_metadata = relay_template
+                            print(
+                                f"  [Relay captured] vis={relay_geom['part_visible']} ang={relay_geom['view_angle_deg']}deg "
+                                f"dist={relay_geom['dist_to_part_m']}m uv={relay_geom['part_pixel_uv']}",
+                                flush=True,
+                            )
+
+                    rem_s = deadline - time.monotonic()
+                    if len(vlm_imgs) < max_captures and rem_s > 8.0:
+                        servo_cfg = {
+                            **servo_defaults,
+                            "camera_pitch_deg": scfg["camera_pitch_deg"],
+                            "stop_dist_m": tgt_stop_dist,
+                            "max_span_stop_dist_m": min(13.5, round(0.90 * float(scoring.get("part_clear_max_dist_m", 15.0)), 2)),
+                            "min_alt_m": float(tgt["min_alt_m"]),
+                            "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
+                            **servo_template_input,
+                            "max_duration_s": min(float(servo_defaults["max_duration_s"]), max(8.0, rem_s - 4.0)),
+                            "controller": controller,
+                            "cbf_config": dict(cbf_overrides or {}),
+                            "wind_disturbance_ned": list(wind_ned_mps),
+                        }
+                        servo_res = await run_dino_visual_servo(
+                            client=client,
+                            drone=drone,
+                            drone_id=drone_id,
+                            target_id=tgt["neutral_id"],
+                            matcher=matcher,
+                            template_image_path=servo_template_path,
+                            servo_cfg=servo_cfg,
+                            collision_flags=collision_flags,
+                            recorder=rec,
+                            **_midrange_reselect_options(
+                                selector, servo_template_metadata, ep_dir / "selector_midrange",
+                                tid, midrange_reselect_depth_m, stop_on_intact_d0=initial_assess_mode == "midrange",
+                            ),
+                        )
+                        if rec is not None:
+                            status = "悬停中距取证" if servo_res.get("stop_reason") == "midrange_intact_d0" else "悬停近景取证"
+                            rec.set_status(tgt["neutral_id"], status)
+                        cbf_sum = servo_res.get("cbf_summary") or {}
+                        hover = None
+                        if (
+                            controller == "cbf_qp"
+                            and cbf_sum.get("enable_dob", True)
+                            and cbf_sum.get("final_dob_ned_mps") is not None
+                        ):
+                            hover = await hold_dob_hover(
+                                drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
+                            )
+                        else:
+                            await asyncio.sleep(0.5)
+                        try:
+                            close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_close")
+                        finally:
                             if hover is not None:
                                 await hover["final_pulse"]
-                        finally:
-                            if rec is not None:
-                                video_info = rec.stop()
-                        flight_time_s = round(time.monotonic() - t_fly, 2)
-                        col_delta = collision_flags.get(drone_id, 0) - col_before
                         close_geom = evaluate_capture_geometry(
                             cam_pos_ned=close_cap["cam_pos_ned"],
                             cam_rot=close_cap["cam_rot_matrix"],
@@ -2002,402 +2106,154 @@ async def run_benchmark(
                         vlm_imgs.append(
                             VLMImage(
                                 image_id=f"{tgt['neutral_id']}-R2-CLOSE",
-                                view_type="预设直飞近景",
+                                view_type="抵近取证",
                                 image_path=Path(close_cap["jpg_path"]),
                             )
                         )
-                        maneuver_taken = "direct_approach"
                         servo_summary = {k: v for k, v in servo_res.items() if k != "trace"}
                         (ep_dir / "servo_trace.json").write_text(
                             json.dumps(servo_res, indent=2, ensure_ascii=False), encoding="utf-8"
                         )
-                        collage_items.append((f"{tid}[{vname}] B:preset clear={close_geom['part_clear']}", Path(close_cap["jpg_path"])))
+                        collage_items.append((f"{tid}[{vname}] clear={close_geom['part_clear']}", Path(close_cap["jpg_path"])))
+                finally:
+                    if rec is not None:
+                        video_info = rec.stop()
+                flight_time_s = round(time.monotonic() - t_fly, 2)
+                col_delta = collision_flags.get(drone_id, 0) - col_before
 
-                    elif cond == "active_viewpoint":
-                        # Condition C: Active planner inspects Round-1 -> repositions if occluded (depth-only center) -> DINO servo
-                        col_before = collision_flags.get(drone_id, 0)
-                        t_fly = time.monotonic()
-                        deadline = t_fly + max_duration_s
-                        rec = None
-                        if record_video:
-                            rec = HarborVideoRecorder(
-                                ep_dir / "flight.mp4",
-                                title=f"{_scene_label(scene_name)}任务1｜{tid} ({vname}) 主动换位({planner_mode})",
+                if col_delta > 0 or (
+                    servo_summary is not None
+                    and servo_summary["stop_reason"] == "duration_limit"
+                    and math.dist(staged["position_ned"], servo_summary["final_pose_ned"]) < 0.2
+                ):
+                    pending_reset = True
+
+                # Final VLM assessment on collected images for the episode
+                assessment_images = vlm_imgs
+                assess_options = {}
+                if vlm.backend == "lora":
+                    crop_path = template_metadata.get("selector", {}).get("whole_crop_path")
+                    assess_options["round1_crop"] = Path(crop_path) if crop_path else None
+                    servo_result = servo_summary or {}
+                    midrange = servo_result.get("midrange_reselect") or {}
+                    midrange_selector = midrange.get("selector") or {}
+                    midrange_path = midrange_selector.get("image_path")
+                    if initial_assess_mode == "midrange":
+                        midrange_crop = midrange_selector.get("whole_crop_path")
+                        midrange_reference = next((
+                            Path(path) for path in (midrange_crop, midrange_path) if path and Path(path).is_file()
+                        ), None)
+                        midrange_img = None
+                        if midrange_reference is not None or (detect_round1_only and len(vlm_imgs) > 1):
+                            assess_options["round1_crop"] = midrange_reference
+                            assessment_images = vlm_imgs[1:]
+                        if midrange_reference is not None:
+                            midrange_img = VLMImage(
+                                image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
+                                image_path=midrange_reference,
                             )
-                            rec.set_badge(f"C:主动视角({planner_mode})")
-                            rec.set_status(tgt["neutral_id"], "分析首轮远景视角")
-                            rec.attach_streams(client, drone)
-                            rec.start()
+                            assessment_images = [*assessment_images[:-1], midrange_img, assessment_images[-1]]
+                        if servo_result.get("stop_reason") == "midrange_intact_d0":
+                            assess_options["round1_crop"] = midrange_reference
+                            single_view = midrange_img if vlm.input_mode == "both_crop" else None
+                            assessment_images = [single_view or vlm_imgs[-1]]
+                    elif vlm.input_mode == "both" and servo_summary:
+                        if midrange_path and Path(midrange_path).is_file():
+                            assessment_images = [*vlm_imgs[:-1], VLMImage(
+                                image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
+                                image_path=Path(midrange_path),
+                            ), vlm_imgs[-1]]
+                assess = vlm.assess_damage(
+                    neutral_id=tgt["neutral_id"],
+                    target_class_hint=tgt["target_class_hint"],
+                    focus_part_request=tgt["focus_part_request"],
+                    images=assessment_images,
+                    condition_label=cond,
+                    **assess_options,
+                )
+                verdict = assess.result["verdict"]
+                verdict_correct = score_verdict_correct(verdict, eval_gt["damage_gt"])
 
-                        ref_path: Path | None = None
-                        ref_roi: list[float] | None = None
-                        try:
-                            if tmpl_planner is not None:
-                                if template_dir is not None:
-                                    for cand in (template_dir / f"{tid}.jpg", template_dir / f"{tid}.png"):
-                                        if cand.exists():
-                                            ref_path = cand
-                                            break
-                                if ref_path is None and reference is not None:
-                                    ref_path = project_path(reference["image"])
-                                    ref_roi = reference["part_roi"]
-                                if ref_path is None and tgt.get("reference_template"):
-                                    ref_path = project_path(tgt["reference_template"])
-                                if ref_path is None:
-                                    raise FileNotFoundError(
-                                        f"--planner template requires a reference template for {tid} via --template-dir or target.reference_template"
-                                    )
-                                ref_roi = ref_roi or tgt.get(
-                                    "reference_template_roi",
-                                    [0.22, 0.35, 0.78, 0.75] if tgt.get("category") == "Vessel" else [0.15, 0.35, 0.85, 0.78],
-                                )
-                                plan_out = tmpl_planner.plan_viewpoint(
-                                    template_path=ref_path,
-                                    template_roi=ref_roi,
-                                    image_path=Path(r1_cap["jpg_path"]),
-                                )
-                                vlm_plan_log.append({"attempt": 1, **plan_out})
-                                plan_res = plan_out["result"]
-                                plan_lat_ms = float(plan_out["latency_ms"])
-                            else:
-                                plan1 = vlm.plan_viewpoint(
-                                    neutral_id=tgt["neutral_id"],
-                                    target_class_hint=tgt["target_class_hint"],
-                                    focus_part_request=tgt["focus_part_request"],
-                                    image=r1_img,
-                                    attempt_index=1,
-                                )
-                                vlm_plan_log.append(
-                                    {"attempt": 1, "latency_ms": round(plan1.latency_ms, 1), "result": plan1.result}
-                                )
-                                plan_res = plan1.result
-                                plan_lat_ms = float(plan1.latency_ms)
+                best_clear = any(c["geometry"]["part_clear"] for c in ep_captures)
+                best_vis = any(c["geometry"]["part_visible"] for c in ep_captures)
+                vis_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures if c["geometry"]["part_visible"]]
+                all_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures
+                             if c["geometry"]["dist_to_part_m"] is not None]
+                best_dist = min(vis_dists or all_dists, default=None)
+                final_depth_m = servo_summary.get("final_depth_m") if servo_summary else None
+                if final_depth_m is None and len(ep_captures) > 1:
+                    final_depth_m = ep_captures[-1]["geometry"].get("center_depth_m")
 
-                            maneuver = plan_res["recommended_maneuver"]
-                            maneuver_taken = maneuver
-                            cur_cap = r1_cap
-
-                            print(
-                                f"  [Active {planner_mode} plan #1] vis={plan_res['part_visibility']} "
-                                f"maneuver={maneuver} ({plan_lat_ms:.0f}ms)",
-                                flush=True,
-                            )
-
-                            # Active repositioning if planner judges target part is occluded / on opposite side
-                            angle_map = {
-                                "reposition_opposite": 180.0,
-                                "reposition_left_90": -90.0,
-                                "reposition_right_90": 90.0,
-                            }
-                            if maneuver in angle_map and len(vlm_imgs) < max_captures:
-                                if rec is not None:
-                                    rec.set_status(tgt["neutral_id"], f"绕飞换位 {int(angle_map[maneuver])}°")
-                                depth_off = float(
-                                    tgt.get("depth_center_offset_m", budget.get("depth_center_offset_m", 4.0))
-                                )
-                                est_center_ne, est_r = estimate_target_center_from_depth(
-                                    drone_pos_ned=cur_cap["drone_pos_ned"],
-                                    drone_yaw_rad=cur_cap["drone_yaw_rad"],
-                                    camera_pitch_deg=scfg["camera_pitch_deg"],
-                                    depth_arr=cur_cap["depth_arr"],
-                                    min_radius_m=float(budget["reposition_min_radius_m"]),
-                                    max_radius_m=float(budget["reposition_max_radius_m"]),
-                                    depth_center_offset_m=depth_off,
-                                    roi=(template_input["template_roi"] if selector is not None else
-                                         tgt.get("template_roi") if reference is None else
-                                         template_input["template_roi"]
-                                         if template_metadata["source"] == "live_registered_reference" else None),
-                                )
-                                start_alt = -float(cur_cap["drone_pos_ned"][2])
-                                orbit_alt = max(start_alt, float(budget["orbit_min_alt_m"]))
-                                max_standoff = float(tgt.get("max_orbit_standoff_m", budget["reposition_max_radius_m"]))
-                                orbit_r = min(max_standoff, est_r)
-                                pitch_aligned_alt = orbit_r * math.tan(math.radians(abs(float(scfg["camera_pitch_deg"]))))
-                                final_alt = max(
-                                    float(tgt["min_alt_m"]) + 6.0,
-                                    start_alt - 1.5,
-                                    min(start_alt + 1.5, pitch_aligned_alt),
-                                )
-                                wps = plan_orbit_waypoints(
-                                    drone_pos_ned=cur_cap["drone_pos_ned"],
-                                    center_ne=est_center_ne,
-                                    radius_m=orbit_r,
-                                    delta_angle_deg=angle_map[maneuver],
-                                    orbit_alt_m=orbit_alt,
-                                    final_alt_m=final_alt,
-                                    num_arc_steps=3,
-                                )
-                                print(
-                                    f"  [Active orbit] est_center_ne={np.round(est_center_ne,2).tolist()} "
-                                    f"est_r={est_r:.1f}m orbit_r={orbit_r:.1f}m final_alt={final_alt:.1f}m delta={angle_map[maneuver]}deg",
-                                    flush=True,
-                                )
-                                await _fly_orbit_waypoints(
-                                    drone,
-                                    wps,
-                                    speed_mps=float(budget["orbit_speed_mps"]),
-                                    camera_pitch_deg=scfg["camera_pitch_deg"],
-                                    deadline_mono=deadline,
-                                )
-                                if rec is not None:
-                                    rec.set_status(tgt["neutral_id"], "中继视角确认")
-                                relay_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_active_relay")
-                                relay_geom = evaluate_capture_geometry(
-                                    cam_pos_ned=relay_cap["cam_pos_ned"],
-                                    cam_rot=relay_cap["cam_rot_matrix"],
-                                    depth_arr=relay_cap["depth_arr"],
-                                    evaluation_gt=eval_gt,
-                                    scoring_cfg=scoring,
-                                    rgb_wh=tuple(cfg["rgb_resolution"]),
-                                    fov_deg=float(cfg["camera_fov_deg"]),
-                                )
-                                ep_captures.append(
-                                    {"role": "round2_relay", "capture": _part_capture_record(relay_cap, relay_geom), "geometry": relay_geom}
-                                )
-                                if tmpl_planner is not None and ref_path is not None and ref_roi is not None:
-                                    relay_check = tmpl_planner.plan_viewpoint(
-                                        template_path=ref_path,
-                                        template_roi=ref_roi,
-                                        image_path=Path(relay_cap["jpg_path"]),
-                                    )
-                                    vlm_plan_log.append({"attempt": 2, "stage": "relay_verify", **relay_check})
-                                relay_img = VLMImage(
-                                    image_id=f"{tgt['neutral_id']}-R2-RELAY",
-                                    view_type="主动换位中继视角",
-                                    image_path=Path(relay_cap["jpg_path"]),
-                                )
-                                vlm_imgs.append(relay_img)
-                                if selector is None:
-                                    relay_template = prepare_round1_template(
-                                        relay_cap, ep_dir / "relay_template", legacy_roi, reference,
-                                        capture_role="round2_relay",
-                                    )
-                                else:
-                                    relay_template = await _prepare_selected_template_async(
-                                        relay_cap, ep_dir / "selector_relay", selector,
-                                        target_id=tid, capture_role="round2_relay",
-                                    )
-                                condition_template_path, condition_template_input, condition_template_metadata = relay_template
-                                print(
-                                    f"  [Relay captured] vis={relay_geom['part_visible']} ang={relay_geom['view_angle_deg']}deg "
-                                    f"dist={relay_geom['dist_to_part_m']}m uv={relay_geom['part_pixel_uv']}",
-                                    flush=True,
-                                )
-
-                            # Closed-loop DINO visual servo approach from current (or repositioned) viewpoint
-                            rem_s = deadline - time.monotonic()
-                            if len(vlm_imgs) < max_captures and rem_s > 8.0:
-                                servo_cfg = {
-                                    **servo_defaults,
-                                    "camera_pitch_deg": scfg["camera_pitch_deg"],
-                                    "stop_dist_m": tgt_stop_dist,
-                                    "max_span_stop_dist_m": min(13.5, round(0.90 * float(scoring.get("part_clear_max_dist_m", 15.0)), 2)),
-                                    "min_alt_m": float(tgt["min_alt_m"]),
-                                    "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
-                                    **condition_template_input,
-                                    "max_duration_s": min(float(servo_defaults["max_duration_s"]), max(8.0, rem_s - 4.0)),
-                                    "controller": controller,
-                                    "cbf_config": dict(cbf_overrides or {}),
-                                    "wind_disturbance_ned": list(wind_ned_mps),
-                                }
-                                servo_res = await run_dino_visual_servo(
-                                    client=client,
-                                    drone=drone,
-                                    drone_id=drone_id,
-                                    target_id=tgt["neutral_id"],
-                                    matcher=matcher,
-                                    template_image_path=condition_template_path,
-                                    servo_cfg=servo_cfg,
-                                    collision_flags=collision_flags,
-                                    recorder=rec,
-                                    **_midrange_reselect_options(
-                                        selector, condition_template_metadata, ep_dir / "selector_midrange",
-                                        tid, midrange_reselect_depth_m, stop_on_intact_d0=False,
-                                    ),
-                                )
-                                if rec is not None:
-                                    rec.set_status(tgt["neutral_id"], "悬停近景取证")
-                                cbf_sum = servo_res.get("cbf_summary") or {}
-                                hover = None
-                                if (
-                                    controller == "cbf_qp"
-                                    and cbf_sum.get("enable_dob", True)
-                                    and cbf_sum.get("final_dob_ned_mps") is not None
-                                ):
-                                    hover = await hold_dob_hover(
-                                        drone, cbf_sum["final_dob_ned_mps"], duration_s=0.4, leave_active_s=1.2
-                                    )
-                                else:
-                                    await asyncio.sleep(0.5)
-                                close_cap = _capture_rgbd(drone, cfg["camera_id"], ep_dir / "round2_active_close")
-                                if hover is not None:
-                                    await hover["final_pulse"]
-                                close_geom = evaluate_capture_geometry(
-                                    cam_pos_ned=close_cap["cam_pos_ned"],
-                                    cam_rot=close_cap["cam_rot_matrix"],
-                                    depth_arr=close_cap["depth_arr"],
-                                    evaluation_gt=eval_gt,
-                                    scoring_cfg=scoring,
-                                    rgb_wh=tuple(cfg["rgb_resolution"]),
-                                    fov_deg=float(cfg["camera_fov_deg"]),
-                                )
-                                ep_captures.append(
-                                    {"role": "round2_close", "capture": _part_capture_record(close_cap, close_geom), "geometry": close_geom}
-                                )
-                                vlm_imgs.append(
-                                    VLMImage(
-                                        image_id=f"{tgt['neutral_id']}-R2-CLOSE",
-                                        view_type="主动抵近近景",
-                                        image_path=Path(close_cap["jpg_path"]),
-                                    )
-                                )
-                                servo_summary = {k: v for k, v in servo_res.items() if k != "trace"}
-                                (ep_dir / "servo_trace.json").write_text(
-                                    json.dumps(servo_res, indent=2, ensure_ascii=False), encoding="utf-8"
-                                )
-                                collage_items.append((f"{tid}[{vname}] C:active clear={close_geom['part_clear']}", Path(close_cap["jpg_path"])))
-                        finally:
-                            if rec is not None:
-                                video_info = rec.stop()
-                        flight_time_s = round(time.monotonic() - t_fly, 2)
-                        col_delta = collision_flags.get(drone_id, 0) - col_before
-
-                    if col_delta > 0 or (
-                        servo_summary is not None
-                        and servo_summary["stop_reason"] == "duration_limit"
-                        and math.dist(staged["position_ned"], servo_summary["final_pose_ned"]) < 0.2
-                    ):
-                        pending_reset = True
-
-                    # Final VLM assessment on collected images for this condition
-                    assessment_images = vlm_imgs
-                    assess_options = {}
-                    if vlm.backend == "lora":
-                        crop_path = template_metadata.get("selector", {}).get("whole_crop_path")
-                        assess_options["round1_crop"] = Path(crop_path) if crop_path else None
-                        servo_result = servo_summary or {}
-                        midrange = servo_result.get("midrange_reselect") or {}
-                        midrange_selector = midrange.get("selector") or {}
-                        midrange_path = midrange_selector.get("image_path")
-                        if initial_assess_mode == "midrange" and cond != "far_only":
-                            midrange_crop = midrange_selector.get("whole_crop_path")
-                            midrange_reference = next((
-                                Path(path) for path in (midrange_crop, midrange_path) if path and Path(path).is_file()
-                            ), None)
-                            midrange_img = None
-                            if midrange_reference is not None or (detect_round1_only and len(vlm_imgs) > 1):
-                                assess_options["round1_crop"] = midrange_reference
-                                assessment_images = vlm_imgs[1:]
-                            if midrange_reference is not None:
-                                midrange_img = VLMImage(
-                                    image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
-                                    image_path=midrange_reference,
-                                )
-                                assessment_images = [*assessment_images[:-1], midrange_img, assessment_images[-1]]
-                            if servo_result.get("stop_reason") == "midrange_intact_d0":
-                                assess_options["round1_crop"] = midrange_reference
-                                single_view = midrange_img if vlm.input_mode == "both_crop" else None
-                                assessment_images = [single_view or vlm_imgs[-1]]
-                        elif vlm.input_mode == "both" and servo_summary:
-                            if midrange_path and Path(midrange_path).is_file():
-                                assessment_images = [*vlm_imgs[:-1], VLMImage(
-                                    image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
-                                    image_path=Path(midrange_path),
-                                ), vlm_imgs[-1]]
-                    assess = vlm.assess_damage(
-                        neutral_id=tgt["neutral_id"],
-                        target_class_hint=tgt["target_class_hint"],
-                        focus_part_request=tgt["focus_part_request"],
-                        images=assessment_images,
-                        condition_label=cond,
-                        **assess_options,
+                effective_stop_dist = (
+                    float(servo_summary.get("effective_stop_dist_m", tgt_stop_dist))
+                    if servo_summary is not None else tgt_stop_dist
+                )
+                trial = {
+                    "target_id": tid,
+                    "neutral_id": tgt["neutral_id"],
+                    "damage_gt": eval_gt["damage_gt"],
+                    "severity_gt": severity_gt,
+                    "view_regime": vname,
+                    "condition": cond,
+                    "maneuver_taken": maneuver_taken,
+                    "servo_stop_reason": servo_summary.get("stop_reason") if servo_summary else None,
+                    "final_depth_m": final_depth_m,
+                    "nominal_stop_dist_m": tgt_stop_dist,
+                    "target_stop_dist_m": effective_stop_dist,
+                    "stop_dist_err_m": round(abs(float(final_depth_m) - effective_stop_dist), 3) if final_depth_m is not None else None,
+                    "best_part_visible": best_vis,
+                    "best_part_clear": best_clear,
+                    "best_legacy_part_visible": any(c["geometry"]["legacy_part_visible"] for c in ep_captures),
+                    "best_legacy_part_clear": any(c["geometry"]["legacy_part_clear"] for c in ep_captures),
+                    "best_dist_to_part_m": round(best_dist, 3) if best_dist is not None else None,
+                    "part_scoring_available": bool(eval_gt.get("part_scoring_available", True)),
+                    "verdict": verdict,
+                    "damage_severity": assess.result["damage_severity"],
+                    "damaged_parts": assess.result.get("damaged_parts", []),
+                    "vlm_part_clearly_visible": assess.result["part_clearly_visible"],
+                    "verdict_correct": verdict_correct,
+                    "flight_time_s": flight_time_s,
+                    "total_wall_time_s": round(time.monotonic() - ep_start, 2),
+                    "num_captures": len(vlm_imgs),
+                    "collisions": int(col_delta),
+                    "vlm_plan_log": vlm_plan_log,
+                    "vlm_assessment": {
+                        "latency_ms": round(assess.latency_ms, 1),
+                        "result": assess.result,
+                    },
+                    "servo_summary": servo_summary,
+                    "round1_template": template_metadata,
+                    "servo_template": servo_template_metadata if servo_summary is not None else None,
+                    "video": video_info,
+                    "captures": ep_captures,
+                }
+                if "lora_level" in assess.result:
+                    trial["final_lora_level"] = assess.result["lora_level"]
+                pred_lvl = _normalize_severity_level(assess.result.get("lora_level", assess.result["damage_severity"]))
+                trial["severity_correct"] = pred_lvl == severity_gt if severity_gt else None
+                trial["severity_mae"] = abs(_SEVERITY_ORD[pred_lvl] - _SEVERITY_ORD[severity_gt]) if severity_gt and pred_lvl else None
+                if selector is not None:
+                    trial["selector_relay"] = (
+                        servo_template_metadata["selector"]
+                        if servo_template_metadata["capture_role"] == "round2_relay" else None
                     )
-                    verdict = assess.result["verdict"]
-                    verdict_correct = score_verdict_correct(verdict, eval_gt["damage_gt"])
-
-                    best_clear = any(c["geometry"]["part_clear"] for c in ep_captures)
-                    best_vis = any(c["geometry"]["part_visible"] for c in ep_captures)
-                    vis_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures if c["geometry"]["part_visible"]]
-                    all_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures
-                                 if c["geometry"]["dist_to_part_m"] is not None]
-                    best_dist = min(vis_dists or all_dists, default=None)
-                    final_depth_m = servo_summary.get("final_depth_m") if servo_summary else None
-                    if final_depth_m is None and len(ep_captures) > 1:
-                        final_depth_m = ep_captures[-1]["geometry"].get("center_depth_m")
-
-                    effective_stop_dist = (
-                        float(servo_summary.get("effective_stop_dist_m", tgt_stop_dist))
-                        if servo_summary is not None else tgt_stop_dist
-                    )
-                    trial = {
-                        "target_id": tid,
-                        "neutral_id": tgt["neutral_id"],
-                        "damage_gt": eval_gt["damage_gt"],
-                        "severity_gt": severity_gt,
-                        "view_regime": vname,
-                        "condition": cond,
-                        "maneuver_taken": maneuver_taken,
-                        "servo_stop_reason": servo_summary.get("stop_reason") if servo_summary else None,
-                        "final_depth_m": final_depth_m,
-                        "nominal_stop_dist_m": tgt_stop_dist,
-                        "target_stop_dist_m": effective_stop_dist,
-                        "stop_dist_err_m": round(abs(float(final_depth_m) - effective_stop_dist), 3) if final_depth_m is not None else None,
-                        "best_part_visible": best_vis,
-                        "best_part_clear": best_clear,
-                        "best_legacy_part_visible": any(c["geometry"]["legacy_part_visible"] for c in ep_captures),
-                        "best_legacy_part_clear": any(c["geometry"]["legacy_part_clear"] for c in ep_captures),
-                        "best_dist_to_part_m": round(best_dist, 3) if best_dist is not None else None,
-                        "part_scoring_available": bool(eval_gt.get("part_scoring_available", True)),
-                        "verdict": verdict,
-                        "damage_severity": assess.result["damage_severity"],
-                        "damaged_parts": assess.result.get("damaged_parts", []),
-                        "vlm_part_clearly_visible": assess.result["part_clearly_visible"],
-                        "verdict_correct": verdict_correct,
-                        "flight_time_s": flight_time_s,
-                        "total_wall_time_s": round(time.monotonic() - t_cond_start, 2),
-                        "num_captures": len(vlm_imgs),
-                        "collisions": int(col_delta),
-                        "vlm_plan_log": vlm_plan_log,
-                        "vlm_assessment": {
-                            "latency_ms": round(assess.latency_ms, 1),
-                            "result": assess.result,
-                        },
-                        "servo_summary": servo_summary,
-                        "round1_template": template_metadata,
-                        "servo_template": condition_template_metadata if servo_summary is not None else None,
-                        "video": video_info,
-                        "captures": ep_captures,
-                    }
-                    if "lora_level" in assess.result:
-                        level = assess.result["lora_level"]
-                        trial["final_lora_level"] = level
-                        trial["severity_correct"] = level == severity_gt if severity_gt is not None else None
-                    elif severity_gt is not None:
-                        pred_lvl = _normalize_severity_level(assess.result.get("damage_severity"))
-                        if pred_lvl is not None:
-                            trial["severity_correct"] = pred_lvl == severity_gt
-                    if selector is not None:
-                        trial["selector_relay"] = (
-                            condition_template_metadata["selector"]
-                            if condition_template_metadata["capture_role"] == "round2_relay" else None
-                        )
-                    trials.append(trial)
-                    distance_label = f"{best_dist:.2f}m" if best_dist is not None else "—"
-                    sev_note = (
-                        f" sev={trial.get('final_lora_level') or _normalize_severity_level(trial.get('damage_severity'))}"
-                        f"(gt={severity_gt}, ok={trial.get('severity_correct')})"
-                        if severity_gt is not None else ""
-                    )
-                    print(
-                        f"  [{cond}] clear={best_clear} dist={distance_label} stop_d={final_depth_m} "
-                        f"verdict={verdict} (gt={eval_gt['damage_gt']}, ok={verdict_correct}){sev_note} "
-                        f"t={flight_time_s}s caps={len(vlm_imgs)} col={col_delta}",
-                        flush=True,
-                    )
-                    # Checkpoint incrementally so partial progress is never lost
-                    (out_dir / "trials_partial.json").write_text(
-                        json.dumps(trials, indent=2, ensure_ascii=False), encoding="utf-8"
-                    )
+                trials.append(trial)
+                distance_label = f"{best_dist:.2f}m" if best_dist is not None else "—"
+                sev_note = (
+                    f" sev={trial.get('final_lora_level') or _normalize_severity_level(trial.get('damage_severity'))}"
+                    f"(gt={severity_gt}, ok={trial.get('severity_correct')})"
+                    if severity_gt is not None else ""
+                )
+                print(
+                    f"  [{cond}] clear={best_clear} dist={distance_label} stop_d={final_depth_m} "
+                    f"verdict={verdict} (gt={eval_gt['damage_gt']}, ok={verdict_correct}){sev_note} "
+                    f"t={flight_time_s}s caps={len(vlm_imgs)} col={col_delta}",
+                    flush=True,
+                )
+                # Checkpoint incrementally so partial progress is never lost
+                (out_dir / "trials_partial.json").write_text(
+                    json.dumps(trials, indent=2, ensure_ascii=False), encoding="utf-8"
+                )
     finally:
         try:
             vlm.close()
@@ -2458,7 +2314,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--frozen-round1-dir", type=Path, help="Shared live captures indexed by target ID")
     p.add_argument("--roi-source", choices=("preset", "lora_27b"), default="preset")
     p.add_argument("--initial-assess-mode", choices=("far", "midrange"), default="far",
-                   help="For lora_27b, defer assessment to midrange when far_only is excluded")
+                   help="For lora_27b, defer assessment to midrange and use the far frame for detection only")
     p.add_argument("--template-overrides", type=Path, help="JSON mapping target IDs to damage_roi_norm")
     p.add_argument("--selector-ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--selector-ssh-key", default=DEFAULT_SSH_KEY)
@@ -2467,16 +2323,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="Recheck D0 at this range in meters; values <= 0 disable re-selection")
     p.add_argument("--targets", nargs="*", default=None, help="Filter target IDs (default: all 4)")
     p.add_argument("--views", nargs="*", choices=("direct", "occluded"), default=None)
-    p.add_argument("--conditions", nargs="*", choices=("far_only", "preset_recheck", "active_viewpoint"), default=None)
     p.add_argument("--vlm", choices=("ollama", "mock", "none", "lora"), default="ollama")
     p.add_argument("--vlm-input-mode", choices=LORA_INPUT_MODES, default="both",
                    help="LoRA views: both (all collected views), both_crop (Round-1 crop and last view), "
                         "or close_only (last view)")
     p.add_argument(
         "--planner",
-        choices=("vlm", "template"),
+        choices=("vlm", "template", "none"),
         default="vlm",
-        help="Active viewpoint planner: 'vlm' (remote server) or 'template' (standalone onboard DINOv2, zero server).",
+        help="Viewpoint planner: VLM, onboard DINO reference matching, or direct approach.",
     )
     p.add_argument(
         "--template-dir",
@@ -2510,7 +2365,6 @@ def main(argv: list[str] | None = None) -> None:
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     sel_t = set(args.targets) if args.targets else None
     sel_v = set(args.views) if args.views else None
-    sel_c = set(args.conditions) if args.conditions else None
 
     if args.mode == "verify-starts":
         asyncio.run(
@@ -2549,7 +2403,6 @@ def main(argv: list[str] | None = None) -> None:
                 template_dir=args.template_dir,
                 selected_targets=sel_t,
                 selected_views=sel_v,
-                selected_conditions=sel_c,
                 record_video=args.record_video,
                 controller=args.controller,
                 cbf_overrides=cbf_overrides,

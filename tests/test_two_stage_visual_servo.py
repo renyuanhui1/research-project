@@ -305,7 +305,7 @@ class TwoStageServoTests(unittest.TestCase):
                 self.assertEqual(len(result["trace"]), 1)
                 self.assertEqual(result["trace"][0]["midrange_reselect"], status)
                 self.assertEqual(result["trace"][0]["cmd_body"], [0.0] * 4)
-                recorder.set_status.assert_called_with("part", "中距离复核完好，提前结案")
+                recorder.set_status.assert_called_with("part", "中距确认完好 · 结束巡检")
 
     def test_midrange_reselection_yields_to_depth_guard(self):
         callback = Mock()

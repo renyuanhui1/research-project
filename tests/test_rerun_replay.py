@@ -211,7 +211,7 @@ class TestRerunReplay(unittest.TestCase):
             try:
                 ok, frame = capture.read()
                 self.assertTrue(ok)
-                self.assertEqual(frame.shape, (360, 1280, 3))
+                self.assertEqual(frame.shape, (400, 1280, 3))
             finally:
                 capture.release()
 
@@ -224,28 +224,34 @@ class TestRerunReplay(unittest.TestCase):
             self.assertAlmostEqual(replay["playback_duration_s"],
                                    info["frame_monotonic_s"][-1] - info["frame_monotonic_s"][0], delta=0.001)
 
-    def test_harbor_video_draws_only_front_camera_geometry(self) -> None:
+    def test_harbor_video_renders_minimal_public_hud_and_front_geometry(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            rec = HarborVideoRecorder(Path(td) / "clean.mp4", title="任务2｜目标 A", encode_h264=False)
+            rec = HarborVideoRecorder(Path(td) / "clean.mp4", title="海港 · 部件抵近巡检", encode_h264=False)
             try:
-                rec.set_title("屋面巡检")
-                rec.set_status("neutral_id", "检测到屋面破损")
+                rec.set_status("SECRET_ID_999", "高空斜视抵近")
+                rec.set_altitude(74.8)
+                base_with_no_badge = rec._compose_frame()
+                self.assertEqual(base_with_no_badge.shape, (400, 1280, 3))
+                # Internal badges must remain hidden (zero pixel change).
                 rec.set_badge("B:预设直飞")
-                blank = np.full((360, 1280, 3), (24, 28, 34), dtype=np.uint8)
-                blank[:, 639:641] = (60, 72, 88)
-                np.testing.assert_array_equal(rec._compose_frame(), blank)
+                np.testing.assert_array_equal(rec._compose_frame(), base_with_no_badge)
+
+                # Altitude updates change ONLY the 40 px header bar (right side).
+                rec.set_altitude(29.5)
+                alt_updated = rec._compose_frame()
+                np.testing.assert_array_equal(alt_updated[40:], base_with_no_badge[40:])
+                self.assertFalse(np.array_equal(alt_updated[:40, 1000:], base_with_no_badge[:40, 1000:]))
 
                 chase = np.full((360, 640, 3), (30, 75, 120), dtype=np.uint8)
                 front = np.full_like(chase, 80)
                 rec.ingest_frame_bgr("chase", chase)
                 rec.ingest_frame_bgr("front", front)
-                clean = np.concatenate((chase, front), axis=1)
-                clean[:, 639:641] = blank[:, 639:641]
                 rec.set_line_overlay({"has_roof_damage": False})
-                np.testing.assert_array_equal(rec._compose_frame(), clean)
+                clean_full = rec._compose_frame()
+                clean = clean_full[40:]
 
                 rec.set_line_overlay({"has_roof_damage": True, "damage_u_start": 0.25, "damage_u_end": 0.75})
-                line_frame = rec._compose_frame()
+                line_frame = rec._compose_frame()[40:]
                 span = np.zeros(clean.shape[:2], dtype=bool)
                 span[19:342, 799:1122] = True
                 np.testing.assert_array_equal(line_frame[~span], clean[~span])
@@ -258,7 +264,7 @@ class TestRerunReplay(unittest.TestCase):
                 gap[8:15, 16:24] = True
                 rec.set_servo_overlay("neutral_id", {"mode": "opening", "gap_mask": gap, "cx": 0.0, "cy": 0.0,
                                                       "locked": True, "badge": "屋面", "phase_cn": "垂直穿洞"})
-                opening = rec._compose_frame()
+                opening = rec._compose_frame()[40:]
                 marker = np.zeros_like(span)
                 marker[165:195, 945:975] = True
                 tinted = marker.copy()
@@ -270,7 +276,7 @@ class TestRerunReplay(unittest.TestCase):
                 rec.set_servo_overlay("neutral_id", {"mode": "dino", "cx": 0.0, "cy": 0.0, "locked": False,
                                                       "search_roi": [0.25, 0.25, 0.75, 0.75], "badge": "屋面",
                                                       "sim_2d": np.eye(8), "cmd_down": 1.5})
-                dino = rec._compose_frame()
+                dino = rec._compose_frame()[40:]
                 roi = marker.copy()
                 roi[89:92, 799:1121] = roi[268:271, 799:1121] = True
                 roi[89:271, 799:802] = roi[89:271, 1118:1121] = True

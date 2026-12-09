@@ -1,10 +1,7 @@
-"""Coastal Harbor Task 3: Continuous Linear Eave Inspection & Damage Boundary Localization.
+"""Task 3: Continuous linear surface inspection and damage localization.
 
-Flies continuously from s = 0 m to s = 32.2 m along a warehouse roof eave, capturing
-synchronized RGB-D frames at fixed along-track spacing, then evaluates:
-1. Effective coverage ratio & missed-segment count via independent camera-to-line projection
-2. Continuous along-track damage localization (start/end boundary error in meters & interval IoU)
-   by fusing VLM per-frame horizontal damage-span detections projected onto the reference line.
+The autonomous scan follows onboard RGB-D and odometry after visual approach.
+A reference line and damage intervals are used to score captured frames offline.
 """
 
 from __future__ import annotations
@@ -45,8 +42,10 @@ from harbor.part_recheck import (
     _load_harbor_runtime_scene,
     _midrange_reselect_options,
     _prepare_selected_template_async,
+    _scene_label,
     _stage_drone_at_start,
     _strip_runtime_arrays,
+    infer_scene_name,
     quat_wxyz_to_rot,
     ue_to_ned,
 )
@@ -118,13 +117,15 @@ def get_line_frame_prompts(surface_mode: str, neutral_id: str, frame_idx: int, i
     return system, user + f"请检查{_LINE_SURFACES[mode]}，报告可见损伤在画面水平方向 [0.0, 1.0] 的起止比例。"
 
 
-def _robust_linear_trend(x: np.ndarray, values: np.ndarray) -> np.ndarray:
+def _robust_linear_trend(
+    x: np.ndarray, values: np.ndarray, *, predict_at: np.ndarray | None = None,
+) -> np.ndarray:
     """Theil–Sen slope and median intercept for unevenly visible line samples."""
     i, j = np.triu_indices(len(x), k=1)
     delta = x[j] - x[i]
     valid = np.abs(delta) > 1e-9
     slope = float(np.median((values[j[valid]] - values[i[valid]]) / delta[valid])) if np.any(valid) else 0.0
-    return slope * x + float(np.median(values - slope * x))
+    return slope * (x if predict_at is None else predict_at) + float(np.median(values - slope * x))
 
 
 def line_point_ue(line_spec: dict[str, Any], s_m: float) -> np.ndarray:
@@ -207,21 +208,21 @@ def evaluate_line_coverage_and_damage(
         cam_p = fr["capture"]["cam_pos_ned"]
         cam_rot = quat_wxyz_to_rot(*fr["capture"]["cam_rot_wxyz"])
         vlm_res = fr.get("vlm_result") or {}
-        has_dmg = bool(vlm_res.get("has_roof_damage", False))
         damage_s = vlm_res.get("damage_s_intervals_m")
-        u0 = float(vlm_res.get("damage_u_start", 0.0))
-        u1 = float(vlm_res.get("damage_u_end", 0.0))
-        if u1 < u0:
-            u0, u1 = u1, u0
+        damage_u = vlm_res.get("damage_u_spans")
+        if damage_u is None and damage_s is None and vlm_res.get("has_roof_damage"):
+            u0, u1 = sorted(float(vlm_res.get(key, 0.0)) for key in ("damage_u_start", "damage_u_end"))
+            damage_u = [(u0, u1)]
 
         for idx, pt_ue in enumerate(bin_pts):
             proj = project_line_point(pt_ue=pt_ue, cam_pos_ned=cam_p, cam_rot=cam_rot, rgb_wh=rgb_wh, fov_deg=fov_deg)
             if proj["in_frame"] and proj["gsd_cm_px"] is not None and proj["gsd_cm_px"] <= max_gsd:
                 seen_counts[idx] += 1
-                if damage_s is not None:
+                if damage_u is not None:
+                    if proj["u_norm"] is not None:
+                        dmg_votes[idx] += any(a <= proj["u_norm"] <= b for a, b in damage_u)
+                elif damage_s is not None:
                     dmg_votes[idx] += any(a <= centers[idx] <= b for a, b in damage_s)
-                elif has_dmg and proj["u_norm"] is not None and (u0 <= proj["u_norm"] <= u1):
-                    dmg_votes[idx] += 1
 
     covered = seen_counts > 0
     coverage_ratio = float(covered.mean()) if n_bins > 0 else 0.0
@@ -444,6 +445,44 @@ def analyze_line_frame_rgbd(
     )
 
 
+def _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing):
+    """Detect crater cores and neighboring cracks on a metric, rectified road grid."""
+    spans = []
+    dh, dw = depth.shape
+    measured = cv2.remap(depth, u * dw - 0.5, v * dh - 0.5, cv2.INTER_LINEAR)
+    residual = measured - np.linalg.norm(plane, axis=2)
+    ground = in_frame & np.isfinite(residual) & (np.abs(residual) < 1.5)
+    if ground.any():
+        delta = np.abs(residual - np.median(residual[ground]))
+        rgb_h, rgb_w = rgb.shape[:2]
+        colors = cv2.remap(rgb, u * rgb_w - 0.5, v * rgb_h - 0.5, cv2.INTER_LINEAR)
+        pavement = cv2.cvtColor(colors, cv2.COLOR_BGR2GRAY)
+        narrow = cv2.morphologyEx(pavement, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        # Remove bright paint before measuring crater-scale contrast. The gray core and
+        # its depth deviation seed the nearby thin cracks, suppressing unrelated joints.
+        pavement = cv2.GaussianBlur(pavement, (0, 0), 3)
+        pavement = cv2.morphologyEx(pavement, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+        broad = cv2.morphologyEx(pavement, cv2.MORPH_BLACKHAT, np.ones((101, 101), np.uint8))
+        neutral = np.ptp(colors, axis=2) <= np.maximum(10, 0.12 * pavement)
+        seed = ground & neutral & ((broad >= 23) | ((broad >= 12) & (delta >= 0.035)))
+        seed = cv2.morphologyEx(seed.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(seed)
+        cracks = ground & (narrow >= 24)
+        for label, (x, y, width, height, area) in enumerate(stats[1:], start=1):
+            if area * spacing**2 < 0.5 or max(width, height) > 3 * min(width, height):
+                continue
+            component = labels[y:y + height, x:x + width] == label
+            if np.percentile(delta[y:y + height, x:x + width][component], 65) < 0.012:
+                continue
+            a, b = max(0, x - width), min(u.shape[1], x + 2 * width)
+            r0, r1 = max(0, y - height), min(u.shape[0], y + 2 * height)
+            columns = np.flatnonzero(cracks[r0:r1, a:b].sum(axis=0) >= 2) + a
+            left = min(x, int(columns[0])) if columns.size else x
+            right = max(x + width - 1, int(columns[-1])) if columns.size else x + width - 1
+            spans.append((left, right))
+    return bool(ground.any()), spans
+
+
 def analyze_line_frame_hybrid(
     *, capture: dict[str, Any], line_spec: dict[str, Any],
     rgb_wh: tuple[int, int] = (1920, 1080), fov_deg: float = 90.0,
@@ -488,39 +527,8 @@ def analyze_line_frame_hybrid(
             u = (0.5 + focal * plane[..., 1] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
             v = (0.5 + focal * aspect * plane[..., 2] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
             in_frame = (plane[..., 0] > 0.1) & (u > 0.04) & (u < 0.96) & (v > 0.04) & (v < 0.96)
-            dh, dw = depth.shape
-            measured = cv2.remap(depth, u * dw - 0.5, v * dh - 0.5, cv2.INTER_LINEAR)
-            residual = measured - np.linalg.norm(plane, axis=2)
-            ground = in_frame & np.isfinite(residual) & (np.abs(residual) < 1.5)
-            visible = bool(ground.any())
-            if visible:
-                delta = np.abs(residual - np.median(residual[ground]))
-                rgb_h, rgb_w = rgb.shape[:2]
-                colors = cv2.remap(rgb, u * rgb_w - 0.5, v * rgb_h - 0.5, cv2.INTER_LINEAR)
-                pavement = cv2.cvtColor(colors, cv2.COLOR_BGR2GRAY)
-                narrow = cv2.morphologyEx(pavement, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
-                # Remove bright paint before measuring crater-scale contrast. The gray core and
-                # its depth deviation seed the nearby thin cracks, suppressing unrelated joints.
-                pavement = cv2.GaussianBlur(pavement, (0, 0), 3)
-                pavement = cv2.morphologyEx(pavement, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
-                broad = cv2.morphologyEx(pavement, cv2.MORPH_BLACKHAT, np.ones((101, 101), np.uint8))
-                neutral = np.ptp(colors, axis=2) <= np.maximum(10, 0.12 * pavement)
-                seed = ground & neutral & ((broad >= 23) | ((broad >= 12) & (delta >= 0.035)))
-                seed = cv2.morphologyEx(seed.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-                _, labels, stats, _ = cv2.connectedComponentsWithStats(seed)
-                cracks = ground & (narrow >= 24)
-                for label, (x, y, width, height, area) in enumerate(stats[1:], start=1):
-                    if area * spacing**2 < 0.5 or max(width, height) > 3 * min(width, height):
-                        continue
-                    component = labels[y:y + height, x:x + width] == label
-                    if np.percentile(delta[y:y + height, x:x + width][component], 65) < 0.012:
-                        continue
-                    a, b = max(0, x - width), min(len(samples_s), x + 2 * width)
-                    r0, r1 = max(0, y - height), min(len(offsets), y + 2 * height)
-                    columns = np.flatnonzero(cracks[r0:r1, a:b].sum(axis=0) >= 2) + a
-                    left = min(x, int(columns[0])) if columns.size else x
-                    right = max(x + width - 1, int(columns[-1])) if columns.size else x + width - 1
-                    spans.append([float(samples_s[left]), float(samples_s[right])])
+            visible, columns = _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing)
+            spans = [[float(samples_s[left]), float(samples_s[right])] for left, right in columns]
 
     endpoints = [project_line_point(pt_ue=line_point_ue(line_spec, s), cam_pos_ned=cam_p, cam_rot=cam_rot,
                                     rgb_wh=rgb_wh, fov_deg=fov_deg)["u_norm"] for span in spans for s in span]
@@ -531,6 +539,184 @@ def analyze_line_frame_hybrid(
         "damage_u_end": round(min(1.0, max(us)), 3) if us else 0.0,
         "damage_description": f"RGB 与深度道面异常（{len(spans)} 段）" if spans else "道面无连续异常",
     }, (time.perf_counter() - t0) * 1000.0
+
+
+def _depth_image(capture: dict[str, Any]) -> np.ndarray:
+    depth = capture.get("depth_arr")
+    if depth is None:
+        with np.load(capture["npz_path"]) as depth_file:
+            depth = depth_file["depth_m"]
+    return np.asarray(depth[..., 0] if depth.ndim == 3 else depth, dtype=np.float32)
+
+
+def _valid_depth(depth: np.ndarray) -> np.ndarray:
+    return np.isfinite(depth) & (depth > 0.2) & (depth < 500.0)
+
+
+def _central_patch(image: np.ndarray, u0: float, u1: float, v0: float, v1: float) -> np.ndarray:
+    height, width = image.shape[:2]
+    return image[int(v0 * height):math.ceil(v1 * height), int(u0 * width):math.ceil(u1 * width)]
+
+
+def _nadir_depth(
+    depth: np.ndarray, focal: float, aspect: float, cam_rot: np.ndarray | None = None,
+) -> tuple[float | None, bool]:
+    """Measure nadir vertical ground clearance and check whether the center rays agree on a ground plane."""
+    height, width = depth.shape
+    ray_u = ((np.arange(width) + 0.5) / width - 0.5) / focal
+    ray_v = ((np.arange(height) + 0.5) / height - 0.5) / (focal * aspect)
+    center = _central_patch(depth, 0.4, 0.6, 0.4, 0.6)
+    valid = _valid_depth(center)
+    if np.count_nonzero(valid) < max(4, center.size * 0.6):
+        return None, False
+    ray_norm = np.sqrt(1.0 + ray_v[:, None] ** 2 + ray_u[None, :] ** 2)
+    if cam_rot is not None:
+        ru = _central_patch(np.broadcast_to(ray_u[None, :], (height, width)), 0.4, 0.6, 0.4, 0.6)
+        rv = _central_patch(np.broadcast_to(ray_v[:, None], (height, width)), 0.4, 0.6, 0.4, 0.6)
+        rn = _central_patch(ray_norm, 0.4, 0.6, 0.4, 0.6)
+        # World +Z (down) component of each unit camera ray
+        down_cos = (cam_rot[2, 0] + cam_rot[2, 1] * ru + cam_rot[2, 2] * rv) / rn
+        vertical = center * np.maximum(down_cos, 0.2)
+    else:
+        vertical = center / _central_patch(ray_norm, 0.4, 0.6, 0.4, 0.6)
+    low, high = np.percentile(vertical[valid], [10, 90])
+    agl = float(np.median(vertical[valid]))
+    # Tolerate shallow runway craters (up to ~0.6 m) and brief braking tilt while still rejecting walls/cliffs.
+    return agl, bool(high - low < max(2.0, 0.12 * agl))
+
+
+def _tarmac_fraction(rgb: np.ndarray) -> float:
+    strip = _central_patch(rgb, 0.35, 0.65, 0.4, 0.6)
+    hsv = cv2.cvtColor(strip, cv2.COLOR_BGR2HSV)
+    sat = hsv[..., 1]
+    val = hsv[..., 2]
+    return float(np.mean((sat <= 75) & (val >= 25) & (val <= 240)))
+
+
+def _damage_span_result(visible: bool, spans: list[list[float]], description: str) -> dict[str, Any]:
+    return {
+        "roof_visible": visible,
+        "has_roof_damage": bool(spans),
+        "damage_u_start": min(a for a, _ in spans) if spans else 0.0,
+        "damage_u_end": max(b for _, b in spans) if spans else 0.0,
+        "damage_u_spans": spans,
+        "damage_description": description,
+    }
+
+
+def analyze_line_frame_rgbd_local(
+    *, capture: dict[str, Any], surface_mode: str = "eave",
+    rgb_wh: tuple[int, int] = (1920, 1080), fov_deg: float = 90.0,
+    residual_thresh_m: float | None = None,
+) -> tuple[dict[str, Any], float]:
+    """Find contiguous depth deviations across the observed surface in image coordinates."""
+    t0 = time.perf_counter()
+    mode = _surface_mode(surface_mode)
+    runway = mode == "runway"
+    threshold = (0.22 if runway else 0.45) if residual_thresh_m is None else residual_thresh_m
+    depth = _depth_image(capture)
+    focal = 0.5 / math.tan(math.radians(fov_deg) / 2.0)
+    aspect = rgb_wh[0] / rgb_wh[1]
+    height, width = depth.shape
+    columns = np.arange(math.ceil(0.06 * width), math.floor(0.94 * width))
+    columns = columns[np.linspace(0, len(columns) - 1, 161, dtype=int)] if len(columns) > 161 else columns
+    u = (columns + 0.5) / width
+    v0, v1 = (0.43, 0.57) if runway else (0.42, 0.58)
+    row0, row1 = int(v0 * height), math.ceil(v1 * height)
+    band = depth[row0:row1, columns]
+    ray_norm_sq = 1.0 + ((u - 0.5) / focal) ** 2
+    if runway:
+        v = (np.arange(row0, row1) + 0.5) / height
+        ray_norm_sq = ray_norm_sq + (((v - 0.5) / (focal * aspect)) ** 2)[:, None]
+    valid = _valid_depth(band)
+    z = np.ma.median(np.ma.array(band / np.sqrt(ray_norm_sq), mask=~valid), axis=0).filled(np.nan)
+    foreground = np.isfinite(z) & (valid.sum(axis=0) >= max(1, band.shape[0] * 0.5))
+    trend_all: np.ndarray | None = None
+    if not runway and np.count_nonzero(foreground) >= 4:
+        # Use shallow intact roof columns to fit the slope, then trim only off-building background
+        # outside the leftmost/rightmost roof columns so deep interior roof breaches stay flagged.
+        gap_drop_thresh_m = 4.0
+        near = foreground & (z <= np.percentile(z[foreground], 25) + gap_drop_thresh_m)
+        if np.count_nonzero(near) >= 4:
+            trend_all = _robust_linear_trend(u[near], z[near], predict_at=u)
+            offset = z - trend_all
+            on_roof = foreground & (offset <= np.percentile(offset[near], 25) + gap_drop_thresh_m)
+            roof_idx = np.flatnonzero(on_roof)
+            if roof_idx.size >= 4:
+                foreground[:roof_idx[0]] = False
+                foreground[roof_idx[-1] + 1:] = False
+            else:
+                foreground = on_roof
+        else:
+            foreground = near
+    visible = bool(np.count_nonzero(foreground) >= 4)
+    spans = []
+    if visible:
+        trend = trend_all[foreground] if trend_all is not None else _robust_linear_trend(u[foreground], z[foreground])
+        flags = np.zeros(len(u), dtype=bool)
+        flags[foreground] = np.abs(z[foreground] - trend) > threshold
+        indices = np.flatnonzero(flags)
+        runs = np.split(indices, np.flatnonzero(np.diff(indices) > 1) + 1)
+        edges = np.r_[u[0], (u[:-1] + u[1:]) / 2.0, u[-1]]
+        spans = [[round(float(edges[run[0]]), 3), round(float(edges[run[-1] + 1]), 3)] for run in runs if len(run) >= 3]
+    desc = f"RGB-D 深度异常（{len(spans)} 段）" if spans else "巡检面深度平稳" if visible else "巡检面有效深度采样不足"
+    return _damage_span_result(visible, spans, desc), (time.perf_counter() - t0) * 1000.0
+
+
+def analyze_line_frame_hybrid_local(
+    *, capture: dict[str, Any], rgb_wh: tuple[int, int] = (1920, 1080),
+    fov_deg: float = 90.0, road_width_m: float = 20.0,
+) -> tuple[dict[str, Any], float]:
+    """Rectify nadir RGB-D on a metric horizontal plane in the camera's local axes (zero line_spec)."""
+    t0 = time.perf_counter()
+    rgb = cv2.imread(str(capture["jpg_path"]))
+    if rgb is None:
+        raise FileNotFoundError(capture["jpg_path"])
+    depth = _depth_image(capture)
+    focal = 0.5 / math.tan(math.radians(fov_deg) / 2.0)
+    aspect = rgb_wh[0] / rgb_wh[1]
+    cam_rot = quat_wxyz_to_rot(*capture["cam_rot_wxyz"]) if capture.get("cam_rot_wxyz") else None
+    agl, planar = _nadir_depth(depth, focal, aspect, cam_rot=cam_rot)
+    spans = []
+    visible = False
+    if agl is not None and planar:
+        spacing = 0.045
+        half_along = 0.46 * agl / focal
+        half_side = min(10.0, 0.46 * road_width_m, 0.46 * agl / (focal * aspect))
+        along = np.arange(-half_along, half_along + spacing, spacing, dtype=np.float32)
+        side = np.arange(-half_side, half_side + spacing, spacing, dtype=np.float32)
+        if len(along) >= 3 and len(side) >= 3:
+            if cam_rot is not None:
+                # Use camera orientation to rectify onto the true horizontal ground plane even under braking tilt.
+                along_w = np.array([cam_rot[0, 1], cam_rot[1, 1], 0.0], dtype=float)
+                norm_a = float(np.linalg.norm(along_w))
+                along_w = along_w / norm_a if norm_a > 1e-6 else np.array([0.0, 1.0, 0.0])
+                side_w = np.array([-along_w[1], along_w[0], 0.0], dtype=float)
+                base_cam = (np.array([0.0, 0.0, agl]) @ cam_rot).astype(np.float32)
+                a_cam = (along_w @ cam_rot).astype(np.float32)
+                s_cam = (side_w @ cam_rot).astype(np.float32)
+                plane = base_cam + along[None, :, None] * a_cam + side[:, None, None] * s_cam
+                u = (0.5 + focal * plane[..., 1] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
+                v = (0.5 + focal * aspect * plane[..., 2] / np.maximum(plane[..., 0], 0.1)).astype(np.float32)
+                in_frame = (plane[..., 0] > 0.1) & (u > 0.04) & (u < 0.96) & (v > 0.04) & (v < 0.96)
+                visible, columns = _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing)
+                mid_r = len(side) // 2
+                spans = sorted(
+                    [round(float(np.clip(min(u[mid_r, a], u[mid_r, b]), 0.0, 1.0)), 3),
+                     round(float(np.clip(max(u[mid_r, a], u[mid_r, b]), 0.0, 1.0)), 3)]
+                    for a, b in columns
+                )
+            else:
+                y_cam, minus_z_cam = np.meshgrid(along, side)
+                plane = np.stack((np.full_like(y_cam, agl), y_cam, -minus_z_cam), axis=2)
+                u = 0.5 + focal * y_cam / agl
+                v = 0.5 - focal * aspect * minus_z_cam / agl
+                in_frame = (u > 0.04) & (u < 0.96) & (v > 0.04) & (v < 0.96)
+                visible, columns = _detect_road_damage(rgb, depth, plane, u, v, in_frame, spacing)
+                spans = sorted([round(float(u[0, a]), 3), round(float(u[0, b]), 3)] for a, b in columns)
+    result = _damage_span_result(visible, spans, f"RGB 与深度道面异常（{len(spans)} 段）" if spans else "道面无连续异常")
+    result["tarmac_fraction"] = round(_tarmac_fraction(rgb), 4)
+    return result, (time.perf_counter() - t0) * 1000.0
 
 
 def analyze_line_frame(
@@ -582,9 +768,9 @@ def _draw_strip_summary(frames: list[dict[str, Any]], metrics: dict[str, Any], o
         tile = cv2.resize(img, (480, 270), interpolation=cv2.INTER_AREA)
         v = fr.get("vlm_result") or {}
         if v.get("has_roof_damage"):
-            x0 = int(round(v["damage_u_start"] * 480))
-            x1 = int(round(v["damage_u_end"] * 480))
-            cv2.rectangle(tile, (x0, 34), (x1, 266), (0, 60, 255), 3)
+            for a, b in v.get("damage_u_spans", [(v["damage_u_start"], v["damage_u_end"])]):
+                x0, x1 = round(a * 480), round(b * 480)
+                cv2.rectangle(tile, (x0, 34), (x1, 266), (0, 60, 255), 3)
         cv2.rectangle(tile, (0, 0), (480, 30), (20, 20, 20), -1)
         lbl = f"s={fr['s_target_m']:.1f}m dmg={v.get('has_roof_damage')} [{v.get('damage_u_start',0):.2f},{v.get('damage_u_end',0):.2f}]"
         cv2.putText(tile, lbl, (8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (255, 255, 255), 1, cv2.LINE_AA)
@@ -606,8 +792,8 @@ def _load_line_matcher(device: str | None) -> Any:
 
 
 async def _approach_line(
-    *, client, drone, cfg, spec, mode, approach_dir, matcher, selector, collision_flags,
-    recorder, controller, cbf_overrides, initial_assess_mode, start_ned, yaw_deg, pitch_deg, speed_mps,
+    *, client, drone, cfg, mode, approach_dir, matcher, selector, collision_flags,
+    recorder, controller, cbf_overrides, initial_assess_mode,
 ) -> dict[str, Any]:
     approach = cfg["approach"]
     drone_id, camera_id, neutral_id = cfg["drone_id"], cfg["camera_id"], cfg["neutral_id"]
@@ -637,7 +823,7 @@ async def _approach_line(
     servo_defaults = {
         "stop_dist_m": 22.0, "slow_dist_m": 36.0, "close_range_m": 26.0, "close_speed_mps": 1.2,
         "v_forward_mps": 2.2, "v_down_mps": 2.4, "k_vert": 1.25, "allow_climb": True,
-        "min_alt_m": max(float(spec["flight_z_ue_m"]) - 2.0, 10.0), "max_alt_m": 120.0,
+        "min_alt_m": 10.0, "max_alt_m": 120.0,
         "min_peak": 0.22, "max_duration_s": 90.0, "enable_span_aware_stop_dist": False,
         "part_switch_depth_m": 30.0, "part_standoff_settle_s": 4.0,
         **(cfg.get("approach_servo_defaults") or {}),
@@ -681,66 +867,243 @@ async def _approach_line(
     if servo_stop not in {"range_confirmed", "standoff_settled"}:
         return result
 
-    if recorder is not None:
-        recorder.set_status(neutral_id, "飞往沿线巡检起点")
-    handoff_trace = approach_dir / "line_handoff_trace.json"
-    result.update(handoff_target_ned=list(start_ned), handoff_trace_path=str(handoff_trace))
-    samples: list[dict[str, Any]] = []
-    handoff_start = time.monotonic()
-
-    def sample_pose() -> list[float]:
-        position = drone.get_ground_truth_kinematics()["pose"]["position"]
-        pose = [float(position[axis]) for axis in "xyz"]
-        samples.append({"t_s": round(time.monotonic() - handoff_start, 3), "pose_ned": pose})
-        return pose
-
-    handoff_speed = max(2.0, speed_mps)
-    timeout = math.dist(sample_pose(), start_ned) / handoff_speed + 15.0
-    movement = asyncio.create_task(_await_task(
-        lambda cb: drone.move_to_position_async(*start_ned, handoff_speed, timeout_sec=timeout, callback=cb),
-        timeout_s=timeout + 2.0,
-    ))
-    handoff_step = "position"
-    try:
-        while not movement.done() and collision_flags[drone_id] == col_before:
-            await asyncio.wait((movement,), timeout=0.15)
-            sample_pose()
-        if collision_flags[drone_id] != col_before:
-            return {**result, "stop_reason": "approach_collision"}
-        if await movement is False:
-            return {**result, "stop_reason": "line_handoff_position_failed"}
-        handoff_step = "yaw"
-        rotated = await _await_task(
-            lambda cb: drone.rotate_to_yaw_async(math.radians(yaw_deg), timeout_sec=8.0, callback=cb),
-            timeout_s=12.0,
-        )
-        if collision_flags[drone_id] != col_before:
-            return {**result, "stop_reason": "approach_collision"}
-        if rotated is False:
-            return {**result, "stop_reason": "line_handoff_yaw_failed"}
-        handoff_step = "camera_pose"
-        if drone.set_camera_pose(camera_id, _camera_pose(pitch_deg)) is False:
-            return {**result, "stop_reason": "line_handoff_camera_pose_failed"}
-        await asyncio.sleep(0.4)
-        final_ned = sample_pose()
-    except asyncio.TimeoutError:
-        drone.cancel_last_task()
-        reason = "approach_collision" if collision_flags[drone_id] != col_before else f"line_handoff_{handoff_step}_timeout"
-        return {**result, "stop_reason": reason}
-    finally:
-        if not movement.done():
-            movement.cancel()
-            drone.cancel_last_task()
-        await asyncio.gather(movement, return_exceptions=True)
-        handoff_trace.write_text(json.dumps(samples, indent=2), encoding="utf-8")
-
+    final_ned = _drone_position_ned(drone).tolist()
     if collision_flags[drone_id] != col_before:
         return {**result, "stop_reason": "approach_collision"}
     return {
-        **result, "ready": True, "stop_reason": "line_handoff_ready", "handoff_final_ned": final_ned,
+        **result, "ready": True, "stop_reason": "approach_ready", "final_pose_ned": final_ned,
         "horizontal_advance_m": math.dist(far["drone_pos_ned"][:2], final_ned[:2]),
         "descent_m": final_ned[2] - far["drone_pos_ned"][2],
     }
+
+
+def _drone_position_ned(drone: Any) -> np.ndarray:
+    position = drone.get_ground_truth_kinematics()["pose"]["position"]
+    return np.array([float(position[axis]) for axis in "xyz"])
+
+
+def _facade_depth(depth: np.ndarray) -> float | None:
+    strip = _central_patch(depth, 0.4, 0.6, 0.3, 0.75)
+    valid = _valid_depth(strip)
+    if np.count_nonzero(valid) < max(4, strip.size * 0.25):
+        return None
+    return float(np.percentile(strip[valid], 25))
+
+
+def _analyze_autonomous_frame(
+    *, capture: dict[str, Any], detector: str, mode: str, vlm_client: OllamaVLMClient | None,
+    neutral_id: str, frame_index: int, rgb_wh: tuple[int, int], fov_deg: float, road_width_m: float,
+) -> tuple[dict[str, Any], float]:
+    if detector == "hybrid" and mode == "runway":
+        return analyze_line_frame_hybrid_local(capture=capture, rgb_wh=rgb_wh, fov_deg=fov_deg, road_width_m=road_width_m)
+    if detector in {"rgbd", "hybrid"}:
+        return analyze_line_frame_rgbd_local(capture=capture, surface_mode=mode, rgb_wh=rgb_wh, fov_deg=fov_deg)
+    response = analyze_line_frame(
+        vlm_client=vlm_client, neutral_id=neutral_id, frame_idx=frame_index,
+        image_path=Path(capture["jpg_path"]), surface_mode=mode,
+    )
+    return response.result, response.latency_ms
+
+
+async def _run_autonomous_line_scan(
+    *, drone, drone_id: str, camera_id: str, neutral_id: str, mode: str, approach: dict[str, Any],
+    detector: str, vlm_client: OllamaVLMClient | None, frame_dir: Path, rgb_wh: tuple[int, int],
+    fov_deg: float, collision_flags: dict[str, int], recorder: HarborVideoRecorder | None, t_fly: float,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    runway = mode == "runway"
+    heading = float(approach["yaw_deg"])
+    yaw = math.radians(heading - 90.0 if runway else heading)
+    pitch = -90.0 if runway else float(approach.get("scan_camera_pitch_deg", -35.0))
+    spacing = float(approach.get("sample_spacing_m", 2.5 if runway else 2.3))
+    speed = float(approach.get("cruise_speed_mps", 2.5 if runway else 2.2))
+    limit = float(approach.get("max_scan_distance_m", 300.0) if runway else approach.get("max_scan_half_span_m", 45.0))
+    target_agl = float(approach.get("target_agl_m", 20.0))
+    end_jump = float(approach.get("eave_end_depth_jump_m", 5.0))
+    road_width = float(approach.get("road_width_m", 20.0))
+    if not all(math.isfinite(value) and value > 0 for value in (spacing, speed, limit, target_agl, end_jump)):
+        raise ValueError("Autonomous scan distances, speeds and depth thresholds must be positive and finite")
+    focal = 0.5 / math.tan(math.radians(fov_deg) / 2.0)
+    aspect = rgb_wh[0] / rgb_wh[1]
+    heading_rad = math.radians(heading)
+    forward = np.array([math.cos(heading_rad), math.sin(heading_rad)])
+    left = np.array([forward[1], -forward[0]])
+    col_before = collision_flags[drone_id]
+    frames: list[dict[str, Any]] = []
+    metadata: dict[str, Any] = {"scan_mode": "autonomous_coordinate_free"}
+
+    def collided() -> bool:
+        return collision_flags[drone_id] != col_before
+
+    async def run_motion(command, timeout: float) -> str | None:
+        if collided():
+            return "scan_collision"
+        motion = asyncio.create_task(_await_task(command, timeout_s=timeout))
+        try:
+            while not motion.done() and not collided():
+                await asyncio.wait((motion,), timeout=0.15)
+            if collided():
+                drone.cancel_last_task()
+                return "scan_collision"
+            if await motion is False:
+                return "scan_motion_failed"
+        except asyncio.TimeoutError:
+            drone.cancel_last_task()
+            return "scan_motion_timeout"
+        except asyncio.CancelledError:
+            drone.cancel_last_task()
+            raise
+        finally:
+            if not motion.done():
+                motion.cancel()
+            await asyncio.gather(motion, return_exceptions=True)
+        return None
+
+    async def move(target: np.ndarray) -> str | None:
+        timeout = float(np.linalg.norm(target - _drone_position_ned(drone))) / speed + 10.0
+        reason = await run_motion(
+            lambda cb: drone.move_to_position_async(
+                *target.tolist(), speed, timeout_sec=timeout, yaw_is_rate=False, yaw=yaw, callback=cb,
+            ),
+            timeout + 2.0,
+        )
+        if reason is None:
+            await asyncio.sleep(0.35)
+        return "scan_collision" if collided() else reason
+
+    def capture(stem: Path) -> dict[str, Any]:
+        # Keep unusable observations so the end-of-surface logic can count them.
+        return _capture_rgbd(drone, camera_id, stem, require_usable=False)
+
+    def observe(s: float, cap: dict[str, Any]) -> dict[str, Any]:
+        index = len(frames)
+        result, latency = _analyze_autonomous_frame(
+            capture=cap, detector=detector, mode=mode, vlm_client=vlm_client, neutral_id=neutral_id,
+            frame_index=index, rgb_wh=rgb_wh, fov_deg=fov_deg, road_width_m=road_width,
+        )
+        frames.append({
+            "frame_index": index, "s_target_m": round(s, 3), "s_along_m": round(s, 3),
+            "t_s": round(time.monotonic() - t_fly, 2), "capture": _strip_runtime_arrays(cap),
+            "vlm_result": result, "vlm_latency_ms": round(latency, 1),
+        })
+        if recorder is not None:
+            recorder.set_line_overlay(result)
+            recorder.set_status(neutral_id, "自主沿线扫描 · 发现受损区" if result["has_roof_damage"] else "自主沿线扫描")
+        return result
+
+    stop = await run_motion(
+        lambda cb: drone.rotate_to_yaw_async(yaw, timeout_sec=8.0, callback=cb),
+        12.0,
+    )
+    if stop is not None:
+        return frames, {**metadata, "scan_stop_reason": stop}
+    if drone.set_camera_pose(camera_id, _camera_pose(pitch)) is False:
+        return frames, {**metadata, "scan_stop_reason": "scan_camera_pose_failed"}
+    await asyncio.sleep(0.4)
+    if collided():
+        return frames, {**metadata, "scan_stop_reason": "scan_collision"}
+
+    if runway:
+        if recorder is not None:
+            recorder.set_status(neutral_id, "切正俯视校高")
+        initial = capture(frame_dir / "nadir_agl")
+        init_rot = quat_wxyz_to_rot(*initial["cam_rot_wxyz"]) if initial.get("cam_rot_wxyz") else None
+        agl, planar = _nadir_depth(_depth_image(initial), focal, aspect, cam_rot=init_rot)
+        metadata["initial_measured_agl_m"] = agl
+        metadata["target_agl_m"] = target_agl
+        scan_z = float(_drone_position_ned(drone)[2])
+        if agl is not None and planar and abs(agl - target_agl) > 0.15:
+            height_target = _drone_position_ned(drone)
+            height_target[2] -= target_agl - agl
+            scan_z = float(height_target[2])
+            stop = await move(height_target)
+            if stop is not None:
+                return frames, {**metadata, "scan_stop_reason": stop}
+
+        distance = 0.0
+        off_surface = 0
+        while True:
+            cap = capture(frame_dir / f"frame_{len(frames):03d}")
+            result = observe(distance, cap)
+            cap_rot = quat_wxyz_to_rot(*cap["cam_rot_wxyz"]) if cap.get("cam_rot_wxyz") else None
+            agl, planar = _nadir_depth(_depth_image(cap), focal, aspect, cam_rot=cap_rot)
+            if distance == 0.0:
+                metadata["measured_agl_m"] = agl
+            tarmac = result.get("tarmac_fraction")
+            if tarmac is None:
+                tarmac = _tarmac_fraction(cv2.imread(str(cap["jpg_path"])))
+            on_surface = planar and tarmac >= 0.20
+            off_surface = off_surface + 1 if distance > 0 and not on_surface else 0
+            if collided():
+                stop = "scan_collision"
+                break
+            if off_surface >= 3:
+                stop = "surface_end_reached"
+                break
+            if distance >= limit - 1e-3:
+                stop = "max_scan_distance_reached"
+                break
+            current = _drone_position_ned(drone)
+            target = current.copy()
+            target[:2] += min(spacing, limit - distance) * forward
+            if on_surface and agl is not None and abs(agl - target_agl) > 1.2:
+                scan_z = float(current[2] + np.clip(0.6 * (agl - target_agl), -1.5, 1.5))
+            target[2] = scan_z
+            stop = await move(target)
+            if stop is not None:
+                break
+            advance = float(np.linalg.norm(_drone_position_ned(drone)[:2] - current[:2]))
+            if advance < 1e-3:
+                stop = "scan_no_progress"
+                break
+            distance += advance
+        return frames, {**metadata, "scan_stop_reason": stop, "scan_distance_m": round(distance, 3)}
+
+    anchor = _drone_position_ned(drone)
+    cap = capture(frame_dir / "frame_000")
+    anchor_depth = _facade_depth(_depth_image(cap))
+    observe(0.0, cap)
+    metadata.update(anchor_depth_m=anchor_depth, left_span_m=0.0, right_span_m=0.0)
+    if anchor_depth is None:
+        stop = "scan_collision" if collided() else "scan_anchor_depth_invalid"
+        return frames, {**metadata, "scan_stop_reason": stop}
+
+    for label, sign in (("left", -1), ("right", 1)):
+        direction = -sign * left
+        span = 0.0
+        gap_steps = 0
+        depth = anchor_depth
+        for step in range(1, math.ceil(limit / spacing) + 1):
+            offset = min(step * spacing, limit)
+            current = _drone_position_ned(drone)
+            correction = 0.0 if gap_steps or depth is None else float(np.clip(0.6 * (depth - anchor_depth), -1.5, 1.5))
+            along_heading = float((current[:2] - anchor[:2]) @ forward) if span else 0.0
+            target = anchor.copy()
+            target[:2] += offset * direction + (along_heading + correction) * forward
+            stop = await move(target)
+            if stop is not None:
+                break
+            cap = capture(frame_dir / f"frame_{len(frames):03d}")
+            span = float((_drone_position_ned(drone)[:2] - anchor[:2]) @ direction)
+            observe(sign * span, cap)
+            if collided():
+                stop = "scan_collision"
+                break
+            depth = _facade_depth(_depth_image(cap))
+            gap_steps = gap_steps + 1 if depth is None or depth > anchor_depth + end_jump else 0
+            if gap_steps >= 2:
+                stop = "surface_end_reached"
+                break
+        else:
+            stop = "max_scan_half_span_reached"
+        metadata[f"{label}_span_m"] = round(max(0.0, span), 3)
+        metadata[f"{label}_stop_reason"] = stop
+        if stop not in {"surface_end_reached", "max_scan_half_span_reached"}:
+            break
+    if stop in {"surface_end_reached", "max_scan_half_span_reached"}:
+        if metadata["left_stop_reason"] != metadata["right_stop_reason"]:
+            stop = "sweeps_completed"
+    frames.sort(key=lambda frame: frame["s_along_m"])
+    return frames, {**metadata, "scan_stop_reason": stop}
 
 
 async def run_line_inspection(
@@ -760,16 +1123,25 @@ async def run_line_inspection(
 ) -> dict[str, Any]:
     if replay_from is None and cfg.get("current_scene_compatible") is False:
         raise ValueError("This historical line profile is retired for the current scene; use the current runway catalog.")
-    spec = dict(cfg["line_spec"])
-    mode = _surface_mode(spec.get("surface_mode", cfg.get("surface_mode", "eave")))
-    spec["surface_mode"] = mode
+    use_approach = replay_from is None and cfg.get("approach") is not None
+    if use_approach:
+        # Existing configs may store the surface label with the evaluation line.
+        mode = _surface_mode(cfg.get("surface_mode") or cfg["approach"].get("surface_mode")
+                             or cfg["line_spec"].get("surface_mode", "eave"))
+        if mode not in {"eave", "runway"}:
+            raise ValueError(f"Autonomous line scanning does not support surface_mode={mode!r}")
+    else:
+        spec = dict(cfg["line_spec"])
+        mode = _surface_mode(spec.get("surface_mode", cfg.get("surface_mode", "eave")))
+        spec["surface_mode"] = mode
+        if detector == "hybrid" and mode == "runway" and cfg.get("source_catalog"):
+            catalog = json.loads(project_path(cfg["source_catalog"]).read_text(encoding="utf-8"))
+            for target in catalog.get("targets", []):
+                if target["target_id"] == cfg["target_id"] and "width_m" in target:
+                    spec.setdefault("road_width_m", target["width_m"])
+                    break
     onboard_detector = {"rgbd": analyze_line_frame_rgbd, "hybrid": analyze_line_frame_hybrid}.get(detector)
-    if detector == "hybrid" and mode == "runway" and cfg.get("source_catalog"):
-        catalog = json.loads(project_path(cfg["source_catalog"]).read_text(encoding="utf-8"))
-        for target in catalog.get("targets", []):
-            if target["target_id"] == cfg["target_id"] and "width_m" in target:
-                spec.setdefault("road_width_m", target["width_m"])
-                break
+    scan_metadata: dict[str, Any] = {}
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
     video_info: dict[str, Any] | None = None
@@ -777,10 +1149,20 @@ async def run_line_inspection(
 
     if replay_from is not None:
         prev = json.loads((replay_from / "summary.json").read_text(encoding="utf-8"))
+        if prev.get("scan_mode") == "autonomous_coordinate_free":
+            scan_metadata = {
+                key: prev[key] for key in (
+                    "scan_mode", "scan_stop_reason", "scan_distance_m", "initial_measured_agl_m",
+                    "measured_agl_m", "target_agl_m", "anchor_depth_m", "left_span_m", "right_span_m",
+                    "left_stop_reason", "right_stop_reason",
+                ) if key in prev
+            }
+            mode = _surface_mode(prev.get("surface_mode", mode))
         frames = [
             {
                 "frame_index": fr["frame_index"],
                 "s_target_m": fr["s_target_m"],
+                **({"s_along_m": fr["s_along_m"]} if "s_along_m" in fr else {}),
                 "t_s": fr["t_s"],
                 "capture": fr["capture"],
             }
@@ -799,7 +1181,6 @@ async def run_line_inspection(
 
         configure_client_log(out_dir)
         scene_path = project_path(cfg["scene_config"])
-        use_approach = cfg.get("approach") is not None
         matcher = None
         if use_approach:
             if selector is None:
@@ -809,14 +1190,6 @@ async def run_line_inspection(
         else:
             runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=False)
         (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
-
-        s_min = float(spec["s_min_m"])
-        s_max = float(spec["s_max_m"])
-        spacing = float(spec["sample_spacing_m"])
-        n_pts = int(round((s_max - s_min) / spacing)) + 1
-        s_samples = [round(s_min + (s_max - s_min) * i / max(n_pts - 1, 1), 2) for i in range(n_pts)]
-        pitch_deg = float(spec["camera_pitch_deg"])
-        speed_mps = float(spec["cruise_speed_mps"])
 
         client = ProjectAirSimClient(address)
         drone_id = cfg["drone_id"]
@@ -843,78 +1216,90 @@ async def run_line_inspection(
             except Exception:
                 pass
 
-            start_ned, yaw_deg = flight_point_ned(spec, s_samples[0])
             if not use_approach:
+                s_min = float(spec["s_min_m"])
+                s_max = float(spec["s_max_m"])
+                spacing = float(spec["sample_spacing_m"])
+                n_pts = int(round((s_max - s_min) / spacing)) + 1
+                s_samples = [round(s_min + (s_max - s_min) * i / max(n_pts - 1, 1), 2) for i in range(n_pts)]
+                pitch_deg = float(spec["camera_pitch_deg"])
+                speed_mps = float(spec["cruise_speed_mps"])
+                start_ned, yaw_deg = flight_point_ned(spec, s_samples[0])
                 await _stage_drone_at_start(drone, start_ned, yaw_deg, pitch_deg)
             col_before = collision_flags[drone_id]
             t_fly = time.monotonic()
             rec: HarborVideoRecorder | None = None
             if record_video:
+                surface_title = {"eave": "屋檐沿线", "runway": "跑道沿线", "residential_row": "屋顶沿线"}[mode]
                 rec = HarborVideoRecorder(
                     out_dir / "line_inspection.mp4",
-                    title=f"任务3｜{cfg['target_id']} {_LINE_SURFACES[mode]}沿线连续巡检({detector})",
+                    title=f"{_scene_label(infer_scene_name(cfg))} · {surface_title}巡检",
                 )
-                rec.set_badge(f"全长 {float(spec['s_max_m']) - float(spec['s_min_m']):.1f}m")
-                rec.set_status(cfg["neutral_id"], "高空斜视接近" if use_approach else "沿线巡检启动 s=0.0m")
+                rec.set_status(cfg["neutral_id"], "高空斜视抵近" if use_approach else "沿线连续扫描")
                 rec.attach_streams(client, drone)
                 rec.start()
 
             try:
-                scan_samples = s_samples
                 if use_approach:
                     approach_result = await _approach_line(
-                        client=client, drone=drone, cfg=cfg, spec=spec, mode=mode, approach_dir=out_dir / "approach",
+                        client=client, drone=drone, cfg=cfg, mode=mode, approach_dir=out_dir / "approach",
                         matcher=matcher, selector=selector, collision_flags=collision_flags, recorder=rec,
                         controller=controller, cbf_overrides=cbf_overrides, initial_assess_mode=initial_assess_mode,
-                        start_ned=start_ned, yaw_deg=yaw_deg, pitch_deg=pitch_deg, speed_mps=speed_mps,
                     )
-                    if not approach_result["ready"]:
-                        scan_samples = []
-                for idx, s_val in enumerate(scan_samples):
-                    pt_ned, pt_yaw_deg = flight_point_ned(spec, s_val)
-                    if rec is not None:
-                        rec.set_status(cfg["neutral_id"], f"沿线飞往 s={s_val:.1f}m ({idx+1}/{len(s_samples)})")
-                    if idx > 0:
-                        await _await_task(
-                            lambda cb, p=pt_ned: drone.move_to_position_async(
-                                p[0], p[1], p[2], speed_mps, timeout_sec=18.0, callback=cb
-                            ),
-                            timeout_s=25.0,
+                    if approach_result["ready"]:
+                        frames, scan_metadata = await _run_autonomous_line_scan(
+                            drone=drone, drone_id=drone_id, camera_id=cfg["camera_id"], neutral_id=cfg["neutral_id"],
+                            mode=mode, approach=cfg["approach"], detector=detector, vlm_client=vlm_client,
+                            frame_dir=out_dir / "frames", rgb_wh=tuple(cfg["rgb_resolution"]),
+                            fov_deg=float(cfg["camera_fov_deg"]), collision_flags=collision_flags,
+                            recorder=rec, t_fly=t_fly,
                         )
-                        try:
-                            await _await_task(
-                                lambda cb, y=math.radians(pt_yaw_deg): drone.rotate_to_yaw_async(y, timeout_sec=8.0, callback=cb),
-                                timeout_s=12.0,
-                            )
-                        except Exception:
-                            pass
-                        await asyncio.sleep(0.35)
-
-                    cap = _capture_rgbd(drone, cfg["camera_id"], out_dir / "frames" / f"frame_{idx:02d}_s{s_val:.1f}m")
-                    cap_clean = _strip_runtime_arrays(cap)
-                    fr_item: dict[str, Any] = {
-                        "frame_index": idx,
-                        "s_target_m": s_val,
-                        "t_s": round(time.monotonic() - t_fly, 2),
-                        "capture": cap_clean,
-                    }
-                    if onboard_detector is not None:
-                        live_res, live_lat = onboard_detector(
-                            capture=cap_clean,
-                            line_spec=spec,
-                            rgb_wh=tuple(cfg["rgb_resolution"]),
-                            fov_deg=float(cfg["camera_fov_deg"]),
-                        )
-                        fr_item["vlm_latency_ms"] = round(live_lat, 1)
-                        fr_item["vlm_result"] = live_res
+                else:
+                    for idx, s_val in enumerate(s_samples):
+                        pt_ned, pt_yaw_deg = flight_point_ned(spec, s_val)
                         if rec is not None:
-                            rec.set_line_overlay(live_res)
-                            rec.set_status(
-                                cfg["neutral_id"],
-                                f"s={s_val:.1f}m {'检测到破损' if live_res['has_roof_damage'] else '未见破损'}",
+                            rec.set_status(cfg["neutral_id"], f"沿线飞往 s={s_val:.1f}m ({idx+1}/{len(s_samples)})")
+                        if idx > 0:
+                            await _await_task(
+                                lambda cb, p=pt_ned: drone.move_to_position_async(
+                                    p[0], p[1], p[2], speed_mps, timeout_sec=18.0, callback=cb
+                                ),
+                                timeout_s=25.0,
                             )
-                    frames.append(fr_item)
-                    print(f"[LineInspect] frame {idx+1}/{len(s_samples)} s={s_val:.1f}m pos={cap['drone_pos_ned']}", flush=True)
+                            try:
+                                await _await_task(
+                                    lambda cb, y=math.radians(pt_yaw_deg): drone.rotate_to_yaw_async(y, timeout_sec=8.0, callback=cb),
+                                    timeout_s=12.0,
+                                )
+                            except Exception:
+                                pass
+                            await asyncio.sleep(0.35)
+
+                        cap = _capture_rgbd(drone, cfg["camera_id"], out_dir / "frames" / f"frame_{idx:02d}_s{s_val:.1f}m")
+                        cap_clean = _strip_runtime_arrays(cap)
+                        fr_item: dict[str, Any] = {
+                            "frame_index": idx,
+                            "s_target_m": s_val,
+                            "t_s": round(time.monotonic() - t_fly, 2),
+                            "capture": cap_clean,
+                        }
+                        if onboard_detector is not None:
+                            live_res, live_lat = onboard_detector(
+                                capture=cap_clean,
+                                line_spec=spec,
+                                rgb_wh=tuple(cfg["rgb_resolution"]),
+                                fov_deg=float(cfg["camera_fov_deg"]),
+                            )
+                            fr_item["vlm_latency_ms"] = round(live_lat, 1)
+                            fr_item["vlm_result"] = live_res
+                            if rec is not None:
+                                rec.set_line_overlay(live_res)
+                                rec.set_status(
+                                    cfg["neutral_id"],
+                                    f"s={s_val:.1f}m {'检测到破损' if live_res['has_roof_damage'] else '未见破损'}",
+                                )
+                        frames.append(fr_item)
+                        print(f"[LineInspect] frame {idx+1}/{len(s_samples)} s={s_val:.1f}m pos={cap['drone_pos_ned']}", flush=True)
             finally:
                 if rec is not None:
                     video_info = rec.stop()
@@ -924,38 +1309,35 @@ async def run_line_inspection(
         finally:
             client.disconnect()
 
-    # Run per-frame damage-span detection for replayed frames and VLM mode.
+    if use_approach:
+        spec = {**cfg["line_spec"], "surface_mode": mode}
+
+    # Score live results as captured. Replays rerun the selected detector.
     for fr in frames:
-        if onboard_detector is not None:
-            if "vlm_result" not in fr:
+        if "vlm_result" not in fr:
+            if scan_metadata:
+                res, lat_ms = _analyze_autonomous_frame(
+                    capture=fr["capture"], detector=detector, mode=mode, vlm_client=vlm_client,
+                    neutral_id=cfg["neutral_id"], frame_index=fr["frame_index"],
+                    rgb_wh=tuple(cfg["rgb_resolution"]), fov_deg=float(cfg["camera_fov_deg"]),
+                    road_width_m=float((cfg.get("approach") or {}).get("road_width_m", 20.0)),
+                )
+            elif onboard_detector is not None:
                 res, lat_ms = onboard_detector(capture=fr["capture"], line_spec=spec,
                                               rgb_wh=tuple(cfg["rgb_resolution"]), fov_deg=float(cfg["camera_fov_deg"]))
-                fr["vlm_latency_ms"] = round(lat_ms, 1)
-                fr["vlm_result"] = res
-            res = fr["vlm_result"]
-            lat_ms = fr["vlm_latency_ms"]
-            label = "RGB-D" if detector == "rgbd" else "HYBRID"
-            print(
-                f"  [{label} F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "
-                f"dmg={res['has_roof_damage']} span=[{res['damage_u_start']}, {res['damage_u_end']}] ({lat_ms:.1f}ms)",
-                flush=True,
-            )
-        else:
-            resp = analyze_line_frame(
-                vlm_client=vlm_client,
-                neutral_id=cfg["neutral_id"],
-                frame_idx=fr["frame_index"],
-                image_path=Path(fr["capture"]["jpg_path"]),
-                surface_mode=mode,
-            )
-            fr["vlm_latency_ms"] = round(resp.latency_ms, 1)
-            fr["vlm_result"] = resp.result
-            print(
-                f"  [VLM F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "
-                f"dmg={resp.result['has_roof_damage']} span=[{resp.result['damage_u_start']}, {resp.result['damage_u_end']}] "
-                f"({resp.latency_ms:.0f}ms)",
-                flush=True,
-            )
+            else:
+                resp = analyze_line_frame(
+                    vlm_client=vlm_client, neutral_id=cfg["neutral_id"], frame_idx=fr["frame_index"],
+                    image_path=Path(fr["capture"]["jpg_path"]), surface_mode=mode,
+                )
+                res, lat_ms = resp.result, resp.latency_ms
+            fr.update(vlm_result=res, vlm_latency_ms=round(lat_ms, 1))
+        res, lat_ms = fr["vlm_result"], fr["vlm_latency_ms"]
+        print(
+            f"  [{detector.upper()} F{fr['frame_index']:02d} s={fr['s_target_m']:.1f}m] "
+            f"dmg={res['has_roof_damage']} span=[{res['damage_u_start']}, {res['damage_u_end']}] ({lat_ms:.1f}ms)",
+            flush=True,
+        )
 
     gt_intervals = cfg["evaluation_gt"]["damage_intervals_m"]
     if approach_result is not None and not approach_result["ready"]:
@@ -990,6 +1372,7 @@ async def run_line_inspection(
         "detector": detector,
         "initial_assess_mode": initial_assess_mode,
         "approach": approach_result,
+        **scan_metadata,
         "vlm_model": f"none (onboard_{detector})" if onboard_detector else (vlm_client.model_name if vlm_client else "mock"),
         "flight_duration_s": flight_duration_s,
         "total_wall_time_s": round(time.monotonic() - t0, 2),
@@ -1015,6 +1398,18 @@ async def run_line_inspection(
     ]
     if approach_result is not None:
         md.append(f"- 高空斜视接近（`{initial_assess_mode}`）：`{approach_result['stop_reason']}`")
+    if scan_metadata:
+        md.append(f"- 扫线模式 `{scan_metadata['scan_mode']}`，停机原因 `{scan_metadata['scan_stop_reason']}`")
+        if "anchor_depth_m" in scan_metadata:
+            md.append(
+                f"- 锚点深度 `{scan_metadata['anchor_depth_m']} m`，"
+                f"向左 `{scan_metadata['left_span_m']} m`，向右 `{scan_metadata['right_span_m']} m`"
+            )
+        if "measured_agl_m" in scan_metadata:
+            md.append(
+                f"- 校高后实测离地 `{scan_metadata['measured_agl_m']} m`，"
+                f"前进 `{scan_metadata['scan_distance_m']} m`"
+            )
     md.append("")
     (out_dir / "report.md").write_text("\n".join(md), encoding="utf-8")
     return report
@@ -1068,7 +1463,7 @@ def main(argv: list[str] | None = None) -> None:
             timeout_s=110.0,
         )
     selector = None
-    if "approach" in cfg and args.replay_from is None:
+    if cfg.get("approach") is not None and args.replay_from is None:
         selector = DamageTemplateSelector(
             RemoteGDINOLoraWorker(args.ssh_host, args.ssh_key),
             OllamaReferringGrounder(args.ssh_host, args.ssh_key, args.selector_model),
