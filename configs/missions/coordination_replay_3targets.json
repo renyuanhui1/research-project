@@ -20,7 +20,7 @@
         {
           "image_id": "OBJ-A-R2-01",
           "view_type": "closeup_oblique",
-          "path": "runs/approach/20261116-coarse-to-fine/02-aircraft-a-wing-curl/control/final-front.png",
+          "path": "runs/coordination/20261121-sim6-e2e-visual-servo-v3/images/OBJ-A/OBJ-A-R2-01.png",
           "captured_at": "2026-11-21T03:04:20+00:00"
         }
       ]
@@ -42,7 +42,7 @@
         {
           "image_id": "OBJ-B-R2-01",
           "view_type": "interior_closeup",
-          "path": "runs/approach/20261116-coarse-to-fine/09-hangar-910/tracked-vertical-entry/interior-observation.png",
+          "path": "runs/coordination/20261121-sim6-e2e-visual-servo-v3/images/OBJ-B/OBJ-B-R2-01.png",
           "captured_at": "2026-11-21T03:05:15+00:00"
         }
       ]
@@ -64,7 +64,7 @@
         {
           "image_id": "OBJ-C-R2-01",
           "view_type": "closeup_side",
-          "path": "runs/approach/20261116-coarse-to-fine/18-tower-7889/control/final-front.png",
+          "path": "runs/coordination/20261121-sim6-e2e-visual-servo-v3/images/OBJ-C/OBJ-C-R2-01.png",
           "captured_at": "2026-11-21T03:06:05+00:00"
         }
       ]

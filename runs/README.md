@@ -24,7 +24,6 @@
 
 | 目录 | 用途 |
 |---|---|
-| `scenes/` | 沿海渔港 UE 关卡构建与核验快照（含 Git 跟踪校验 JSON） |
 | `approach/` | 单测 `tests/test_project.py` 依赖样本（`close4-1793954736186`）及少量 Git 跟踪测试 JSON |
 | `opening-validation/` | `opening_replay.py` 默认参数引用的机库破口几何匹配样本 |
 | `indoor/` | `opening_replay.py` 默认参数引用的机库入室飞行样本 |
