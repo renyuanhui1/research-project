@@ -1696,6 +1696,7 @@ async def run_line_inspection(
                 rec = HarborVideoRecorder(
                     out_dir / "line_inspection.mp4",
                     title=f"{_scene_label(infer_scene_name(cfg))} · {surface_title}巡检",
+                    record_frame_times=True,
                 )
                 rec.set_status(cfg["neutral_id"], "高空斜视抵近" if use_approach else "沿线连续扫描")
                 rec.attach_streams(client, drone)

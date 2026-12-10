@@ -46,10 +46,18 @@
 
 ## 当前有效里程碑摘要
 
+### 2026-12-10 录像时钟卡顿修复、Rerun 多窗口可视化与中距选框门槛重构
+
+- **根因定位与录像修复**：定位昨日第二批视频起飞与中段“卡顿后突然冲刺”根因为 WSL 墙钟 `CLOCK_REALTIME` 受宿主机与 `systemd-timesyncd` 拉锯每 5 s 回跳 ~7–8 s，而 Python `Event.wait()` 走 `FUTEX_CLOCK_REALTIME` 导致录影线程冻结 4.85 s。[recorder.py](../src/harbor/recorder.py) 改为 `time.sleep` 单调时钟节拍并补齐 `live_duration_s` / `max_frame_gap_s` / `has_baked_reticle` 与原生 1 px 淡白十字准星/淡黄误差箭头；[part_recheck.py](../src/harbor/part_recheck.py) 与 [line_inspection.py](../src/harbor/line_inspection.py) 同步开启 `record_frame_times=True`。
+- **Rerun 多窗口展示**（[rerun_replay.py](../src/visualization/rerun_replay.py) `mission-showcase`）：统一支持任务 1/2/3 多窗口同步回放（双视角飞行视频、1:1 对称固定画布 `800×460` 选框与模板切换卡、固定 `840×440` 纯素色微软雅黑决策卡、3D 航迹与分阶段有效距离/偏航曲线）。
+- **中距选框门槛与定位修复**：针对中距大目标仅偏下数像素（如 `dy=0.2434` vs `0.2407`）触发 `center_fallback` 及左右镜像坐标翻转问题，[groundingdino_crop.py](../src/perception/groundingdino_crop.py) 重构为单次三档尺寸门限 + 目标对角线自适应中心尺度（`max(0.14, 0.55×box_diag)`），5/5 历史退化中距实图与 2/2 远景对照全部单次精准 `gdino_t025` 命中；[damage_template_selector.py](../src/harbor/damage_template_selector.py) 明确按画面坐标核对左右。
+- **实飞验证与中断记录**：机场任务 1 `06-aircraft-b-folded-wing` 经 `153-ryh` 完整实飞验收（`81.35 s` 对 `81.31 s` 严格 `1.000×` 原速、9 次系统墙钟跳变下 **0 次卡顿**、中距 `29.86 m` 仅 `8.40 s` 精准锁定黑色折断机翼、终距 **`4.73 m`**、`0` 碰撞、`confirmed`），数据见 [summary.json](../runs/demo/20261210-recorder-fix-verify/airport_task1/summary.json) 与 [04_airport_task1_06_aircraft_folded_wing_fixed_1x.rrd](../runs/demo/20261210-rerun-showcase-samples/04_airport_task1_06_aircraft_folded_wing_fixed_1x.rrd)。中间失败/中断：上午海港 `Building_098` 复测因远端他任务占卡导致冷启动耗时 `50.8 s` 抵近超时（已清理废弃产物）；中午机场首测因 `192.168.31.237` 断连中断于最后一步近景复核，改走 `153-ryh` 后完整闭环。
+
 ### 2026-12-09 双场景三类任务统一零先验架构与 6 条对外展示视频验收
 
 - **架构收口**：任务 1 移除旧三条件消融分支（`far_only` / `preset_recheck`），统一为单一 `inspect` 主流程（`--planner {vlm,template,none}`）；任务 2 移除全部绝对高度配置，由机载深度动态推算屋顶高度、交接悬停、室内对地停车与退出高度；任务 3 在线飞行与逐帧检测彻底脱离 `line_spec` 坐标（屋檐左右深度扫端、跑道垂直校高与姿态补偿局部 `hybrid`），录像期间挂接实时深度流 `_LiveLineCutoutTracker` 按时间戳精确同步渲染 3D 深度受损抠图红膜（屋檐上壳封孔抠破口、跑道相机系抗倾斜 3D RANSAC 抠弹坑，零漂移），`line_spec` 仅作飞后离线投影评分；录像器统一为 `1280×400` 精简对外 HUD（任务类型 + 当前阶段 + 实时高度 + `外部跟随`/`机载视角`，零目标编号与内部代号）。7 组核心单测 **135/135** 通过。
-- **双场景 6 任务实飞（全程 `0` 碰撞，收尾 Windows/237 进程均为 `0`）**：任务 1 海港 `Building_112` 与机场 `Aircraft_017` 均由 VLM 规划直进、拍清并实现 **2/2 三级定级准确（`D2`, MAE=0）**；任务 2 零高度先验分别自动测得海港 `Building_098`（`13.89 m` 屋顶 → `35.89 m` 交接 → `5.94 m` 入室 → `29.89 m` 退出）与机场 `14-hangar-7894`（`23.33 m` 屋顶 → `45.33 m` 交接 → `5.63 m` 入室 → `39.33 m` 退出）；任务 3 零坐标自主扫线（配时间戳同步实时 3D 抠图红膜）在海港 `Building_100`（`100%` 覆盖、`0` 漏拍、自动扫端停机 **`IoU = 0.7941`**）与机场 `RUNWAY-14L-32R`（`300 m`、`100%` 覆盖、`0` 漏拍、**`IoU = 0.5778`**）全部跑通并产出 6 条 H.264 视频。详报：[2026-12-09 统一零先验 6 任务验收](experiments/2026-12-09-unified-zero-prior-6tasks.md)。
+- **双场景 6 任务实飞（全程 `0` 碰撞，收尾 Windows/237 进程均为 `0`）**：任务 1 海港 `Building_112` 与机场 `Aircraft_017` 均由 VLM 规划直进、拍清并实现 **2/2 三级定级准确（`D2`, MAE=0）**；任务 2 零高度先验分别自动测得海港 `Building_098`（`13.89 m` 屋顶 → `35.89 m` 交接 → `5.94 m` 入室 → `29.89 m` 退出）与机场 `14-hangar-7894`（`23.33 m` 屋顶 → `45.33 m` 交接 → `5.63 m` 入室 → `39.33 m` 退出）；任务 3 零坐标自主扫线（配时间戳同步实时 3D 抠图红膜）在海港 `Building_100`（`100%` 覆盖、`0` 漏拍、自动扫端停机 **`IoU = 0.7941`**）与机场 `RUNWAY-14L-32R`（`300 m`、`100%` 覆盖、`0` 漏拍、**`IoU = 0.5778`**）全部跑通并产出 6 条 H.264 视频。
+- **新目标 + 更近终点追加批次（保留原 6 视频，独立产出 6 条新视频，全程 `0` 碰撞）**：海港任务 1 `Vessel_027`（终距 **`4.43 m`**、`D2` 准确）、机场任务 1 `06-aircraft-b-folded-wing`（终距 **`4.68 m`**，`D2` 准确且纠正了 `7.9 m` 远距轻损偏差）、海港任务 2 `Building_098` 深潜版（入室 **`3.76 m`**、退室 `23.75 m`）、机场任务 2 新机库 `09-hangar-910`（入室 **`3.43 m`**、退室 `33.25 m`）、海港任务 3 `Building_101`（25 帧 `100%` 覆盖、`IoU = 0.4706`）、机场任务 3 副跑道 `RUNWAY-06-24`（**`12.8–13.4 m`** 低空扫 `190.7 m`、双弹坑精准命中 `IoU = 0.4793`）。详报：[2026-12-09 统一零先验 6 任务验收](experiments/2026-12-09-unified-zero-prior-6tasks.md)。
 
 ### 2026-12-08 双模式开关（`--initial-assess-mode midrange`）高空 `-45°` 15 目标扩大验证
 

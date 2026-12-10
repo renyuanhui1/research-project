@@ -13,6 +13,11 @@ from time import perf_counter
 DINO_PROMPT = "airplane . ship . building . hangar . control tower . vehicle ."
 DEFAULT_PROCESSOR = "/data/ryh2025/project/detection_seg_weights/grounding-dino-tiny"
 DEFAULT_CHECKPOINT = "/data/ryh2025/local/detection/runs/scene_subset_6class_20261202/best"
+LARGE_TARGET_MIN_AREA_FRAC = 0.05
+LARGE_TARGET_MIN_SCORE = 0.35
+LARGE_TARGET_MAX_DX = 0.24
+LARGE_TARGET_MAX_DY = 0.30
+LARGE_TARGET_MAX_EDGE_DIST = 0.14
 STANDARD_MIN_AREA_FRAC = 35000 / (1920 * 1080)
 SMALL_TARGET_MIN_AREA_FRAC = 5000 / (1920 * 1080)
 MAX_AREA_FRAC = 0.70
@@ -22,6 +27,7 @@ SMALL_TARGET_MAX_DX = 0.125
 SMALL_TARGET_MAX_DY = 0.15
 EDGE_SIGMA = 0.06
 CENTER_SIGMA = 0.14
+CENTER_SIGMA_DIAG_SCALE = 0.55
 MIN_RANK_SCORE = 0.08
 MIN_CROP_HALF_W_FRAC = 112 / 1920
 MIN_CROP_HALF_H_FRAC = 112 / 1080
@@ -73,17 +79,35 @@ def center_crop(size):
     return (floor(.225 * width), floor(2 * height / 15), ceil(.775 * width), ceil(13 * height / 15))
 
 
+def _edge_distance_to_center(box, size):
+    x1, y1, x2, y2 = box
+    width, height = size
+    return hypot(
+        max(x1 - width / 2, 0.0, width / 2 - x2) / width,
+        max(y1 - height / 2, 0.0, height / 2 - y2) / height,
+    )
+
+
 def in_crop_region(box, size, score=None):
-    """Return True if detection box passes the centered region and two-tier area gate."""
+    """Return True if detection box passes the centered region and three-tier area gate."""
     width, height = size
     x1, y1, x2, y2 = box
     dx = abs((x1 + x2) / 2 - width / 2) / width
     dy = abs((y1 + y2) / 2 - height / 2) / height
     area_frac = (x2 - x1) * (y2 - y1) / (width * height)
-    if area_frac > MAX_AREA_FRAC or dx > MAX_CENTER_DX or dy > MAX_CENTER_DY:
+    if area_frac > MAX_AREA_FRAC:
         return False
     if area_frac >= STANDARD_MIN_AREA_FRAC:
-        return True
+        if dx <= MAX_CENTER_DX and dy <= MAX_CENTER_DY:
+            return True
+        return (
+            area_frac >= LARGE_TARGET_MIN_AREA_FRAC
+            and score is not None
+            and score >= LARGE_TARGET_MIN_SCORE
+            and dx <= LARGE_TARGET_MAX_DX
+            and dy <= LARGE_TARGET_MAX_DY
+            and _edge_distance_to_center(box, size) <= LARGE_TARGET_MAX_EDGE_DIST
+        )
     if score is None:
         return False
     return (
@@ -95,12 +119,14 @@ def in_crop_region(box, size, score=None):
 
 
 def crop_candidate_score(detection, size):
-    """Rank candidate detections by confidence penalized for distance from frame center."""
+    """Rank candidate detections by confidence penalized for size-relative offset from center."""
     _, score, (x1, y1, x2, y2) = detection
     width, height = size
     center_dist = hypot(((x1 + x2) / 2 - width / 2) / width, ((y1 + y2) / 2 - height / 2) / height)
-    edge_dist = hypot(max(x1 - width / 2, 0.0, width / 2 - x2) / width, max(y1 - height / 2, 0.0, height / 2 - y2) / height)
-    return score * exp(-0.5 * (edge_dist / EDGE_SIGMA) ** 2) * exp(-0.5 * (center_dist / CENTER_SIGMA) ** 2)
+    edge_dist = _edge_distance_to_center((x1, y1, x2, y2), size)
+    box_diag = hypot((x2 - x1) / width, (y2 - y1) / height)
+    center_sigma = max(CENTER_SIGMA, CENTER_SIGMA_DIAG_SCALE * box_diag)
+    return score * exp(-0.5 * (edge_dist / EDGE_SIGMA) ** 2) * exp(-0.5 * (center_dist / center_sigma) ** 2)
 
 
 def choose_crop(detections, is_road=False, size=(1920, 1080)):

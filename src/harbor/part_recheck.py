@@ -1893,6 +1893,7 @@ async def run_benchmark(
                     rec = HarborVideoRecorder(
                         ep_dir / "flight.mp4",
                         title=f"{_scene_label(scene_name)} · 部件抵近巡检",
+                        record_frame_times=True,
                     )
                     rec.set_status(tgt["neutral_id"], "高空远景感知")
                     rec.attach_streams(client, drone)

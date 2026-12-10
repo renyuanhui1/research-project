@@ -102,6 +102,15 @@ class GDINOCropTests(unittest.TestCase):
         midrange_airplane = ("airplane", 0.969, (1005.0, 338.2, 1542.8, 705.0))
         src_m3, det_m3, _ = dino.choose_crop([midrange_airplane], size=size)
         self.assertEqual((src_m3, det_m3), ("gdino_t025", midrange_airplane))
+        # Large lower/side-centered midrange subjects pass single-pass size-relative scoring
+        for det in (
+            ("airplane", 0.699, (847.6, 525.7, 1333.6, 1080.0)),
+            ("airplane", 0.427, (1009.6, 620.0, 1485.2, 1079.9)),
+            ("airplane", 0.900, (333.3, 449.5, 752.8, 801.3)),
+            ("ship", 0.955, (834.7, 628.8, 1162.9, 992.4)),
+        ):
+            src_fg, det_fg, _ = dino.choose_crop([det], size=size)
+            self.assertEqual((src_fg, det_fg), ("gdino_t025", det))
 
     def test_two_tier_area_gate_rejects_weak_small_or_far_off_center_small_boxes(self):
         size = (1920, 1080)
@@ -702,6 +711,7 @@ class PartRecheckSelectorTests(unittest.TestCase):
             recorder.assert_called_once_with(
                 out / "captures" / "SECRET_TARGET" / "occluded" / "flight.mp4",
                 title="海港 · 部件抵近巡检",
+                record_frame_times=True,
             )
             recorder.return_value.set_badge.assert_not_called()
             grounder.locate.assert_called_once()

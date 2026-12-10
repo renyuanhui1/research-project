@@ -75,12 +75,30 @@ def _draw_front_servo_overlay(tile: np.ndarray, overlay: dict[str, Any]) -> None
         (u0, v0), (u1, v1) = np.rint(bounds * [TILE_W - 1, TILE_H - 1]).astype(int)
         cv2.rectangle(tile, (u0, v0), (u1, v1), (145, 150, 155), 1, cv2.LINE_AA)
 
+    # Subtle 1px center reference reticle on FrontCamera panel (alpha-blended)
+    cx0, cy0 = TILE_W // 2, TILE_H // 2
+    overlay_layer = tile.copy()
+    cv2.line(overlay_layer, (cx0 - 8, cy0), (cx0 + 8, cy0), (220, 226, 232), 1, cv2.LINE_AA)
+    cv2.line(overlay_layer, (cx0, cy0 - 8), (cx0, cy0 + 8), (220, 226, 232), 1, cv2.LINE_AA)
+
     cx, cy = overlay.get("cx"), overlay.get("cy")
     if cx is not None and cy is not None and np.isfinite([cx, cy]).all():
         u, v = np.rint((np.clip([cx, cy], -1.0, 1.0) + 1.0) * 0.5 * [TILE_W - 1, TILE_H - 1]).astype(int)
         color = (75, 235, 105) if overlay.get("locked") else (65, 180, 235)
+        dist_px = math.hypot(int(u) - cx0, int(v) - cy0)
+        if dist_px >= 12.0:
+            scale = max(0.0, (dist_px - 12.0) / dist_px)
+            tip_x = int(round(cx0 + (int(u) - cx0) * scale))
+            tip_y = int(round(cy0 + (int(v) - cy0) * scale))
+            tip_len = min(0.18, max(0.08, 8.0 / max(1.0, dist_px - 12.0)))
+            cv2.arrowedLine(
+                overlay_layer, (cx0, cy0), (tip_x, tip_y), (120, 235, 250), 1, cv2.LINE_AA, tipLength=tip_len,
+            )
+        cv2.addWeighted(overlay_layer, 0.72, tile, 0.28, 0.0, dst=tile)
         cv2.circle(tile, (u, v), 11, color, 2, cv2.LINE_AA)
         cv2.drawMarker(tile, (u, v), color, cv2.MARKER_CROSS, 17, 2, cv2.LINE_AA)
+    else:
+        cv2.addWeighted(overlay_layer, 0.72, tile, 0.28, 0.0, dst=tile)
 
 
 @lru_cache(maxsize=8)
@@ -183,6 +201,10 @@ class HarborVideoRecorder:
         self._first_frame_wall_s: float | None = None
         self._frame_wall_s: list[float] | None = [] if record_frame_times else None
         self._frame_monotonic_s: list[float] | None = [] if record_frame_times else None
+        self._live_first_mono_s: float | None = None
+        self._live_last_mono_s: float | None = None
+        self._max_frame_gap_s: float = 0.0
+        self._duplicated_frames: int = 0
 
         self._status = "准备中"
         self._badge = ""
@@ -414,30 +436,72 @@ class HarborVideoRecorder:
         body[:, TILE_W - 1 : TILE_W + 1] = (60, 72, 88)
         return np.vstack((header, body))
 
+    def _sleep_monotonic(self, duration_s: float) -> None:
+        """Sleep with relative monotonic timeouts so CLOCK_REALTIME jumps cannot stall recording."""
+        deadline = time.monotonic() + max(0.0, float(duration_s))
+        while not self._stop_event.is_set():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.0:
+                break
+            time.sleep(min(0.01, remaining))
+
     def _loop(self) -> None:
         period = 1.0 / max(1, self.fps)
-        next_tick = time.monotonic()
+        max_catchup = max(1, self.fps)
+        next_tick: float | None = None
+        prev_write_mono: float | None = None
         while not self._stop_event.is_set():
             with self._lock:
                 live = self._recording_live
-            if live:
-                frame = self._compose_frame()
-                with self._lock:
-                    if self._writer.isOpened():
-                        wall_s = time.time()
+            if not live:
+                next_tick = None
+                prev_write_mono = None
+                self._sleep_monotonic(period)
+                continue
+
+            frame = self._compose_frame()
+            now_mono = time.monotonic()
+            wall_s = time.time()
+            if next_tick is None:
+                next_tick = now_mono
+                n_emit = 1
+            else:
+                behind = now_mono - next_tick
+                n_emit = min(max_catchup, 1 + int(behind // period)) if behind >= period else 1
+
+            with self._lock:
+                if self._writer.isOpened():
+                    if prev_write_mono is not None:
+                        gap = now_mono - prev_write_mono
+                        if gap > self._max_frame_gap_s:
+                            self._max_frame_gap_s = gap
+                    prev_write_mono = now_mono
+                    if self._live_first_mono_s is None:
+                        self._live_first_mono_s = now_mono
+                    self._live_last_mono_s = now_mono
+                    if self._first_frame_wall_s is None:
+                        self._first_frame_wall_s = wall_s
+                    prev_logged_mono = self._frame_monotonic_s[-1] if self._frame_monotonic_s else None
+                    for idx in range(n_emit):
+                        offset_back = (n_emit - 1 - idx) * period
+                        ts_mono = now_mono - offset_back
+                        if prev_logged_mono is not None and ts_mono < prev_logged_mono:
+                            ts_mono = prev_logged_mono
                         if self._frame_monotonic_s is not None:
-                            self._frame_monotonic_s.append(time.monotonic())
-                        if self._first_frame_wall_s is None:
-                            self._first_frame_wall_s = wall_s
+                            self._frame_monotonic_s.append(ts_mono)
+                            prev_logged_mono = ts_mono
                         self._writer.write(frame)
                         if self._frame_wall_s is not None:
-                            self._frame_wall_s.append(round(wall_s, 6))
+                            self._frame_wall_s.append(round(wall_s - offset_back, 6))
                         self._frames_written += 1
-            next_tick += period
+                    if n_emit > 1:
+                        self._duplicated_frames += n_emit - 1
+
+            next_tick += n_emit * period
             sleep_s = next_tick - time.monotonic()
-            if sleep_s > 0:
-                self._stop_event.wait(sleep_s)
-            else:
+            if sleep_s > 0.0:
+                self._sleep_monotonic(sleep_s)
+            elif (time.monotonic() - next_tick) > max_catchup * period:
                 next_tick = time.monotonic()
 
     def stop(self) -> dict[str, Any]:
@@ -452,11 +516,21 @@ class HarborVideoRecorder:
             rx = dict(self._rx_counts)
             started_wall_s = self._started_wall_s
             first_frame_wall_s = self._first_frame_wall_s
+            live_duration_s = (
+                max(0.0, self._live_last_mono_s - self._live_first_mono_s)
+                if (self._live_first_mono_s is not None and self._live_last_mono_s is not None)
+                else 0.0
+            )
+            max_frame_gap_s = self._max_frame_gap_s
+            duplicated_frames = self._duplicated_frames
         transcoded = _transcode_h264_inplace(self.output_path) if (self.encode_h264 and frames > 0) else False
         return {
             "path": str(self.output_path),
             "frames": frames,
             "duration_s": round(frames / max(1, self.fps), 2),
+            "live_duration_s": round(live_duration_s, 2),
+            "max_frame_gap_s": round(max_frame_gap_s, 4),
+            "duplicated_frames": duplicated_frames,
             "fps": self.fps,
             "start_wall_s": round(started_wall_s, 3) if started_wall_s is not None else None,
             "first_frame_wall_s": round(first_frame_wall_s, 6) if first_frame_wall_s is not None else None,
@@ -464,4 +538,5 @@ class HarborVideoRecorder:
             **({"frame_monotonic_s": self._frame_monotonic_s} if self._frame_monotonic_s is not None else {}),
             "rx_counts": rx,
             "h264_transcoded": transcoded,
+            "has_baked_reticle": True,
         }

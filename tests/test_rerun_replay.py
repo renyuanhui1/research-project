@@ -22,6 +22,7 @@ from visualization.rerun_replay import (  # noqa: E402
     _compute_video_time_offset_s,
     build_harbor_compare_rrd,
     build_harbor_entry_rrd,
+    build_mission_showcase_rrd,
     build_opening_rrd,
     ned_to_enu,
     sanitize_depth_m,
@@ -297,8 +298,109 @@ class TestRerunReplay(unittest.TestCase):
                 np.testing.assert_array_equal(dino[~roi], clean[~roi])
                 self.assertGreater(dino[90, 960, 1], clean[90, 960, 1])
                 self.assertGreater(dino[180, 960, 2], dino[180, 960, 1])
+
+                # Off-center match draws center reference reticle + arrow pointing to target lock
+                rec.set_servo_overlay("neutral_id", {"mode": "dino", "cx": 0.5, "cy": 0.0, "locked": True})
+                offcenter = rec._compose_frame()[40:]
+                # Center reticle vertical arm at (960, 174) and arrow midpoint at (1035, 180)
+                self.assertGreater(offcenter[174, 960, 0], clean[174, 960, 0])
+                self.assertGreater(offcenter[180, 1035, 2], clean[180, 1035, 2])
             finally:
                 rec.stop()
+
+    def test_recorder_monotonic_pacing_avoids_event_wait_and_preserves_realtime(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            mp4 = Path(td) / "paced.mp4"
+            rec = HarborVideoRecorder(mp4, fps=20, encode_h264=False, record_frame_times=True)
+            rec.ingest_frame_bgr("front", np.zeros((60, 80, 3), dtype=np.uint8), timestamp=1)
+
+            def _forbid_event_wait(*_args, **_kwargs):
+                raise AssertionError("HarborVideoRecorder must not call Event.wait() (uses CLOCK_REALTIME on Linux)")
+
+            rec._stop_event.wait = _forbid_event_wait  # type: ignore[method-assign]
+            orig_compose = rec._compose_frame
+            compose_calls = 0
+
+            def _slow_once_compose():
+                nonlocal compose_calls
+                compose_calls += 1
+                if compose_calls == 2:
+                    time.sleep(0.18)
+                return orig_compose()
+
+            rec._compose_frame = _slow_once_compose  # type: ignore[method-assign]
+            rec._recording_live = True
+            rec.start()
+            time.sleep(0.45)
+            info = rec.stop()
+
+            self.assertGreaterEqual(compose_calls, 4)
+            self.assertGreaterEqual(info["duplicated_frames"], 2)
+            self.assertGreaterEqual(info["max_frame_gap_s"], 0.16)
+            self.assertAlmostEqual(info["duration_s"], info["live_duration_s"], delta=0.12)
+            self.assertEqual(len(info["frame_monotonic_s"]), info["frames"])
+            self.assertEqual(len(info["frame_wall_s"]), info["frames"])
+            self.assertEqual(sorted(info["frame_monotonic_s"]), info["frame_monotonic_s"])
+
+    def test_build_mission_showcase_rrd_task1_synthetic(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ep = root / "captures" / "Vessel_027" / "direct"
+            (ep / "selector_round1").mkdir(parents=True)
+            (ep / "selector_midrange").mkdir(parents=True)
+            mp4 = ep / "flight.mp4"
+            rec = HarborVideoRecorder(mp4, fps=10, encode_h264=True, record_frame_times=True)
+            rec.ingest_frame_bgr("front", np.full((60, 80, 3), 90, dtype=np.uint8), timestamp=1)
+            rec._recording_live = True
+            rec.start()
+            time.sleep(0.35)
+            vid_info = rec.stop()
+            m0 = vid_info["frame_monotonic_s"][0]
+
+            cv2.imwrite(str(ep / "round1_far.jpg"), np.full((120, 160, 3), 60, dtype=np.uint8))
+            cv2.imwrite(str(ep / "round2_close.jpg"), np.full((120, 160, 3), 180, dtype=np.uint8))
+            cv2.imwrite(str(ep / "selector_round1" / "selector_overlay.jpg"), np.full((120, 160, 3), 75, dtype=np.uint8))
+            cv2.imwrite(str(ep / "selector_round1" / "whole_crop.jpg"), np.full((60, 80, 3), 100, dtype=np.uint8))
+            cv2.imwrite(str(ep / "selector_midrange" / "selector_overlay.jpg"), np.full((120, 160, 3), 120, dtype=np.uint8))
+            cv2.imwrite(str(ep / "selector_midrange" / "damage_template.jpg"), np.full((50, 60, 3), 160, dtype=np.uint8))
+            (ep / "selector_midrange" / "selector_metadata.json").write_text(
+                json.dumps({"lora_level": "D2", "lora_damage_level_zh": "重度毁伤", "located_part": "Cabin", "lora_basis": "甲板断裂"}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            trace = {
+                "midrange_reselect": {"step": 1, "depth_m": 29.8, "status": "triggered_switched"},
+                "trace": [
+                    {"step": 0, "t_s": 0.0, "monotonic_s": m0 + 0.05, "pose_ned": [0.0, 0.0, -50.0, 0.0], "alt_m": 50.0, "depth_m": 80.0, "peak": 0.82},
+                    {"step": 1, "t_s": 0.1, "monotonic_s": m0 + 0.12, "pose_ned": [10.0, 0.0, -30.0, 0.1], "alt_m": 30.0, "depth_m": 29.8, "peak": 0.85},
+                    {"step": 2, "t_s": 0.25, "monotonic_s": m0 + 0.25, "pose_ned": [20.0, 1.0, -10.0, 0.3], "alt_m": 10.0, "depth_m": 5.0, "peak": 0.91},
+                ],
+            }
+            (ep / "servo_trace.json").write_text(json.dumps(trace), encoding="utf-8")
+            summary = {
+                "trials": [{
+                    "target_id": "Vessel_027",
+                    "view_regime": "direct",
+                    "final_depth_m": 4.43,
+                    "servo_stop_reason": "range_confirmed",
+                    "verdict": "confirmed",
+                    "final_lora_level": "D2",
+                    "collisions": 0,
+                    "vlm_plan_log": [{"latency_ms": 500.0, "result": {"target_type": "渔船", "recommended_maneuver": "direct_approach", "reasoning": "直接抵近"}}],
+                    "vlm_assessment": {"result": {"lora_level": "D2", "lora_damage_level_zh": "重度毁伤", "observed_evidence": "甲板断裂"}},
+                    "video": vid_info,
+                }]
+            }
+            (root / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+
+            out_rrd = root / "vessel027_showcase.rrd"
+            res = build_mission_showcase_rrd(root, out_rrd)
+            self.assertTrue(out_rrd.is_file())
+            self.assertEqual(res["task_kind"], "task1")
+            self.assertEqual(res["target_id"], "Vessel_027")
+            self.assertEqual(res["timing_source"], "monotonic")
+            self.assertEqual(res["trace_samples"], 3)
+            self.assertGreaterEqual(res["visual_events"], 4)
+            self.assertGreater(res["size_bytes"], mp4.stat().st_size)
 
 
 if __name__ == "__main__":
