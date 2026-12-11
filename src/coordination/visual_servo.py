@@ -914,6 +914,8 @@ async def run_dino_visual_servo(
     recorder: Any | None = None,
     midrange_reselect_cb: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
     midrange_reselect_depth_m: float | None = None,
+    midnear_capture_cb: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    midnear_capture_depth_m: float | None = None,
 ) -> dict[str, Any]:
     """Run real closed-loop DINOv2 + RGB-D oblique visual servo approach for one UAV."""
     roi = servo_cfg.get("template_roi")
@@ -963,6 +965,13 @@ async def run_dino_visual_servo(
         and midrange_reselect_depth_m > 0
     )
     midrange_event = None
+    midnear_enabled = (
+        midnear_capture_cb is not None and midnear_capture_depth_m is not None
+        and midnear_capture_depth_m > stop_dist + 1.2
+    )
+    midnear_work: asyncio.Task | None = None
+    midnear_event = None
+    midnear_result = {}
     part_stage = "whole" if part_cfg is not None or midrange_enabled else "single"
     stage_events = []
     switch_streak = 0
@@ -1075,7 +1084,7 @@ async def run_dino_visual_servo(
             rt, rgb_msg, dt, depth_msg = pair
             last_rgb_ts = rt
 
-            rgb, _ = decode_image(rgb_msg)
+            rgb, rgb_info = decode_image(rgb_msg)
             depth_arr = np.asarray(decode_depth_msg(depth_msg), dtype=np.float32)
             if depth_arr.ndim == 3:
                 depth_arr = depth_arr[..., 0]
@@ -1526,6 +1535,18 @@ async def run_dino_visual_servo(
                 stop_reason = "standoff_settled"
                 break
 
+            if (
+                midnear_enabled and midnear_work is None
+                and (part_stage in ("part", "single") or (part_cfg is None and not midrange_enabled))
+                and valid_depth_lock and stop_dist + 1.2 < eff_dist <= midnear_capture_depth_m
+            ):
+                midnear_event = {"step": step_row["step"], "depth_m": round(eff_dist, 3)}
+                midnear_work = asyncio.create_task(asyncio.to_thread(midnear_capture_cb, {
+                    "rgb": rgb, "depth_arr": depth_arr, "rgb_msg": rgb_msg,
+                    "encoding": (rgb_info or {}).get("encoding"), "kin_pose": kin["pose"],
+                    "time_stamp_rgb": rt, "time_stamp_depth": dt,
+                }))
+
             if switch_after_step:
                 near_source_range = cur_dist
                 mag = float(np.clip(reference_depth / max(cur_dist, 0.5), 0.65, 3.0))
@@ -1566,6 +1587,11 @@ async def run_dino_visual_servo(
         buf.stop()
         if recorder is not None:
             recorder.set_servo_overlay(target_id, None)
+        if midnear_work is not None:
+            try:
+                midnear_result["midnear_capture"] = {**midnear_event, **await midnear_work}
+            except (OSError, KeyError, RuntimeError, ValueError, cv2.error) as exc:
+                midnear_result["midnear_capture_error"] = {**midnear_event, "error": str(exc)}
 
     final_pos = drone.get_ground_truth_kinematics()["pose"]["position"]
     cbf_summary = None
@@ -1593,6 +1619,7 @@ async def run_dino_visual_servo(
             "final_stage": part_stage, "stage_events": stage_events,
         },
         **({"midrange_reselect": midrange_event} if midrange_enabled else {}),
+        **midnear_result,
         "nominal_stop_dist_m": base_stop_dist,
         "effective_stop_dist_m": stop_dist,
         "span_stop_adjustment": span_stop_adj,

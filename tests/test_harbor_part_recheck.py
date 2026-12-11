@@ -535,15 +535,19 @@ class HarborPartRecheckTests(unittest.TestCase):
                     "legacy_part_visible": True, "legacy_part_clear": True,
                     "view_angle_deg": 0, "depth_occluded": False, "part_pixel_uv": [16, 12]}
         cases = (
-            ("none", "D1", "both_crop", ["whole_crop.jpg", "round2_close.jpg"]),
-            ("vlm", "D2", "both", ["whole_crop.jpg", "round2_close.jpg"]),
-            ("template", "D2", "both", ["round2_relay.jpg", "whole_crop.jpg", "round2_close.jpg"]),
-            ("none", "D0", "both_crop", ["whole_crop.jpg"]),
-            ("vlm", "D0", "both", ["round2_close.jpg"]),
-            ("template", "D0", "close_only", ["round2_close.jpg"]),
+            ("none", "D1", "both_crop", False, ["whole_crop.jpg", "round2_close.jpg"]),
+            ("vlm", "D2", "both", False, ["whole_crop.jpg", "round2_close.jpg"]),
+            ("template", "D2", "both", False, ["round2_relay.jpg", "whole_crop.jpg", "round2_close.jpg"]),
+            ("none", "D0", "both_crop", True, ["whole_crop.jpg"]),
+            ("vlm", "D0", "both", False, ["round2_close.jpg"]),
+            ("template", "D0", "close_only", False, ["round2_close.jpg"]),
+            ("none", "D1", "both_crop", True, ["whole_crop.jpg", "midnear_overview.jpg", "round2_close.jpg"]),
+            ("template", "D2", "both", True,
+             ["round2_relay.jpg", "whole_crop.jpg", "midnear_overview.jpg", "round2_close.jpg"]),
         )
-        for planner, level, input_mode, expected in cases:
-            with self.subTest(planner=planner, level=level, input_mode=input_mode), tempfile.TemporaryDirectory() as tmp:
+        for planner, level, input_mode, overview_enabled, expected in cases:
+            with self.subTest(planner=planner, level=level, input_mode=input_mode, overview=overview_enabled), \
+                 tempfile.TemporaryDirectory() as tmp:
                 args = part_recheck.parse_args([
                     "--mode", "run", "--out", tmp, "--planner", planner, "--roi-source", "lora_27b",
                     "--initial-assess-mode", "midrange", "--vlm", "lora", "--vlm-input-mode", input_mode,
@@ -589,9 +593,20 @@ class HarborPartRecheckTests(unittest.TestCase):
                     else:
                         self.assertNotIn("part_roi", mid)
                         grounder.locate.assert_not_called()
-                    return {"stop_reason": mid.get("stop_reason", "range_confirmed"), "trace": [],
-                            "final_depth_m": 30 if stopped_early else 6,
-                            "midrange_reselect": {"selector": mid["selector"]}}
+                    result = {"stop_reason": mid.get("stop_reason", "range_confirmed"), "trace": [],
+                              "final_depth_m": 30 if stopped_early else 6,
+                              "midrange_reselect": {"selector": mid["selector"]}}
+                    self.assertEqual("midnear_capture_cb" in kwargs, overview_enabled)
+                    if overview_enabled and not stopped_early:
+                        result["midnear_capture"] = kwargs["midnear_capture_cb"]({
+                            "rgb": np.zeros((24, 32, 3), dtype=np.uint8), "depth_arr": np.full((24, 32), 8.5),
+                            "encoding": "rgb", "time_stamp_rgb": 101, "time_stamp_depth": 101,
+                            "rgb_msg": {"pos_x": 0, "pos_y": 0, "pos_z": -19.7,
+                                        "rot_w": 1, "rot_x": 0, "rot_y": 0, "rot_z": 0},
+                            "kin_pose": {"position": {"x": 0, "y": 0, "z": -20},
+                                         "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
+                        })
+                    return result
 
                 with ExitStack() as stack:
                     stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
@@ -621,7 +636,7 @@ class HarborPartRecheckTests(unittest.TestCase):
                     report = asyncio.run(part_recheck.run_benchmark(
                         cfg=self.cfg, address="mock", out_dir=args.out, vlm=vlm, think=False, roi_source=args.roi_source,
                         selected_views={"direct"}, planner_mode=args.planner, template_dir=args.out,
-                        initial_assess_mode=args.initial_assess_mode,
+                        initial_assess_mode=args.initial_assess_mode, stop_dist_m=4.5 if overview_enabled else None,
                     ))
                 self.assertEqual(report["meta"]["initial_assess_mode"], "midrange")
                 trial, = report["trials"]
@@ -652,6 +667,193 @@ class HarborPartRecheckTests(unittest.TestCase):
                 cfg={}, address="mock", out_dir=Path("unused"), vlm=Mock(), think=False,
                 initial_assess_mode="midrange", midrange_reselect_depth_m=0,
             ))
+
+    def test_closeup_framing_and_depth_support_thresholds(self) -> None:
+        w, h, gt, depth = self._cropped_damage_surface()
+        args = dict(cam_pos_ned=[0, 0, 0], cam_rot=np.eye(3), depth_arr=depth, evaluation_gt=gt, rgb_wh=(w, h))
+        geom = evaluate_capture_geometry(**args, scoring_cfg=self.scoring)
+        self.assertEqual(geom["view_angle_deg"], 95.0)
+        self.assertFalse(geom["part_visible"])
+        self.assertFalse(geom["part_clear"])
+        self.assertFalse(geom["legacy_part_clear"])
+        self.assertTrue(geom["closeup_part_clear"])
+        support = geom["damage_surface_support"]
+        self.assertAlmostEqual(support["in_frame_fraction"], 0.78, places=2)
+        self.assertAlmostEqual(support["supported_fraction"], 0.47, places=2)
+        self.assertEqual(support["supported_depth_pixels"], 500)
+        for key, value in (("closeup_max_dist_m", 4.7), ("closeup_min_in_frame_fraction", .79),
+                           ("closeup_min_supported_fraction", .48), ("closeup_min_supported_pixels", 501)):
+            with self.subTest(key=key):
+                scored = evaluate_capture_geometry(**args, scoring_cfg={**self.scoring, key: value})
+                self.assertFalse(scored.pop("closeup_part_clear"))
+                self.assertEqual(scored, {k: v for k, v in geom.items() if k != "closeup_part_clear"})
+
+        fallback_gt = {k: v for k, v in gt.items() if k != "part_surface_samples_ue_m"}
+        args.update(evaluation_gt=fallback_gt, depth_arr=np.full((h, w), 4.73))
+        fallback = evaluate_capture_geometry(**args, scoring_cfg=self.scoring)
+        self.assertTrue(fallback["closeup_part_clear"])
+        self.assertFalse(fallback["legacy_part_clear"])
+        args["depth_arr"] = np.full((h, w), 1.0)
+        self.assertFalse(evaluate_capture_geometry(**args, scoring_cfg=self.scoring)["closeup_part_clear"])
+        args["evaluation_gt"] = {"part_scoring_available": False}
+        self.assertFalse(evaluate_capture_geometry(**args, scoring_cfg=self.scoring)["closeup_part_clear"])
+
+    def _cropped_damage_surface(self):
+        w, h, target_x = 160, 90, 4.73
+        u, v = np.meshgrid(np.linspace(9, 149, 33).astype(int), np.linspace(8, 81, 26).astype(int))
+        u_in, v_in = u.ravel()[:830], v.ravel()[:830]
+        u = np.r_[u_in, np.tile(np.arange(w + 1, w + 40), 6)]
+        v = np.r_[v_in, np.repeat(np.linspace(12, 75, 6), 39)]
+        y_ned = (u + 0.5 - w / 2) * target_x / (w / 2)
+        z_ned = (v + 0.5 - h / 2) * target_x / (w / 2)
+        points = np.column_stack((np.full(u.size, target_x), y_ned, -z_ned))
+        gt = {
+            "damage_gt": "damaged", "severity_gt": "D2", "part_radius_m": 4.0,
+            "part_center_ue_m": [target_x, 0, 0],
+            "part_normal_ue": [math.sin(math.radians(5)), math.cos(math.radians(5)), 0],
+            "part_surface_samples_ue_m": {"added": points.tolist()},
+        }
+        depth = np.full((h, w), target_x, dtype=np.float32)
+        depth[v_in, u_in] = 1.0
+        depth[v_in[:500], u_in[:500]] = np.linalg.norm(points[:500], axis=1)
+        return w, h, gt, depth
+
+    def test_close_benchmark_overrides_capture_order_and_completion(self) -> None:
+        w, h, gt, close_depth = self._cropped_damage_surface()
+        target = self.cfg["targets"][0]
+        self.cfg["targets"] = [target]
+        self.cfg["rgb_resolution"] = [w, h]
+        rgb = np.tile(np.arange(w, dtype=np.uint8), (h, 1))
+        rgb = np.stack((rgb, rgb, rgb), axis=-1)
+
+        def frame(x, depth):
+            return {
+                "rgb": rgb, "depth_arr": depth, "encoding": "rgb", "time_stamp_rgb": 101, "time_stamp_depth": 102,
+                "rgb_msg": {"pos_x": x, "pos_y": 0, "pos_z": 0, "rot_w": 1, "rot_x": 0, "rot_y": 0, "rot_z": 0},
+                "kin_pose": {"position": {"x": x, "y": 0, "z": -.3},
+                             "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
+            }
+
+        def capture(_drone, _camera, stem):
+            info = frame(4.73 - 95, np.full((h, w), 95.0)) if stem.name == "round1_far" else frame(0, close_depth)
+            return part_recheck._save_rgbd_capture(stem, **info)
+
+        cases = (
+            # Flags, target settings, servo defaults, final depth, stop reason, collisions, scoring available,
+            # expected stop distance, span backoff, overview depth, and completion.
+            ("both", ["--stop-dist-m", "4.5", "--min-alt-m", "1.5"], {}, {}, 4.73, "range_confirmed", 0, True, 4.5, False, 10, True),
+            ("both_crop", ["--no-span-aware-stop"], {"stop_dist_m": 5.0, "enable_span_aware_stop_dist": True},
+             {"enable_span_aware_stop_dist": True}, 4.73, "standoff_settled", 0, True, 5.0, False, 10, True),
+            ("close_only", [], {"stop_dist_m": 5.0, "enable_span_aware_stop_dist": True}, {},
+             4.73, "range_confirmed", 1, True, 5.0, True, 10, False),
+            ("both", [], {"stop_dist_m": 5.0}, {"enable_span_aware_stop_dist": True, "midnear_capture_depth_m": 0},
+             5.51, "range_confirmed", 0, True, 5.0, True, None, False),
+            ("both", [], {"stop_dist_m": 5.5}, {}, None, "range_confirmed", 0, True, 5.5, True, 10, True),
+            ("both_crop", ["--span-aware-stop"], {"stop_dist_m": 4.5, "midnear_capture_depth_m": 5.7}, {},
+             4.73, "depth_guard", 0, True, 4.5, True, None, False),
+            ("both", [], {"stop_dist_m": 6.5}, {"midnear_capture_depth_m": 9.5},
+             4.73, "range_confirmed", 0, False, 6.5, True, 9.5, True),
+            ("both_crop", [], {"stop_dist_m": 6.5}, {}, 30, "midrange_intact_d0", 0, True, 6.5, True, None, True),
+        )
+        defaults = self.cfg["servo_defaults"]
+        for (mode, flags, target_cfg, default_cfg, final_depth, reason, collisions, scoring_available,
+             stop, span, overview_depth, completed) in cases:
+            with self.subTest(mode=mode, flags=flags, target_cfg=target_cfg, default_cfg=default_cfg), \
+                 tempfile.TemporaryDirectory(prefix="tmp_") as tmp:
+                out = Path(tmp)
+                cfg = {**self.cfg, "servo_defaults": {**defaults, **default_cfg}, "targets": [
+                    {**target, **target_cfg, "evaluation_gt": {**gt, "part_scoring_available": scoring_available}},
+                ]}
+                args = part_recheck.parse_args(["--mode", "run", "--out", tmp, *flags])
+                if not flags:
+                    self.assertIsNone(args.stop_dist_m)
+                    self.assertIsNone(args.span_aware_stop)
+                    self.assertIsNone(args.min_alt_m)
+                worker = Mock(assess_images=Mock(return_value=LoraAssessment("D2", "等级", "依据", "原文", 3.0)))
+                vlm = HarborPartVLM(backend="lora", input_mode=mode, lora_worker=worker)
+                crop = out / "whole_crop.jpg"
+                Image.fromarray(rgb).save(crop)
+                api = SimpleNamespace(World=type("FakeWorld", (), {"load_scene": Mock()}),
+                                      Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock())
+
+                async def fly(**kwargs):
+                    self.assertEqual(kwargs["servo_cfg"]["stop_dist_m"], stop)
+                    self.assertIs(kwargs["servo_cfg"]["enable_span_aware_stop_dist"], span)
+                    self.assertEqual(kwargs["servo_cfg"]["min_alt_m"], target["min_alt_m"] if args.min_alt_m is None else 1.5)
+                    self.assertEqual(kwargs.get("midnear_capture_depth_m"), overview_depth)
+                    kwargs["collision_flags"][kwargs["drone_id"]] += collisions
+                    result = {"stop_reason": reason, "final_depth_m": final_depth, "trace": []}
+                    if overview_depth is not None:
+                        info = frame(-6, np.full((h, w), 8.5))
+                        info["kin_pose"]["position"].update(z=-4)
+                        pitch = math.radians(-45) / 2
+                        info["rgb_msg"].update(pos_z=-3.7, rot_w=math.cos(pitch), rot_y=math.sin(pitch))
+                        result["midnear_capture"] = {"step": 3, "depth_m": 8.5, **kwargs["midnear_capture_cb"](info)}
+                    return result
+
+                with ExitStack() as stack:
+                    stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                    stack.enter_context(patch.object(part_recheck, "configure_client_log"))
+                    stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
+                    stack.enter_context(patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")))
+                    stack.enter_context(patch.object(part_recheck, "NativeWindDriver", return_value=Mock(
+                        stop=AsyncMock(), samples=[], metadata=Mock(return_value={}))))
+                    stack.enter_context(patch.object(part_recheck, "_await_task", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_stage_drone_at_start", new_callable=AsyncMock))
+                    stack.enter_context(patch.object(part_recheck, "_needs_sim_reset", return_value=False))
+                    stack.enter_context(patch.object(part_recheck, "_capture_rgbd", side_effect=capture))
+                    stack.enter_context(patch.object(part_recheck, "prepare_round1_template", return_value=(
+                        crop, {}, {"source": "preset", "selector": {"whole_crop_path": str(crop)}},
+                    )))
+                    stack.enter_context(patch.object(part_recheck, "run_dino_visual_servo", side_effect=fly))
+                    stack.enter_context(patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock))
+                    result = asyncio.run(part_recheck.run_benchmark(
+                        cfg=cfg, address="mock", out_dir=out, vlm=vlm, think=False, planner_mode="none",
+                        selected_views={"direct"}, stop_dist_m=args.stop_dist_m,
+                        span_aware_stop=args.span_aware_stop, min_alt_m=args.min_alt_m,
+                    ))
+
+                trial, = result["trials"]
+                self.assertIs(trial["approach_completed"], completed)
+                self.assertIs(trial["best_closeup_part_clear"], scoring_available)
+                self.assertFalse(trial["best_part_clear"])
+                self.assertEqual(trial["best_dist_to_part_m"], 95.0 if scoring_available else None)
+                self.assertEqual(trial["final_dist_to_part_m"], 4.73 if scoring_available else None)
+                if flags:
+                    self.assertEqual(result["meta"]["servo_overrides"][target["target_id"]], {
+                        "stop_dist_m": stop, "enable_span_aware_stop_dist": span,
+                        "min_alt_m": target["min_alt_m"] if args.min_alt_m is None else 1.5,
+                    })
+                paths = ["round2_close.jpg"]
+                roles = ["round1_far", "round2_close"]
+                if mode != "close_only":
+                    paths.insert(0, "whole_crop.jpg" if mode == "both_crop" else "round1_far.jpg")
+                if overview_depth is not None:
+                    roles.insert(1, "midnear_overview")
+                    if mode != "close_only":
+                        paths.insert(-1, "midnear_overview.jpg")
+                    overview = trial["captures"][1]["capture"]
+                    close = trial["captures"][-1]["capture"]
+                    self.assertEqual(overview.keys() - close.keys(), {"step", "depth_m"})
+                    self.assertFalse(close.keys() - overview.keys())
+                    self.assertEqual(overview["cam_pos_ned"], [-6, 0, -3.7])
+                    self.assertEqual(overview["drone_pos_ned"], [-6, 0, -4])
+                    self.assertEqual((overview["time_stamp_rgb"], overview["time_stamp_depth"]), (101, 102))
+                    cap = part_recheck._load_capture_arrays(overview)
+                    np.testing.assert_allclose(cap["cam_rot_matrix"], camera_rot_from_yaw_pitch(0, -45), atol=1e-5)
+                    np.testing.assert_array_equal(cap["depth_arr"], 8.5)
+                    with Image.open(overview["jpg_path"]) as image:
+                        self.assertEqual(image.size, (w, h))
+                self.assertEqual([c["role"] for c in trial["captures"]], roles)
+                self.assertEqual([p.name for p in worker.assess_images.call_args.args[0]], paths)
+                aggregate = result["summary"]["all"]["inspect"]
+                self.assertEqual(aggregate["approach_completed_count"], int(completed))
+                self.assertEqual(aggregate["approach_completed_rate"], float(completed))
+                self.assertEqual(aggregate["closeup_part_clear_count"], int(scoring_available))
+                self.assertEqual(aggregate["closeup_part_clear_rate"], 1.0 if scoring_available else None)
+                self.assertEqual(aggregate["mean_final_dist_to_part_m"], trial["final_dist_to_part_m"])
+                self.assertEqual(json.loads((out / "summary.json").read_text()), result)
+                self.assertIn("特写拍清率 | 抵近完成率 | 平均末帧部位距(m)", (out / "report.md").read_text())
 
     def test_depth_center_estimator_uses_roi_over_background(self) -> None:
         drone_pos = np.array([0.0, 0.0, -12.0])

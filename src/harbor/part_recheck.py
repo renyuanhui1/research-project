@@ -48,6 +48,7 @@ DEFAULT_CONFIG = CONFIGS / "missions" / "coastal_harbor_part_recheck.json"
 DEFAULT_SSH_HOST = "ryh2025@192.168.31.237"
 DEFAULT_SSH_KEY = "/home/hui/.ssh/id_ed25519_501"
 LORA_INPUT_MODES = ("both", "both_crop", "close_only")
+MIDNEAR_VIEW_TYPE = "中近全景图"
 LORA_VERDICTS = {
     "D0": ("ruled_out", "intact"),
     "D1": ("confirmed", "minor"),
@@ -372,7 +373,8 @@ class HarborPartVLM:
             paths = paths[-1:]
         elif self.input_mode == "both_crop":
             r1 = round1_crop if round1_crop is not None and round1_crop.is_file() else paths[0]
-            paths = [r1, paths[-1]] if len(paths) > 1 else [r1]
+            overviews = [image.image_path for image in images[1:-1] if image.view_type == MIDNEAR_VIEW_TYPE]
+            paths = [r1, *overviews, paths[-1]] if len(paths) > 1 else [r1]
         if self._lora_worker is None:
             self._lora_worker = RemoteGDINOLoraWorker(self._ssh_host or DEFAULT_SSH_HOST, self._ssh_key)
             self._owns_lora_worker = True
@@ -649,6 +651,7 @@ def evaluate_capture_geometry(
         return {
             "in_front": None, "in_frame": None, "front_facing": None, "depth_occluded": None,
             "part_visible": False, "part_clear": False, "part_scoring_available": False,
+            "closeup_part_clear": False,
             "legacy_part_visible": False, "legacy_part_clear": False,
             "part_visibility_method": None, "damage_surface_support": None,
             "dist_to_part_m": None, "planar_depth_to_part_m": None, "measured_part_depth_m": None,
@@ -718,10 +721,18 @@ def evaluate_capture_geometry(
     support = _damage_surface_support(samples, cam_p, cam_rot, d, (w, h), fx) if samples is not None else None
     part_visible = legacy_part_visible
     method = "legacy_center_normal"
+    closeup_in_range = in_front and in_frame and min(dist_3d, planar_depth) <= float(scoring_cfg.get("closeup_max_dist_m", 5.5))
+    closeup_part_clear = bool(closeup_in_range and not depth_occluded and span_px >= clear_min_px)
     if support is not None:
         method = "projected_damage_surfaces"
         part_visible = bool(in_frame and support["in_frame_fraction"] >= 0.90
                             and support["supported_fraction"] >= 0.32 and support["supported_depth_pixels"] >= 12)
+        closeup_part_clear = bool(
+            closeup_in_range
+            and support["in_frame_fraction"] >= float(scoring_cfg.get("closeup_min_in_frame_fraction", 0.50))
+            and support["supported_fraction"] >= float(scoring_cfg.get("closeup_min_supported_fraction", 0.32))
+            and support["supported_depth_pixels"] >= int(scoring_cfg.get("closeup_min_supported_pixels", 50))
+        )
 
     return {
         "in_front": in_front,
@@ -730,6 +741,7 @@ def evaluate_capture_geometry(
         "depth_occluded": depth_occluded,
         "part_visible": part_visible,
         "part_clear": bool(part_visible and clear_range_and_span),
+        "closeup_part_clear": closeup_part_clear,
         "legacy_part_visible": legacy_part_visible,
         "legacy_part_clear": bool(legacy_part_visible and clear_range_and_span),
         "part_visibility_method": method,
@@ -1058,7 +1070,6 @@ def _capture_rgbd(
     """Capture one synchronized RGB + Depth frame via RPC, saving JPG + NPZ and exact camera extrinsics."""
     from capture.collect_part_views import decode_rpc_depth
 
-    save_stem.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + timeout_s
     last_err: Exception | None = None
     while time.monotonic() < deadline:
@@ -1078,38 +1089,50 @@ def _capture_rgbd(
                 time.sleep(0.3)
                 continue
 
-        jpg_path = save_stem.with_suffix(".jpg")
-        npz_path = save_stem.with_suffix(".npz")
-        cv2.imwrite(str(jpg_path), rgb[:, :, ::-1], [int(cv2.IMWRITE_JPEG_QUALITY), 95])
-        np.savez_compressed(npz_path, depth_m=depth.astype(np.float16))
-
-        cam_pos = [float(frames[0]["pos_" + k]) for k in ("x", "y", "z")]
-        cam_q = [float(frames[0]["rot_" + k]) for k in ("w", "x", "y", "z")]
-        cam_rot = quat_wxyz_to_rot(*cam_q)
-        kin = drone.get_ground_truth_kinematics()
-        dpos = kin["pose"]["position"]
-        dori = kin["pose"]["orientation"]
-        drone_yaw = math.atan2(
-            2.0 * (float(dori["w"]) * float(dori["z"]) + float(dori["x"]) * float(dori["y"])),
-            1.0 - 2.0 * (float(dori["y"]) ** 2 + float(dori["z"]) ** 2),
+        return _save_rgbd_capture(
+            save_stem, rgb=rgb, depth_arr=depth, rgb_msg=frames[0],
+            kin_pose=drone.get_ground_truth_kinematics()["pose"], encoding=info.get("encoding"),
+            time_stamp_rgb=int(frames[0].get("time_stamp", 0)), time_stamp_depth=int(frames[2].get("time_stamp", 0)),
         )
-        return {
-            "jpg_path": str(jpg_path),
-            "npz_path": str(npz_path),
-            "rgb_shape": list(rgb.shape),
-            "depth_shape": list(depth.shape),
-            "time_stamp_rgb": int(frames[0].get("time_stamp", 0)),
-            "time_stamp_depth": int(frames[2].get("time_stamp", 0)),
-            "cam_pos_ned": [round(x, 3) for x in cam_pos],
-            "cam_rot_wxyz": [round(x, 5) for x in cam_q],
-            "cam_rot_matrix": cam_rot,
-            "drone_pos_ned": [round(float(dpos["x"]), 3), round(float(dpos["y"]), 3), round(float(dpos["z"]), 3)],
-            "drone_yaw_rad": drone_yaw,
-            "depth_arr": depth,
-            "capture_quality": evaluate_capture_quality(depth).to_dict(),
-            "encoding": info.get("encoding"),
-        }
     raise RuntimeError(f"Failed to capture RGB-D within {timeout_s}s: {last_err}")
+
+
+def _save_rgbd_capture(
+    save_stem: Path, *, rgb: np.ndarray, depth_arr: np.ndarray, rgb_msg: dict[str, Any],
+    kin_pose: dict[str, Any], encoding: str | None, time_stamp_rgb: int, time_stamp_depth: int,
+) -> dict[str, Any]:
+    # The frame's world-frame extrinsics include the camera mount and drone attitude at exposure.
+    cam_pos = [float(rgb_msg["pos_" + k]) for k in ("x", "y", "z")]
+    cam_q = [float(rgb_msg["rot_" + k]) for k in ("w", "x", "y", "z")]
+    dpos = kin_pose["position"]
+    dori = kin_pose["orientation"]
+    drone_yaw = math.atan2(
+        2.0 * (float(dori["w"]) * float(dori["z"]) + float(dori["x"]) * float(dori["y"])),
+        1.0 - 2.0 * (float(dori["y"]) ** 2 + float(dori["z"]) ** 2),
+    )
+
+    save_stem.parent.mkdir(parents=True, exist_ok=True)
+    jpg_path = save_stem.with_suffix(".jpg")
+    npz_path = save_stem.with_suffix(".npz")
+    if not cv2.imwrite(str(jpg_path), rgb[:, :, ::-1], [int(cv2.IMWRITE_JPEG_QUALITY), 95]):
+        raise OSError(f"Failed to write {jpg_path}")
+    np.savez_compressed(npz_path, depth_m=depth_arr.astype(np.float16))
+    return {
+        "jpg_path": str(jpg_path),
+        "npz_path": str(npz_path),
+        "rgb_shape": list(rgb.shape),
+        "depth_shape": list(depth_arr.shape),
+        "time_stamp_rgb": time_stamp_rgb,
+        "time_stamp_depth": time_stamp_depth,
+        "cam_pos_ned": [round(x, 3) for x in cam_pos],
+        "cam_rot_wxyz": [round(x, 5) for x in cam_q],
+        "cam_rot_matrix": quat_wxyz_to_rot(*cam_q),
+        "drone_pos_ned": [round(float(dpos[k]), 3) for k in ("x", "y", "z")],
+        "drone_yaw_rad": drone_yaw,
+        "depth_arr": depth_arr,
+        "capture_quality": evaluate_capture_quality(depth_arr).to_dict(),
+        "encoding": encoding,
+    }
 
 
 def _needs_sim_reset(
@@ -1134,6 +1157,10 @@ def _strip_runtime_arrays(cap: dict[str, Any]) -> dict[str, Any]:
 
 def _load_frozen_round1(folder: Path) -> dict[str, Any]:
     cap = json.loads((folder / "capture.json").read_text(encoding="utf-8"))["capture"]
+    return _load_capture_arrays(cap)
+
+
+def _load_capture_arrays(cap: dict[str, Any]) -> dict[str, Any]:
     with np.load(cap["npz_path"], allow_pickle=False) as data:
         depth = data["depth_m"].astype(np.float32)
     return {**cap, "depth_arr": depth, "cam_rot_matrix": quat_wxyz_to_rot(*cap["cam_rot_wxyz"])}
@@ -1343,6 +1370,16 @@ def _midrange_reselect_options(selector, metadata, out_dir, target_id, depth_m, 
     return {"midrange_reselect_cb": reselect, "midrange_reselect_depth_m": depth_m}
 
 
+def _midnear_capture_options(save_stem: Path, stop_dist_m: float, depth_m: float) -> dict[str, Any]:
+    if not depth_m > max(0.0, stop_dist_m + 1.2):
+        return {}
+
+    def capture(info: dict[str, Any]) -> dict[str, Any]:
+        return _strip_runtime_arrays(_save_rgbd_capture(save_stem, **info))
+
+    return {"midnear_capture_cb": capture, "midnear_capture_depth_m": depth_m}
+
+
 def _part_capture_record(cap: dict[str, Any], geometry: dict[str, Any]) -> dict[str, Any]:
     record = _strip_runtime_arrays(cap)
     h, w = cap["rgb_shape"][:2]
@@ -1439,6 +1476,8 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 continue
             scored = [t for t in sub if t.get("part_scoring_available", True)]
             clear_cnt = sum(1 for t in scored if t["best_part_clear"])
+            closeup_clear_cnt = sum(1 for t in scored if t.get("best_closeup_part_clear", False))
+            completed_cnt = sum(1 for t in sub if t.get("approach_completed", False))
             vis_cnt = sum(1 for t in scored if t["best_part_visible"])
             legacy_clear_cnt = sum(t.get("best_legacy_part_clear", t["best_part_clear"]) for t in scored)
             legacy_vis_cnt = sum(t.get("best_legacy_part_visible", t["best_part_visible"]) for t in scored)
@@ -1455,12 +1494,17 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 if t.get("stop_dist_err_m") is not None or t.get("final_depth_m") is not None
             ]
             part_dists = [float(t["best_dist_to_part_m"]) for t in sub if t.get("best_dist_to_part_m") is not None]
+            final_dists = [float(t["final_dist_to_part_m"]) for t in sub if t.get("final_dist_to_part_m") is not None]
             summary[regime][cond] = {
                 "n_trials": n,
                 "n_unique_targets": len({t["target_id"] for t in sub}),
                 "part_clear_count": clear_cnt,
                 "part_scoring_denominator": len(scored),
                 "part_clear_rate": round(clear_cnt / len(scored), 4) if scored else None,
+                "closeup_part_clear_count": closeup_clear_cnt,
+                "closeup_part_clear_rate": round(closeup_clear_cnt / len(scored), 4) if scored else None,
+                "approach_completed_count": completed_cnt,
+                "approach_completed_rate": round(completed_cnt / n, 4),
                 "part_visible_count": vis_cnt,
                 "part_visible_rate": round(vis_cnt / len(scored), 4) if scored else None,
                 "legacy_part_clear_count": legacy_clear_cnt,
@@ -1474,6 +1518,7 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 "uncertain_count": unc_cnt,
                 "mean_stop_dist_err_m": round(float(np.mean(stop_errs)), 3) if stop_errs else None,
                 "mean_best_dist_to_part_m": round(float(np.mean(part_dists)), 2) if part_dists else None,
+                "mean_final_dist_to_part_m": round(float(np.mean(final_dists)), 2) if final_dists else None,
                 "mean_flight_time_s": round(float(np.mean([t["flight_time_s"] for t in sub])), 2),
                 "mean_captures": round(float(np.mean([t["num_captures"] for t in sub])), 2),
                 "total_collisions": col_cnt,
@@ -1521,8 +1566,8 @@ def render_report_md(
         "",
         "## 一、分工况巡检结果",
         "",
-        "| 工况 | 条件 | 试验数(独立目标) | 旧规则拍清率 | 校准拍清率 | 二分类正确率 | D0/D1/D2 正确率 | 等级 MAE | 误报/漏报/存疑 | 平均停距误差(m) | 平均部位距(m) | 平均飞行耗时(s) | 平均取图(张) | 碰撞 |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|",
+        "| 工况 | 条件 | 试验数(独立目标) | 旧规则拍清率 | 校准拍清率 | 二分类正确率 | D0/D1/D2 正确率 | 等级 MAE | 误报/漏报/存疑 | 平均停距误差(m) | 平均部位距(m) | 平均飞行耗时(s) | 平均取图(张) | 碰撞 | 特写拍清率 | 抵近完成率 | 平均末帧部位距(m) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     regime_cn = {"direct": "无遮挡(direct)", "occluded": "有遮挡(occluded)", "all": "全部合计(all)"}
     for regime, label in regime_cn.items():
@@ -1533,6 +1578,15 @@ def render_report_md(
             legacy_rate_text = f"{legacy_rate:.1%}" if legacy_rate is not None else "—"
             scored_n = s.get("part_scoring_denominator", s["n_trials"])
             pd = f"{s['mean_best_dist_to_part_m']:.2f}" if s["mean_best_dist_to_part_m"] is not None else "—"
+            final_dist = s.get("mean_final_dist_to_part_m")
+            final_dist_text = f"{final_dist:.2f}" if final_dist is not None else "—"
+            closeup_rate = s.get("closeup_part_clear_rate")
+            closeup_text = f"{s['closeup_part_clear_count']}/{scored_n} ({closeup_rate:.1%})" if closeup_rate is not None else "—"
+            completed_rate = s.get("approach_completed_rate")
+            completed_text = (
+                f"{s['approach_completed_count']}/{s['n_trials']} ({completed_rate:.1%})"
+                if completed_rate is not None else "—"
+            )
             severity_rate = (
                 f"{s['severity_correct_count']}/{s['severity_denominator']} ({s['severity_accuracy']:.1%})"
                 if s.get("severity_denominator") else "—"
@@ -1546,6 +1600,7 @@ def render_report_md(
                 f"| {severity_rate} | {mae} "
                 f"| {s['false_positive_count']}/{s['false_negative_count']}/{s['uncertain_count']} "
                 f"| {se} | {pd} | {s['mean_flight_time_s']:.1f} | {s['mean_captures']:.2f} | {s['total_collisions']} |"
+                f" {closeup_text} | {completed_text} | {final_dist_text} |"
             )
     has_severity = any(t.get("severity_gt") is not None for t in trials)
     lines.extend(
@@ -1554,15 +1609,19 @@ def render_report_md(
             "## 二、逐次试验明细",
             "",
             "| 目标 | 真值 | 工况 | 条件 | 换位动作 | 伺服停机 | 旧规则拍清 | 校准拍清 | 最佳部位距(m) | 末帧深度(m) | VLM 终评 | 定损分级 | 受损关键部位 | 正确 | 耗时(s) | 张数 | 碰撞 |"
-            + (" 等级真值 | 预测等级 | 等级正确 |" if has_severity else ""),
+            + (" 等级真值 | 预测等级 | 等级正确 |" if has_severity else "")
+            + " 特写拍清 | 抵近完成 | 末帧部位距(m) |",
             "|---|---|---|---|---|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|"
-            + ("---|---|---|" if has_severity else ""),
+            + ("---|---|---|" if has_severity else "") + "---|---|---:|",
         ]
     )
     sev_cn = {"intact": "完好", "minor": "轻损", "severe": "重损", "uncertain": "待定", "moderate": "轻损(旧)"}
+    bool_cn = {True: "是", False: "否"}
     for t in trials:
         fd = f"{t['final_depth_m']:.2f}" if t.get("final_depth_m") is not None else "—"
         bd = f"{t['best_dist_to_part_m']:.2f}" if t.get("best_dist_to_part_m") is not None else "—"
+        final_dist = t.get("final_dist_to_part_m")
+        final_dist_text = f"{final_dist:.2f}" if final_dist is not None else "—"
         sev = sev_cn.get(str(t.get("damage_severity", "uncertain")), str(t.get("damage_severity", "—")))
         parts_list = t.get("damaged_parts") or (t.get("vlm_assessment", {}).get("result", {}).get("damaged_parts") or [])
         parts_str = "、".join(parts_list) if parts_list else "—"
@@ -1578,6 +1637,7 @@ def render_report_md(
             f"| {'是' if t['best_part_clear'] else '否'} | {bd} | {fd} "
             f"| `{t['verdict']}` | {sev} | {parts_str} | {'✓' if t['verdict_correct'] else '✗'} "
             f"| {t['flight_time_s']:.1f} | {t['num_captures']} | {t['collisions']} |{severity_columns}"
+            f" {bool_cn.get(t.get('best_closeup_part_clear'), '—')} | {bool_cn.get(t.get('approach_completed'), '—')} | {final_dist_text} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -1693,9 +1753,16 @@ async def run_benchmark(
     selector_model: str = DEFAULT_SELECTOR_MODEL,
     midrange_reselect_depth_m: float = 30.0,
     initial_assess_mode: str = "far",
+    stop_dist_m: float | None = None,
+    span_aware_stop: bool | None = None,
+    min_alt_m: float | None = None,
 ) -> dict[str, Any]:
     if initial_assess_mode == "midrange" and not midrange_reselect_depth_m > 0:
         raise ValueError("--initial-assess-mode midrange requires --midrange-reselect-depth-m > 0")
+    if stop_dist_m is not None and (not math.isfinite(stop_dist_m) or stop_dist_m <= 0):
+        raise ValueError("--stop-dist-m must be finite and positive")
+    if min_alt_m is not None and (not math.isfinite(min_alt_m) or min_alt_m < 0):
+        raise ValueError("--min-alt-m must be finite and non-negative")
     from projectairsim import Drone, ProjectAirSimClient, World
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1710,7 +1777,7 @@ async def run_benchmark(
     servo_defaults = cfg["servo_defaults"]
     max_duration_s = float(budget["max_duration_s"])
     max_captures = int(budget["max_captures"])
-    stop_dist_m = float(budget["target_stop_dist_m"])
+    budget_stop_dist_m = float(budget["target_stop_dist_m"])
 
     print(f"Loading shared DINOv2 ViT-S/14 matcher (device={dino_device})...", flush=True)
     matcher = SharedDinoMatcher(device=None if dino_device == "auto" else dino_device,
@@ -1730,6 +1797,7 @@ async def run_benchmark(
     drone_id = cfg["drone_id"]
     collision_flags: dict[str, int] = {drone_id: 0}
     trials: list[dict[str, Any]] = []
+    servo_overrides: dict[str, dict[str, Any]] = {}
     collage_items: list[tuple[str, Path]] = []
     wind_driver: NativeWindDriver | None = None
     wind_samples: list[dict[str, Any]] = []
@@ -1790,7 +1858,16 @@ async def run_benchmark(
                 continue
             eval_gt = tgt["evaluation_gt"]
             severity_gt = _severity_ground_truth(tgt, scene_severity_map)
-            tgt_stop_dist = float(tgt.get("stop_dist_m", stop_dist_m))
+            tgt_stop_dist = float(tgt.get("stop_dist_m", budget_stop_dist_m) if stop_dist_m is None else stop_dist_m)
+            enable_span_stop = span_aware_stop
+            if enable_span_stop is None:
+                enable_span_stop = (
+                    tgt_stop_dist > 5.0 or tgt.get("enable_span_aware_stop_dist") is True
+                    or servo_defaults.get("enable_span_aware_stop_dist") is True
+                )
+            midnear_depth_m = float(tgt.get("midnear_capture_depth_m", servo_defaults.get(
+                "midnear_capture_depth_m", 10.0 if tgt_stop_dist <= 5.5 else 0.0,
+            )))
             for vname, scfg in tgt["starts"].items():
                 if selected_views and vname not in selected_views:
                     continue
@@ -2048,8 +2125,9 @@ async def run_benchmark(
                             **servo_defaults,
                             "camera_pitch_deg": scfg["camera_pitch_deg"],
                             "stop_dist_m": tgt_stop_dist,
+                            "enable_span_aware_stop_dist": enable_span_stop,
                             "max_span_stop_dist_m": min(13.5, round(0.90 * float(scoring.get("part_clear_max_dist_m", 15.0)), 2)),
-                            "min_alt_m": float(tgt["min_alt_m"]),
+                            "min_alt_m": float(tgt["min_alt_m"] if min_alt_m is None else min_alt_m),
                             "max_alt_m": float(tgt.get("max_alt_m", servo_defaults.get("max_alt_m", 60.0))),
                             **servo_template_input,
                             "max_duration_s": min(float(servo_defaults["max_duration_s"]), max(8.0, rem_s - 4.0)),
@@ -2057,6 +2135,11 @@ async def run_benchmark(
                             "cbf_config": dict(cbf_overrides or {}),
                             "wind_disturbance_ned": list(wind_ned_mps),
                         }
+                        if (stop_dist_m is not None or span_aware_stop is not None or min_alt_m is not None
+                                or enable_span_stop != servo_defaults.get("enable_span_aware_stop_dist", True)):
+                            servo_overrides[tid] = {
+                                key: servo_cfg[key] for key in ("stop_dist_m", "enable_span_aware_stop_dist", "min_alt_m")
+                            }
                         servo_res = await run_dino_visual_servo(
                             client=client,
                             drone=drone,
@@ -2067,6 +2150,7 @@ async def run_benchmark(
                             servo_cfg=servo_cfg,
                             collision_flags=collision_flags,
                             recorder=rec,
+                            **_midnear_capture_options(ep_dir / "midnear_overview", tgt_stop_dist, midnear_depth_m),
                             **_midrange_reselect_options(
                                 selector, servo_template_metadata, ep_dir / "selector_midrange",
                                 tid, midrange_reselect_depth_m, stop_on_intact_d0=initial_assess_mode == "midrange",
@@ -2092,6 +2176,24 @@ async def run_benchmark(
                         finally:
                             if hover is not None:
                                 await hover["final_pulse"]
+                        midnear_event = servo_res.get("midnear_capture")
+                        if midnear_event is not None:
+                            midnear_cap = _load_capture_arrays(midnear_event)
+                            midnear_geom = evaluate_capture_geometry(
+                                cam_pos_ned=midnear_cap["cam_pos_ned"],
+                                cam_rot=midnear_cap["cam_rot_matrix"],
+                                depth_arr=midnear_cap["depth_arr"],
+                                evaluation_gt=eval_gt,
+                                scoring_cfg=scoring,
+                                rgb_wh=tuple(midnear_cap["rgb_shape"][1::-1]),
+                                fov_deg=float(cfg["camera_fov_deg"]),
+                            )
+                            ep_captures.append({"role": "midnear_overview", "geometry": midnear_geom,
+                                                "capture": _part_capture_record(midnear_cap, midnear_geom)})
+                            vlm_imgs.append(VLMImage(
+                                image_id=f"{tgt['neutral_id']}-MIDNEAR", view_type=MIDNEAR_VIEW_TYPE,
+                                image_path=Path(midnear_cap["jpg_path"]),
+                            ))
                         close_geom = evaluate_capture_geometry(
                             cam_pos_ned=close_cap["cam_pos_ned"],
                             cam_rot=close_cap["cam_rot_matrix"],
@@ -2133,6 +2235,7 @@ async def run_benchmark(
                 assessment_images = vlm_imgs
                 assess_options = {}
                 if vlm.backend == "lora":
+                    final_views_start = -2 if len(vlm_imgs) > 1 and vlm_imgs[-2].view_type == MIDNEAR_VIEW_TYPE else -1
                     crop_path = template_metadata.get("selector", {}).get("whole_crop_path")
                     assess_options["round1_crop"] = Path(crop_path) if crop_path else None
                     servo_result = servo_summary or {}
@@ -2153,17 +2256,18 @@ async def run_benchmark(
                                 image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
                                 image_path=midrange_reference,
                             )
-                            assessment_images = [*assessment_images[:-1], midrange_img, assessment_images[-1]]
+                            assessment_images = [*assessment_images[:final_views_start], midrange_img,
+                                                 *assessment_images[final_views_start:]]
                         if servo_result.get("stop_reason") == "midrange_intact_d0":
                             assess_options["round1_crop"] = midrange_reference
                             single_view = midrange_img if vlm.input_mode == "both_crop" else None
                             assessment_images = [single_view or vlm_imgs[-1]]
                     elif vlm.input_mode == "both" and servo_summary:
                         if midrange_path and Path(midrange_path).is_file():
-                            assessment_images = [*vlm_imgs[:-1], VLMImage(
+                            assessment_images = [*vlm_imgs[:final_views_start], VLMImage(
                                 image_id=f"{tgt['neutral_id']}-M3", view_type="中距复查图",
                                 image_path=Path(midrange_path),
-                            ), vlm_imgs[-1]]
+                            ), *vlm_imgs[final_views_start:]]
                 assess = vlm.assess_damage(
                     neutral_id=tgt["neutral_id"],
                     target_class_hint=tgt["target_class_hint"],
@@ -2176,6 +2280,7 @@ async def run_benchmark(
                 verdict_correct = score_verdict_correct(verdict, eval_gt["damage_gt"])
 
                 best_clear = any(c["geometry"]["part_clear"] for c in ep_captures)
+                best_closeup_clear = any(c["geometry"].get("closeup_part_clear", False) for c in ep_captures)
                 best_vis = any(c["geometry"]["part_visible"] for c in ep_captures)
                 vis_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures if c["geometry"]["part_visible"]]
                 all_dists = [c["geometry"]["dist_to_part_m"] for c in ep_captures
@@ -2189,6 +2294,16 @@ async def run_benchmark(
                     float(servo_summary.get("effective_stop_dist_m", tgt_stop_dist))
                     if servo_summary is not None else tgt_stop_dist
                 )
+                servo_stop_reason = servo_summary.get("stop_reason") if servo_summary else None
+                part_scoring_available = bool(eval_gt.get("part_scoring_available", True))
+                approach_completed = col_delta == 0 and (
+                    servo_stop_reason == "midrange_intact_d0"
+                    or (
+                        servo_stop_reason in ("range_confirmed", "standoff_settled")
+                        and final_depth_m is not None and final_depth_m <= effective_stop_dist + 0.5
+                        and (not part_scoring_available or best_closeup_clear or best_clear)
+                    )
+                )
                 trial = {
                     "target_id": tid,
                     "neutral_id": tgt["neutral_id"],
@@ -2197,17 +2312,20 @@ async def run_benchmark(
                     "view_regime": vname,
                     "condition": cond,
                     "maneuver_taken": maneuver_taken,
-                    "servo_stop_reason": servo_summary.get("stop_reason") if servo_summary else None,
+                    "servo_stop_reason": servo_stop_reason,
                     "final_depth_m": final_depth_m,
                     "nominal_stop_dist_m": tgt_stop_dist,
                     "target_stop_dist_m": effective_stop_dist,
                     "stop_dist_err_m": round(abs(float(final_depth_m) - effective_stop_dist), 3) if final_depth_m is not None else None,
                     "best_part_visible": best_vis,
                     "best_part_clear": best_clear,
+                    "best_closeup_part_clear": best_closeup_clear,
+                    "approach_completed": approach_completed,
                     "best_legacy_part_visible": any(c["geometry"]["legacy_part_visible"] for c in ep_captures),
                     "best_legacy_part_clear": any(c["geometry"]["legacy_part_clear"] for c in ep_captures),
                     "best_dist_to_part_m": round(best_dist, 3) if best_dist is not None else None,
-                    "part_scoring_available": bool(eval_gt.get("part_scoring_available", True)),
+                    "final_dist_to_part_m": ep_captures[-1]["geometry"].get("dist_to_part_m"),
+                    "part_scoring_available": part_scoring_available,
                     "verdict": verdict,
                     "damage_severity": assess.result["damage_severity"],
                     "damaged_parts": assess.result.get("damaged_parts", []),
@@ -2274,7 +2392,7 @@ async def run_benchmark(
         (out_dir / "wind_history.json").write_text(
             json.dumps(wind_samples, indent=2, ensure_ascii=False), encoding="utf-8"
         )
-    summary = summarize_trials(trials, target_stop_dist_m=stop_dist_m)
+    summary = summarize_trials(trials, target_stop_dist_m=budget_stop_dist_m)
     meta = {
         "scene_name": scene_name,
         "finished_at": datetime.now().isoformat(),
@@ -2287,6 +2405,7 @@ async def run_benchmark(
         "planner_mode": planner_mode,
         "roi_source": roi_source,
         "initial_assess_mode": initial_assess_mode,
+        **({"servo_overrides": servo_overrides} if servo_overrides else {}),
         **({"selector_model": selector_model, "midrange_reselect_depth_m": midrange_reselect_depth_m}
            if selector is not None else {}),
         "vlm_backend": vlm.backend,
@@ -2322,11 +2441,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--selector-model", default=DEFAULT_SELECTOR_MODEL)
     p.add_argument("--midrange-reselect-depth-m", type=float, default=30.0,
                    help="Recheck D0 at this range in meters; values <= 0 disable re-selection")
+    p.add_argument("--stop-dist-m", type=float, default=None, help="Override the target stop distance in meters")
+    p.add_argument("--span-aware-stop", action=argparse.BooleanOptionalAction, default=None,
+                   help="Enable or disable span-aware standoff; defaults to automatic selection")
+    p.add_argument("--min-alt-m", type=float, default=None, help="Override the minimum approach altitude in meters")
     p.add_argument("--targets", nargs="*", default=None, help="Filter target IDs (default: all 4)")
     p.add_argument("--views", nargs="*", choices=("direct", "occluded"), default=None)
     p.add_argument("--vlm", choices=("ollama", "mock", "none", "lora"), default="ollama")
     p.add_argument("--vlm-input-mode", choices=LORA_INPUT_MODES, default="both",
-                   help="LoRA views: both (all collected views), both_crop (Round-1 crop and last view), "
+                   help="LoRA views: both (all collected views), both_crop (reference crop, available overview and last view), "
                         "or close_only (last view)")
     p.add_argument(
         "--planner",
@@ -2422,6 +2545,9 @@ def main(argv: list[str] | None = None) -> None:
                 selector_model=args.selector_model,
                 midrange_reselect_depth_m=args.midrange_reselect_depth_m,
                 initial_assess_mode=args.initial_assess_mode,
+                stop_dist_m=args.stop_dist_m,
+                span_aware_stop=args.span_aware_stop,
+                min_alt_m=args.min_alt_m,
             )
         )
 

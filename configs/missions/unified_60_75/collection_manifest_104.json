@@ -1,0 +1,4195 @@
+{
+  "protocol": {
+    "name": "unified_60_75_oblique45_close5m",
+    "harbor_alt_ue_m": 60.0,
+    "airport_alt_ue_m": 75.0,
+    "camera_pitch_deg": -45.0,
+    "collection_stages": {
+      "far": "Unified scene cruise altitude (Harbor 60 m / Airport 75 m, -45 deg)",
+      "midrange": "30.0 m hover triage and damage part localization",
+      "midnear": "10.0 m in-flight overview capture (non-blocking)",
+      "close_5m": "4.5 m terminal close-up capture (<= 5 m)"
+    }
+  },
+  "summary": {
+    "total_targets": 104,
+    "by_scene": {
+      "CoastalHarbor": 45,
+      "Airport": 59
+    },
+    "by_task": {
+      "1": 80,
+      "2": 17,
+      "3": 7
+    },
+    "by_severity": {
+      "D0": 22,
+      "D1": 36,
+      "D2": 46
+    },
+    "min_clearance_above_target_top_m": 15.32,
+    "with_3d_surface_samples": 10
+  },
+  "targets": [
+    {
+      "target_id": "Building_008",
+      "neutral_id": "HARBOR-T1-01",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 17.22,
+      "top_z_ue_m": 34.226,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -509.147,
+            726.264,
+            -60.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 42.78,
+          "clearance_above_top_m": 25.774,
+          "slant_range_m": 42.902
+        },
+        "occluded": {
+          "position_ned": [
+            -557.158,
+            678.254,
+            -60.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 42.78,
+          "clearance_above_top_m": 25.774,
+          "slant_range_m": 48.474
+        }
+      }
+    },
+    {
+      "target_id": "Building_078",
+      "neutral_id": "HARBOR-OBJ-4",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 2.025,
+      "top_z_ue_m": 8.514,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -268.554,
+            256.679,
+            -60.0
+          ],
+          "yaw_deg": -94.448,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 57.975,
+          "clearance_above_top_m": 51.486,
+          "slant_range_m": 77.746
+        },
+        "occluded": {
+          "position_ned": [
+            -277.417,
+            142.814,
+            -60.0
+          ],
+          "yaw_deg": 85.545,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 57.975,
+          "clearance_above_top_m": 51.486,
+          "slant_range_m": 77.401
+        }
+      }
+    },
+    {
+      "target_id": "Building_107",
+      "neutral_id": "HARBOR-T1-03",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.035,
+      "top_z_ue_m": 8.354,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -288.139,
+            -58.81,
+            -60.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 51.646,
+          "slant_range_m": 73.705
+        },
+        "occluded": {
+          "position_ned": [
+            -366.625,
+            -137.297,
+            -60.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 51.646,
+          "slant_range_m": 78.921
+        }
+      }
+    },
+    {
+      "target_id": "Building_116",
+      "neutral_id": "HELDOUT-OBJ-3",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 3.462,
+      "top_z_ue_m": 30.071,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -446.121,
+            471.332,
+            -60.0
+          ],
+          "yaw_deg": 174.96,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 56.538,
+          "clearance_above_top_m": 29.929,
+          "slant_range_m": 70.122
+        },
+        "occluded": {
+          "position_ned": [
+            -543.555,
+            483.718,
+            -60.0
+          ],
+          "yaw_deg": -13.799,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 56.538,
+          "clearance_above_top_m": 29.929,
+          "slant_range_m": 61.141
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_006",
+      "neutral_id": "HARBOR-T1-05",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -4.28,
+      "top_z_ue_m": 6.606,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -595.322,
+            -346.548,
+            -60.0
+          ],
+          "yaw_deg": 151.15,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.28,
+          "clearance_above_top_m": 53.394,
+          "slant_range_m": 84.121
+        },
+        "occluded": {
+          "position_ned": [
+            -683.82,
+            -265.928,
+            -60.0
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.28,
+          "clearance_above_top_m": 53.394,
+          "slant_range_m": 83.208
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_029",
+      "neutral_id": "HARBOR-T1-06",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -3.77,
+      "top_z_ue_m": 4.865,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -136.149,
+            -592.531,
+            -60.0
+          ],
+          "yaw_deg": 96.661,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 63.77,
+          "clearance_above_top_m": 55.135,
+          "slant_range_m": 85.603
+        },
+        "occluded": {
+          "position_ned": [
+            -135.282,
+            -470.735,
+            -60.0
+          ],
+          "yaw_deg": -94.551,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 63.77,
+          "clearance_above_top_m": 55.135,
+          "slant_range_m": 84.078
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_033",
+      "neutral_id": "HELDOUT-OBJ-6",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D0",
+      "ground_z_ue_m": -1.032,
+      "top_z_ue_m": 1.379,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            101.072,
+            -248.98,
+            -60.0
+          ],
+          "yaw_deg": 103.324,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 61.032,
+          "clearance_above_top_m": 58.621,
+          "slant_range_m": 84.33
+        },
+        "occluded": {
+          "position_ned": [
+            71.321,
+            -132.224,
+            -60.0
+          ],
+          "yaw_deg": -73.812,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 61.032,
+          "clearance_above_top_m": 58.621,
+          "slant_range_m": 84.607
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_040",
+      "neutral_id": "HARBOR-OBJ-2",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D0",
+      "ground_z_ue_m": -2.44,
+      "top_z_ue_m": 2.29,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            971.421,
+            -213.288,
+            -60.0
+          ],
+          "yaw_deg": 159.378,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.44,
+          "clearance_above_top_m": 57.71,
+          "slant_range_m": 85.554
+        },
+        "occluded": {
+          "position_ned": [
+            859.447,
+            -164.801,
+            -60.0
+          ],
+          "yaw_deg": -24.759,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.44,
+          "clearance_above_top_m": 57.71,
+          "slant_range_m": 84.959
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_026",
+      "neutral_id": "HARBOR-T1-09",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.18,
+      "top_z_ue_m": 1.564,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -756.006,
+            -141.173,
+            -60.0
+          ],
+          "yaw_deg": -50.785,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.436,
+          "slant_range_m": 83.263
+        },
+        "occluded": {
+          "position_ned": [
+            -678.702,
+            -228.361,
+            -60.0
+          ],
+          "yaw_deg": 132.832,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.436,
+          "slant_range_m": 83.619
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_053",
+      "neutral_id": "HARBOR-T1-10",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 1.225,
+      "top_z_ue_m": 3.158,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -261.283,
+            196.771,
+            -60.0
+          ],
+          "yaw_deg": -135.003,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 58.775,
+          "clearance_above_top_m": 56.842,
+          "slant_range_m": 80.465
+        },
+        "occluded": {
+          "position_ned": [
+            -342.93,
+            115.126,
+            -60.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 58.775,
+          "clearance_above_top_m": 56.842,
+          "slant_range_m": 81.753
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_075",
+      "neutral_id": "HELDOUT-OBJ-9",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 1.636,
+      "top_z_ue_m": 3.525,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -407.43,
+            201.405,
+            -60.0
+          ],
+          "yaw_deg": 61.246,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 58.364,
+          "clearance_above_top_m": 56.475,
+          "slant_range_m": 80.337
+        },
+        "occluded": {
+          "position_ned": [
+            -350.964,
+            301.749,
+            -60.0
+          ],
+          "yaw_deg": -120.502,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 58.364,
+          "clearance_above_top_m": 56.475,
+          "slant_range_m": 81.203
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_113",
+      "neutral_id": "HARBOR-T1-12",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.17,
+      "top_z_ue_m": 2.323,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -502.37,
+            -206.302,
+            -60.0
+          ],
+          "yaw_deg": 43.906,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.83,
+          "clearance_above_top_m": 57.677,
+          "slant_range_m": 82.444
+        },
+        "occluded": {
+          "position_ned": [
+            -413.993,
+            -128.233,
+            -60.0
+          ],
+          "yaw_deg": -139.998,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.83,
+          "clearance_above_top_m": 57.677,
+          "slant_range_m": 83.09
+        }
+      }
+    },
+    {
+      "target_id": "Building_071",
+      "neutral_id": "HARBOR-OBJ-3",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.035,
+      "top_z_ue_m": 7.705,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -682.015,
+            12.584,
+            -60.0
+          ],
+          "yaw_deg": -68.606,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 52.295,
+          "slant_range_m": 75.185
+        },
+        "occluded": {
+          "position_ned": [
+            -646.38,
+            -91.398,
+            -60.0
+          ],
+          "yaw_deg": 111.394,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 52.295,
+          "slant_range_m": 79.38
+        }
+      }
+    },
+    {
+      "target_id": "Building_085",
+      "neutral_id": "HELDOUT-OBJ-2",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.166,
+      "top_z_ue_m": 7.836,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -405.492,
+            1.57,
+            -60.0
+          ],
+          "yaw_deg": 93.251,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.834,
+          "clearance_above_top_m": 52.164,
+          "slant_range_m": 75.016
+        },
+        "occluded": {
+          "position_ned": [
+            -434.824,
+            100.527,
+            -60.0
+          ],
+          "yaw_deg": -64.559,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.834,
+          "clearance_above_top_m": 52.164,
+          "slant_range_m": 79.195
+        }
+      }
+    },
+    {
+      "target_id": "Building_095",
+      "neutral_id": "Building_095",
+      "scene": "CoastalHarbor",
+      "task": 2,
+      "category": "building",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.035,
+      "top_z_ue_m": 14.478,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/harbor_task2_all2.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -319.889,
+            -98.957,
+            -60.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 45.522,
+          "slant_range_m": 64.378
+        },
+        "occluded": {
+          "position_ned": [
+            -410.933,
+            -98.957,
+            -60.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 45.522,
+          "slant_range_m": 64.378
+        }
+      }
+    },
+    {
+      "target_id": "Building_098",
+      "neutral_id": "Building_098",
+      "scene": "CoastalHarbor",
+      "task": 2,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.035,
+      "top_z_ue_m": 14.478,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/harbor_task2_all2.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -736.059,
+            -96.687,
+            -60.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 45.522,
+          "slant_range_m": 64.378
+        },
+        "occluded": {
+          "position_ned": [
+            -827.103,
+            -96.687,
+            -60.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 45.522,
+          "slant_range_m": 64.378
+        }
+      }
+    },
+    {
+      "target_id": "Building_100",
+      "neutral_id": "Building_100",
+      "scene": "CoastalHarbor",
+      "task": 3,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.035,
+      "top_z_ue_m": 8.315,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/coastal_harbor_line_d2_warehouse_100.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -849.286,
+            -89.512,
+            -60.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 51.685,
+          "slant_range_m": 73.093
+        },
+        "occluded": {
+          "position_ned": [
+            -952.655,
+            -89.512,
+            -60.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 51.685,
+          "slant_range_m": 73.093
+        }
+      }
+    },
+    {
+      "target_id": "Building_101",
+      "neutral_id": "HARBOR-T1-15",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.082,
+      "top_z_ue_m": 10.616,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -400.236,
+            -32.784,
+            -60.0
+          ],
+          "yaw_deg": 65.798,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.918,
+          "clearance_above_top_m": 49.384,
+          "slant_range_m": 77.288
+        },
+        "occluded": {
+          "position_ned": [
+            -355.428,
+            66.911,
+            -60.0
+          ],
+          "yaw_deg": -114.202,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.918,
+          "clearance_above_top_m": 49.384,
+          "slant_range_m": 77.288
+        }
+      }
+    },
+    {
+      "target_id": "Building_104",
+      "neutral_id": "HARBOR-T1-16",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.035,
+      "top_z_ue_m": 9.831,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -135.741,
+            -72.289,
+            -60.0
+          ],
+          "yaw_deg": 172.872,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 50.169,
+          "slant_range_m": 77.876
+        },
+        "occluded": {
+          "position_ned": [
+            -245.023,
+            -58.624,
+            -60.0
+          ],
+          "yaw_deg": -7.127,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.965,
+          "clearance_above_top_m": 50.169,
+          "slant_range_m": 77.876
+        }
+      }
+    },
+    {
+      "target_id": "Building_106",
+      "neutral_id": "HARBOR-T1-17",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.049,
+      "top_z_ue_m": 7.719,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -588.954,
+            60.428,
+            -60.0
+          ],
+          "yaw_deg": -116.892,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.951,
+          "clearance_above_top_m": 52.281,
+          "slant_range_m": 79.36
+        },
+        "occluded": {
+          "position_ned": [
+            -639.717,
+            -39.668,
+            -60.0
+          ],
+          "yaw_deg": 63.108,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.951,
+          "clearance_above_top_m": 52.281,
+          "slant_range_m": 79.36
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_002",
+      "neutral_id": "HARBOR-T1-18",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -3.386,
+      "top_z_ue_m": 1.461,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -768.016,
+            -378.326,
+            -60.0
+          ],
+          "yaw_deg": 132.545,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 63.386,
+          "clearance_above_top_m": 58.539,
+          "slant_range_m": 85.077
+        },
+        "occluded": {
+          "position_ned": [
+            -847.667,
+            -286.301,
+            -60.0
+          ],
+          "yaw_deg": -49.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 63.386,
+          "clearance_above_top_m": 58.539,
+          "slant_range_m": 86.214
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_026",
+      "neutral_id": "HELDOUT-OBJ-5",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -3.174,
+      "top_z_ue_m": -0.763,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -836.998,
+            -471.907,
+            -60.0
+          ],
+          "yaw_deg": -111.031,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 63.174,
+          "clearance_above_top_m": 60.763,
+          "slant_range_m": 87.435
+        },
+        "occluded": {
+          "position_ned": [
+            -878.37,
+            -588.948,
+            -60.0
+          ],
+          "yaw_deg": 72.681,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 63.174,
+          "clearance_above_top_m": 60.763,
+          "slant_range_m": 87.637
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_037",
+      "neutral_id": "HARBOR-OBJ-1",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D2",
+      "ground_z_ue_m": -2.628,
+      "top_z_ue_m": 2.174,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            593.773,
+            -277.242,
+            -60.0
+          ],
+          "yaw_deg": 123.126,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.628,
+          "clearance_above_top_m": 57.826,
+          "slant_range_m": 83.85
+        },
+        "occluded": {
+          "position_ned": [
+            527.648,
+            -177.853,
+            -60.0
+          ],
+          "yaw_deg": -56.874,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.628,
+          "clearance_above_top_m": 57.826,
+          "slant_range_m": 85.174
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_035",
+      "neutral_id": "HELDOUT-OBJ-4",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -2.765,
+      "top_z_ue_m": 5.339,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            277.519,
+            -243.757,
+            -60.0
+          ],
+          "yaw_deg": 38.855,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.765,
+          "clearance_above_top_m": 54.661,
+          "slant_range_m": 79.278
+        },
+        "occluded": {
+          "position_ned": [
+            365.259,
+            -167.973,
+            -60.0
+          ],
+          "yaw_deg": -137.388,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.765,
+          "clearance_above_top_m": 54.661,
+          "slant_range_m": 83.033
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_034",
+      "neutral_id": "HARBOR-T1-22",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D2",
+      "ground_z_ue_m": -4.004,
+      "top_z_ue_m": 1.023,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            212.186,
+            -176.789,
+            -60.0
+          ],
+          "yaw_deg": -95.548,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.004,
+          "clearance_above_top_m": 58.977,
+          "slant_range_m": 84.696
+        },
+        "occluded": {
+          "position_ned": [
+            201.56,
+            -298.511,
+            -60.0
+          ],
+          "yaw_deg": 85.292,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.004,
+          "clearance_above_top_m": 58.977,
+          "slant_range_m": 86.961
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_038",
+      "neutral_id": "HARBOR-T1-23",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D2",
+      "ground_z_ue_m": -2.939,
+      "top_z_ue_m": 4.736,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            734.668,
+            -178.362,
+            -60.0
+          ],
+          "yaw_deg": -170.476,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.939,
+          "clearance_above_top_m": 55.264,
+          "slant_range_m": 81.946
+        },
+        "occluded": {
+          "position_ned": [
+            619.41,
+            -192.519,
+            -60.0
+          ],
+          "yaw_deg": 5.787,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 62.939,
+          "clearance_above_top_m": 55.264,
+          "slant_range_m": 83.582
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_032",
+      "neutral_id": "HARBOR-T1-24",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D2",
+      "ground_z_ue_m": -6.716,
+      "top_z_ue_m": 6.401,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            536.36,
+            -553.927,
+            -60.0
+          ],
+          "yaw_deg": 29.877,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 66.716,
+          "clearance_above_top_m": 53.599,
+          "slant_range_m": 77.644
+        },
+        "occluded": {
+          "position_ned": [
+            632.874,
+            -494.841,
+            -60.0
+          ],
+          "yaw_deg": -148.197,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 66.716,
+          "clearance_above_top_m": 53.599,
+          "slant_range_m": 85.076
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_027",
+      "neutral_id": "HARBOR-T1-25",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D2",
+      "ground_z_ue_m": -4.754,
+      "top_z_ue_m": 2.922,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -610.593,
+            -608.829,
+            -60.0
+          ],
+          "yaw_deg": -98.541,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.754,
+          "clearance_above_top_m": 57.078,
+          "slant_range_m": 82.897
+        },
+        "occluded": {
+          "position_ned": [
+            -627.782,
+            -726.601,
+            -60.0
+          ],
+          "yaw_deg": 81.459,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.754,
+          "clearance_above_top_m": 57.078,
+          "slant_range_m": 86.149
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_002",
+      "neutral_id": "HARBOR-T1-26",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.18,
+      "top_z_ue_m": 1.305,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -675.836,
+            -161.543,
+            -60.0
+          ],
+          "yaw_deg": -136.014,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.695,
+          "slant_range_m": 83.585
+        },
+        "occluded": {
+          "position_ned": [
+            -760.296,
+            -244.916,
+            -60.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.695,
+          "slant_range_m": 83.802
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_017",
+      "neutral_id": "HARBOR-T1-27",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.18,
+      "top_z_ue_m": 1.305,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -654.894,
+            -152.583,
+            -60.0
+          ],
+          "yaw_deg": -136.009,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.695,
+          "slant_range_m": 83.585
+        },
+        "occluded": {
+          "position_ned": [
+            -739.352,
+            -235.957,
+            -60.0
+          ],
+          "yaw_deg": 44.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.695,
+          "slant_range_m": 83.802
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_069",
+      "neutral_id": "HARBOR-T1-28",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 3.63,
+      "top_z_ue_m": 5.919,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -234.638,
+            346.447,
+            -60.0
+          ],
+          "yaw_deg": -134.955,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 56.37,
+          "clearance_above_top_m": 54.081,
+          "slant_range_m": 78.078
+        },
+        "occluded": {
+          "position_ned": [
+            -312.466,
+            268.575,
+            -60.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 56.37,
+          "clearance_above_top_m": 54.081,
+          "slant_range_m": 78.1
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_084",
+      "neutral_id": "HELDOUT-OBJ-8",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 4.048,
+      "top_z_ue_m": 6.336,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -161.886,
+            245.442,
+            -60.0
+          ],
+          "yaw_deg": -19.801,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 55.952,
+          "clearance_above_top_m": 53.664,
+          "slant_range_m": 77.487
+        },
+        "occluded": {
+          "position_ned": [
+            -59.464,
+            206.189,
+            -60.0
+          ],
+          "yaw_deg": 157.591,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 55.952,
+          "clearance_above_top_m": 53.664,
+          "slant_range_m": 77.51
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_092",
+      "neutral_id": "HELDOUT-OBJ-7",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.083,
+      "top_z_ue_m": 3.874,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -651.196,
+            384.733,
+            -60.0
+          ],
+          "yaw_deg": -115.756,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.917,
+          "clearance_above_top_m": 56.126,
+          "slant_range_m": 81.876
+        },
+        "occluded": {
+          "position_ned": [
+            -701.127,
+            279.176,
+            -60.0
+          ],
+          "yaw_deg": 64.244,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.917,
+          "clearance_above_top_m": 56.126,
+          "slant_range_m": 82.055
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_099",
+      "neutral_id": "HARBOR-T1-31",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.459,
+      "top_z_ue_m": 4.008,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -741.198,
+            174.116,
+            -60.0
+          ],
+          "yaw_deg": -132.292,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.541,
+          "clearance_above_top_m": 55.992,
+          "slant_range_m": 81.638
+        },
+        "occluded": {
+          "position_ned": [
+            -821.876,
+            90.541,
+            -60.0
+          ],
+          "yaw_deg": 45.002,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.541,
+          "clearance_above_top_m": 55.992,
+          "slant_range_m": 81.694
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_071",
+      "neutral_id": "HARBOR-T1-32",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.107,
+      "top_z_ue_m": 2.431,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            731.691,
+            35.312,
+            -60.0
+          ],
+          "yaw_deg": -136.048,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.893,
+          "clearance_above_top_m": 57.569,
+          "slant_range_m": 83.047
+        },
+        "occluded": {
+          "position_ned": [
+            647.959,
+            -47.305,
+            -60.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.893,
+          "clearance_above_top_m": 57.569,
+          "slant_range_m": 83.058
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_090",
+      "neutral_id": "HARBOR-T1-33",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.593,
+      "top_z_ue_m": 2.017,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -635.128,
+            191.553,
+            -60.0
+          ],
+          "yaw_deg": -135.616,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.407,
+          "clearance_above_top_m": 57.983,
+          "slant_range_m": 82.639
+        },
+        "occluded": {
+          "position_ned": [
+            -717.93,
+            109.396,
+            -60.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.407,
+          "clearance_above_top_m": 57.983,
+          "slant_range_m": 83.007
+        }
+      }
+    },
+    {
+      "target_id": "Building_001",
+      "neutral_id": "HARBOR-T1-34",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 15.899,
+      "top_z_ue_m": 28.755,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            69.348,
+            494.843,
+            -60.0
+          ],
+          "yaw_deg": -140.933,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 44.101,
+          "clearance_above_top_m": 31.245,
+          "slant_range_m": 48.778
+        },
+        "occluded": {
+          "position_ned": [
+            16.838,
+            444.874,
+            -60.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 44.101,
+          "clearance_above_top_m": 31.245,
+          "slant_range_m": 53.278
+        }
+      }
+    },
+    {
+      "target_id": "Building_013",
+      "neutral_id": "HARBOR-T1-35",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 28.642,
+      "top_z_ue_m": 44.68,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -513.581,
+            863.225,
+            -60.0
+          ],
+          "yaw_deg": -142.343,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 31.358,
+          "clearance_above_top_m": 15.32,
+          "slant_range_m": 27.393
+        },
+        "occluded": {
+          "position_ned": [
+            -543.326,
+            832.978,
+            -60.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 31.358,
+          "clearance_above_top_m": 15.32,
+          "slant_range_m": 33.006
+        }
+      }
+    },
+    {
+      "target_id": "Building_020",
+      "neutral_id": "HARBOR-T1-36",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 5.495,
+      "top_z_ue_m": 18.381,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -755.087,
+            496.453,
+            -60.0
+          ],
+          "yaw_deg": 155.496,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 54.505,
+          "clearance_above_top_m": 41.619,
+          "slant_range_m": 64.898
+        },
+        "occluded": {
+          "position_ned": [
+            -834.767,
+            547.898,
+            -60.0
+          ],
+          "yaw_deg": -36.021,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 54.505,
+          "clearance_above_top_m": 41.619,
+          "slant_range_m": 67.97
+        }
+      }
+    },
+    {
+      "target_id": "Building_036",
+      "neutral_id": "HARBOR-T1-37",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 13.563,
+      "top_z_ue_m": 27.59,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            411.633,
+            378.092,
+            -60.0
+          ],
+          "yaw_deg": -140.587,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 46.437,
+          "clearance_above_top_m": 32.41,
+          "slant_range_m": 50.844
+        },
+        "occluded": {
+          "position_ned": [
+            356.724,
+            325.569,
+            -60.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 46.437,
+          "clearance_above_top_m": 32.41,
+          "slant_range_m": 55.753
+        }
+      }
+    },
+    {
+      "target_id": "Building_049",
+      "neutral_id": "HARBOR-T1-38",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 15.359,
+      "top_z_ue_m": 29.937,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            347.667,
+            418.67,
+            -60.0
+          ],
+          "yaw_deg": -135.273,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 44.641,
+          "clearance_above_top_m": 30.063,
+          "slant_range_m": 49.911
+        },
+        "occluded": {
+          "position_ned": [
+            286.095,
+            379.04,
+            -60.0
+          ],
+          "yaw_deg": 29.973,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 44.641,
+          "clearance_above_top_m": 30.063,
+          "slant_range_m": 52.823
+        }
+      }
+    },
+    {
+      "target_id": "Building_112",
+      "neutral_id": "HELDOUT-OBJ-1",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "building",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 9.195,
+      "top_z_ue_m": 27.822,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            660.847,
+            620.259,
+            -60.0
+          ],
+          "yaw_deg": 123.149,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 50.805,
+          "clearance_above_top_m": 32.178,
+          "slant_range_m": 47.312
+        },
+        "occluded": {
+          "position_ned": [
+            623.738,
+            682.78,
+            -60.0
+          ],
+          "yaw_deg": -56.851,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 50.805,
+          "clearance_above_top_m": 32.178,
+          "slant_range_m": 58.678
+        }
+      }
+    },
+    {
+      "target_id": "Vessel_015",
+      "neutral_id": "HARBOR-T1-40",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vessel",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -4.28,
+      "top_z_ue_m": 6.606,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -509.025,
+            -349.203,
+            -60.0
+          ],
+          "yaw_deg": -50.724,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.28,
+          "clearance_above_top_m": 53.394,
+          "slant_range_m": 85.686
+        },
+        "occluded": {
+          "position_ned": [
+            -430.18,
+            -444.072,
+            -60.0
+          ],
+          "yaw_deg": 130.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 64.28,
+          "clearance_above_top_m": 53.394,
+          "slant_range_m": 83.208
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_008",
+      "neutral_id": "HARBOR-T1-41",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.18,
+      "top_z_ue_m": 2.069,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -715.133,
+            -157.545,
+            -60.0
+          ],
+          "yaw_deg": -47.583,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 57.931,
+          "slant_range_m": 83.063
+        },
+        "occluded": {
+          "position_ned": [
+            -642.032,
+            -250.876,
+            -60.0
+          ],
+          "yaw_deg": 125.594,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 57.931,
+          "slant_range_m": 83.263
+        }
+      }
+    },
+    {
+      "target_id": "Vehicle_039",
+      "neutral_id": "HARBOR-T1-42",
+      "scene": "CoastalHarbor",
+      "task": 1,
+      "category": "vehicle",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.18,
+      "top_z_ue_m": 1.251,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -748.806,
+            -130.267,
+            -60.0
+          ],
+          "yaw_deg": -50.893,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.749,
+          "slant_range_m": 83.001
+        },
+        "occluded": {
+          "position_ned": [
+            -674.75,
+            -222.262,
+            -60.0
+          ],
+          "yaw_deg": 128.678,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 60.0,
+          "alt_agl_m": 59.82,
+          "clearance_above_top_m": 58.749,
+          "slant_range_m": 83.841
+        }
+      }
+    },
+    {
+      "target_id": "01-aircraft-a-intact",
+      "neutral_id": "AIRPORT-T1-01",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 6.129,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            607.573,
+            189.651,
+            -75.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.871,
+          "slant_range_m": 100.589
+        },
+        "occluded": {
+          "position_ned": [
+            505.936,
+            88.015,
+            -75.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.871,
+          "slant_range_m": 101.732
+        }
+      }
+    },
+    {
+      "target_id": "02-aircraft-a-wing-curl",
+      "neutral_id": "AIRPORT-T1-02",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": -0.0,
+      "top_z_ue_m": 7.264,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            437.374,
+            199.053,
+            -75.0
+          ],
+          "yaw_deg": 158.527,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 67.736,
+          "slant_range_m": 98.802
+        },
+        "occluded": {
+          "position_ned": [
+            326.717,
+            282.25,
+            -75.0
+          ],
+          "yaw_deg": -45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 67.736,
+          "slant_range_m": 100.929
+        }
+      }
+    },
+    {
+      "target_id": "03-aircraft-a-nose-damage",
+      "neutral_id": "AIRPORT-T1-03",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -0.0,
+      "top_z_ue_m": 6.129,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            1039.312,
+            599.593,
+            -75.0
+          ],
+          "yaw_deg": 114.374,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.871,
+          "slant_range_m": 101.058
+        },
+        "occluded": {
+          "position_ned": [
+            951.048,
+            711.829,
+            -75.0
+          ],
+          "yaw_deg": -44.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.871,
+          "slant_range_m": 101.732
+        }
+      }
+    },
+    {
+      "target_id": "04-aircraft-a-horizontal-tail",
+      "neutral_id": "AIRPORT-T1-04",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": -0.0,
+      "top_z_ue_m": 6.129,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            186.768,
+            259.957,
+            -75.0
+          ],
+          "yaw_deg": -30.838,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.871,
+          "slant_range_m": 99.955
+        },
+        "occluded": {
+          "position_ned": [
+            284.407,
+            165.596,
+            -75.0
+          ],
+          "yaw_deg": 129.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.871,
+          "slant_range_m": 101.732
+        }
+      }
+    },
+    {
+      "target_id": "05-aircraft-b-intact",
+      "neutral_id": "AIRPORT-T1-05",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 6.121,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            170.919,
+            -186.476,
+            -75.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.879,
+          "slant_range_m": 101.3
+        },
+        "occluded": {
+          "position_ned": [
+            69.217,
+            -288.177,
+            -75.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.879,
+          "slant_range_m": 101.738
+        }
+      }
+    },
+    {
+      "target_id": "06-aircraft-b-folded-wing",
+      "neutral_id": "AIRPORT-T1-06",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 6.162,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            436.639,
+            444.712,
+            -75.0
+          ],
+          "yaw_deg": 154.045,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.838,
+          "slant_range_m": 100.191
+        },
+        "occluded": {
+          "position_ned": [
+            313.071,
+            512.504,
+            -75.0
+          ],
+          "yaw_deg": -25.955,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.838,
+          "slant_range_m": 101.708
+        }
+      }
+    },
+    {
+      "target_id": "07-aircraft-b-collapsed-cockpit",
+      "neutral_id": "AIRPORT-T1-07",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 6.121,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            963.133,
+            742.7,
+            -75.0
+          ],
+          "yaw_deg": 119.816,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.879,
+          "slant_range_m": 100.013
+        },
+        "occluded": {
+          "position_ned": [
+            871.571,
+            852.102,
+            -75.0
+          ],
+          "yaw_deg": -44.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.879,
+          "slant_range_m": 101.738
+        }
+      }
+    },
+    {
+      "target_id": "08-aircraft-b-tail-back",
+      "neutral_id": "AIRPORT-T1-08",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.738,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            269.758,
+            442.052,
+            -75.0
+          ],
+          "yaw_deg": 108.789,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.262,
+          "slant_range_m": 102.206
+        },
+        "occluded": {
+          "position_ned": [
+            213.663,
+            578.356,
+            -75.0
+          ],
+          "yaw_deg": -71.211,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.262,
+          "slant_range_m": 102.009
+        }
+      }
+    },
+    {
+      "target_id": "09-hangar-910",
+      "neutral_id": "09-hangar-910",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            5.003,
+            534.797,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -95.915,
+            534.797,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "10-hangar-209",
+      "neutral_id": "10-hangar-209",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 22.788,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            180.095,
+            1653.504,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 52.212,
+          "slant_range_m": 73.839
+        },
+        "occluded": {
+          "position_ned": [
+            75.671,
+            1653.504,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 52.212,
+          "slant_range_m": 73.839
+        }
+      }
+    },
+    {
+      "target_id": "11-hangar-2019",
+      "neutral_id": "11-hangar-2019",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            22.182,
+            713.385,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -78.736,
+            713.385,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "12-hangar-3955",
+      "neutral_id": "12-hangar-3955",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 35.058,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            1340.923,
+            359.699,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 39.942,
+          "slant_range_m": 56.486
+        },
+        "occluded": {
+          "position_ned": [
+            1261.04,
+            359.699,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 39.942,
+          "slant_range_m": 56.486
+        }
+      }
+    },
+    {
+      "target_id": "13-hangar-4321",
+      "neutral_id": "13-hangar-4321",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 35.058,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            982.783,
+            979.764,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 39.942,
+          "slant_range_m": 56.486
+        },
+        "occluded": {
+          "position_ned": [
+            902.9,
+            979.764,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 39.942,
+          "slant_range_m": 56.486
+        }
+      }
+    },
+    {
+      "target_id": "14-hangar-7894",
+      "neutral_id": "14-hangar-7894",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -177.643,
+            580.008,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -278.561,
+            580.008,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "15-hangar-7907",
+      "neutral_id": "15-hangar-7907",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -177.643,
+            700.008,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -278.561,
+            700.008,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "16-hangar-7920",
+      "neutral_id": "16-hangar-7920",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -177.643,
+            819.915,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -278.561,
+            819.915,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "17-hangar-7933",
+      "neutral_id": "17-hangar-7933",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -177.643,
+            940.008,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -278.561,
+            940.008,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "18-tower-7889",
+      "neutral_id": "AIRPORT-T1-09",
+      "scene": "Airport",
+      "task": 1,
+      "category": "tower",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.1,
+      "top_z_ue_m": 57.267,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            76.464,
+            522.772,
+            -75.0
+          ],
+          "yaw_deg": -136.051,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 58.637
+        },
+        "occluded": {
+          "position_ned": [
+            15.01,
+            461.135,
+            -75.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 65.501
+        }
+      }
+    },
+    {
+      "target_id": "19-tower-7892",
+      "neutral_id": "AIRPORT-T1-10",
+      "scene": "Airport",
+      "task": 1,
+      "category": "tower",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.1,
+      "top_z_ue_m": 57.267,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            79.079,
+            340.291,
+            -75.0
+          ],
+          "yaw_deg": -135.563,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 61.787
+        },
+        "occluded": {
+          "position_ned": [
+            14.69,
+            276.458,
+            -75.0
+          ],
+          "yaw_deg": 44.437,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 65.501
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Hangar_15",
+      "neutral_id": "Survey_Hangar_15",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -183.643,
+            1064.915,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -284.561,
+            1064.915,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_05",
+      "neutral_id": "AIRPORT-T1-11",
+      "scene": "Airport",
+      "task": 1,
+      "category": "tower",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.1,
+      "top_z_ue_m": 57.267,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -155.228,
+            1248.577,
+            -75.0
+          ],
+          "yaw_deg": -133.837,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 58.637
+        },
+        "occluded": {
+          "position_ned": [
+            -216.741,
+            1187.264,
+            -75.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 65.501
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_06",
+      "neutral_id": "AIRPORT-T1-12",
+      "scene": "Airport",
+      "task": 1,
+      "category": "tower",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.1,
+      "top_z_ue_m": 57.267,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            89.569,
+            1317.594,
+            -75.0
+          ],
+          "yaw_deg": -135.799,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 61.787
+        },
+        "occluded": {
+          "position_ned": [
+            26.314,
+            1254.259,
+            -75.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 74.9,
+          "clearance_above_top_m": 17.733,
+          "slant_range_m": 65.501
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Hangar_10",
+      "neutral_id": "Survey_Hangar_10",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            57.886,
+            1525.331,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -43.032,
+            1525.331,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Hangar_11",
+      "neutral_id": "Survey_Hangar_11",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -88.642,
+            421.153,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -189.561,
+            421.153,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Hangar_12",
+      "neutral_id": "Survey_Hangar_12",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            22.54,
+            627.628,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -78.379,
+            627.628,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Hangar_13",
+      "neutral_id": "Survey_Hangar_13",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -1209.757,
+            -529.315,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -1310.675,
+            -529.315,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Hangar_14",
+      "neutral_id": "Survey_Hangar_14",
+      "scene": "Airport",
+      "task": 2,
+      "category": "hangar",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 24.541,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_task2_all15.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -88.648,
+            347.871,
+            -75.0
+          ],
+          "yaw_deg": -180.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        },
+        "occluded": {
+          "position_ned": [
+            -189.567,
+            347.871,
+            -75.0
+          ],
+          "yaw_deg": -0.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 50.459,
+          "slant_range_m": 71.36
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_03",
+      "neutral_id": "AIRPORT-T1-13",
+      "scene": "Airport",
+      "task": 1,
+      "category": "tower",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 57.167,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            1337.349,
+            258.811,
+            -75.0
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 17.833,
+          "slant_range_m": 55.832
+        },
+        "occluded": {
+          "position_ned": [
+            1272.524,
+            193.986,
+            -75.0
+          ],
+          "yaw_deg": 45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 17.833,
+          "slant_range_m": 65.643
+        }
+      }
+    },
+    {
+      "target_id": "Survey_Tower_04",
+      "neutral_id": "AIRPORT-T1-14",
+      "scene": "Airport",
+      "task": 1,
+      "category": "tower",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 57.167,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            76.256,
+            771.777,
+            -75.0
+          ],
+          "yaw_deg": -134.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 17.833,
+          "slant_range_m": 56.113
+        },
+        "occluded": {
+          "position_ned": [
+            11.408,
+            706.928,
+            -75.0
+          ],
+          "yaw_deg": 45.001,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 17.833,
+          "slant_range_m": 65.643
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_009",
+      "neutral_id": "AIRPORT-T1-15",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.064,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            337.751,
+            177.318,
+            -75.0
+          ],
+          "yaw_deg": -54.335,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.936,
+          "slant_range_m": 103.894
+        },
+        "occluded": {
+          "position_ned": [
+            419.544,
+            65.718,
+            -75.0
+          ],
+          "yaw_deg": 125.665,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.936,
+          "slant_range_m": 103.192
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_010",
+      "neutral_id": "AIRPORT-T1-16",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 3.894,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            437.596,
+            138.011,
+            -75.0
+          ],
+          "yaw_deg": 149.782,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.106,
+          "slant_range_m": 103.954
+        },
+        "occluded": {
+          "position_ned": [
+            326.394,
+            229.656,
+            -75.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.106,
+          "slant_range_m": 103.313
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_011",
+      "neutral_id": "AIRPORT-T1-17",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.573,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            420.944,
+            21.487,
+            -75.0
+          ],
+          "yaw_deg": 128.426,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.427,
+          "slant_range_m": 101.488
+        },
+        "occluded": {
+          "position_ned": [
+            320.774,
+            131.063,
+            -75.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.427,
+          "slant_range_m": 102.125
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_012",
+      "neutral_id": "AIRPORT-T1-18",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.653,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            335.874,
+            552.082,
+            -75.0
+          ],
+          "yaw_deg": 119.859,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.347,
+          "slant_range_m": 102.01
+        },
+        "occluded": {
+          "position_ned": [
+            242.609,
+            665.581,
+            -75.0
+          ],
+          "yaw_deg": -44.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.347,
+          "slant_range_m": 102.776
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_013",
+      "neutral_id": "AIRPORT-T1-19",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.222,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            414.388,
+            549.111,
+            -75.0
+          ],
+          "yaw_deg": 143.08,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.778,
+          "slant_range_m": 101.776
+        },
+        "occluded": {
+          "position_ned": [
+            303.813,
+            647.661,
+            -75.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.778,
+          "slant_range_m": 102.373
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_014",
+      "neutral_id": "AIRPORT-T1-20",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.181,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            299.672,
+            601.786,
+            -75.0
+          ],
+          "yaw_deg": 44.936,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.819,
+          "slant_range_m": 103.019
+        },
+        "occluded": {
+          "position_ned": [
+            404.469,
+            695.544,
+            -75.0
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.819,
+          "slant_range_m": 102.403
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_015",
+      "neutral_id": "AIRPORT-T1-21",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.846,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            360.032,
+            364.219,
+            -75.0
+          ],
+          "yaw_deg": 149.968,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.154,
+          "slant_range_m": 102.304
+        },
+        "occluded": {
+          "position_ned": [
+            250.866,
+            454.319,
+            -75.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.154,
+          "slant_range_m": 102.639
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_016",
+      "neutral_id": "AIRPORT-T1-22",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 3.545,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            323.675,
+            419.758,
+            -75.0
+          ],
+          "yaw_deg": -131.634,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.455,
+          "slant_range_m": 102.999
+        },
+        "occluded": {
+          "position_ned": [
+            226.35,
+            310.269,
+            -75.0
+          ],
+          "yaw_deg": 48.366,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.455,
+          "slant_range_m": 103.559
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_017",
+      "neutral_id": "AIRPORT-T1-23",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.567,
+      "has_3d_surface_samples": true,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            309.446,
+            422.11,
+            -75.0
+          ],
+          "yaw_deg": -49.744,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.433,
+          "slant_range_m": 102.061
+        },
+        "occluded": {
+          "position_ned": [
+            402.99,
+            311.505,
+            -75.0
+          ],
+          "yaw_deg": 130.256,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.433,
+          "slant_range_m": 102.836
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_018",
+      "neutral_id": "AIRPORT-T1-24",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 3.894,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            401.372,
+            869.045,
+            -75.0
+          ],
+          "yaw_deg": -146.219,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.106,
+          "slant_range_m": 102.767
+        },
+        "occluded": {
+          "position_ned": [
+            292.037,
+            784.043,
+            -75.0
+          ],
+          "yaw_deg": 39.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.106,
+          "slant_range_m": 103.313
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_019",
+      "neutral_id": "AIRPORT-T1-25",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.099,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            367.57,
+            833.852,
+            -75.0
+          ],
+          "yaw_deg": 131.287,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.901,
+          "slant_range_m": 102.761
+        },
+        "occluded": {
+          "position_ned": [
+            270.77,
+            935.122,
+            -75.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.901,
+          "slant_range_m": 102.461
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_020",
+      "neutral_id": "AIRPORT-T1-26",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.42,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            412.949,
+            909.919,
+            -75.0
+          ],
+          "yaw_deg": -142.229,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.58,
+          "slant_range_m": 102.455
+        },
+        "occluded": {
+          "position_ned": [
+            313.906,
+            811.314,
+            -75.0
+          ],
+          "yaw_deg": 48.701,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.58,
+          "slant_range_m": 102.941
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_021",
+      "neutral_id": "AIRPORT-T1-27",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.001,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            953.878,
+            567.546,
+            -75.0
+          ],
+          "yaw_deg": 58.532,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.999,
+          "slant_range_m": 103.579
+        },
+        "occluded": {
+          "position_ned": [
+            1054.219,
+            676.924,
+            -75.0
+          ],
+          "yaw_deg": -140.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.999,
+          "slant_range_m": 103.237
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_022",
+      "neutral_id": "AIRPORT-T1-28",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 6.628,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            1107.851,
+            586.863,
+            -75.0
+          ],
+          "yaw_deg": 164.541,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.372,
+          "slant_range_m": 101.038
+        },
+        "occluded": {
+          "position_ned": [
+            988.31,
+            663.343,
+            -75.0
+          ],
+          "yaw_deg": -44.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.372,
+          "slant_range_m": 101.379
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_023",
+      "neutral_id": "AIRPORT-T1-29",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.862,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            978.77,
+            622.205,
+            -75.0
+          ],
+          "yaw_deg": -41.634,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.138,
+          "slant_range_m": 102.812
+        },
+        "occluded": {
+          "position_ned": [
+            1087.239,
+            525.788,
+            -75.0
+          ],
+          "yaw_deg": 138.366,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.138,
+          "slant_range_m": 102.628
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_024",
+      "neutral_id": "AIRPORT-T1-30",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.678,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            1026.52,
+            676.303,
+            -75.0
+          ],
+          "yaw_deg": 124.503,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.322,
+          "slant_range_m": 103.062
+        },
+        "occluded": {
+          "position_ned": [
+            930.41,
+            777.5,
+            -75.0
+          ],
+          "yaw_deg": -41.297,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.322,
+          "slant_range_m": 102.758
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_025",
+      "neutral_id": "AIRPORT-T1-31",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.567,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            990.162,
+            713.278,
+            -75.0
+          ],
+          "yaw_deg": 134.051,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.433,
+          "slant_range_m": 102.085
+        },
+        "occluded": {
+          "position_ned": [
+            899.259,
+            816.704,
+            -75.0
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.433,
+          "slant_range_m": 102.836
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_026",
+      "neutral_id": "AIRPORT-T1-32",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.064,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            977.322,
+            793.031,
+            -75.0
+          ],
+          "yaw_deg": 141.725,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.936,
+          "slant_range_m": 103.244
+        },
+        "occluded": {
+          "position_ned": [
+            873.097,
+            898.897,
+            -75.0
+          ],
+          "yaw_deg": -50.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.936,
+          "slant_range_m": 103.192
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_027",
+      "neutral_id": "AIRPORT-T1-33",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.099,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            796.145,
+            958.873,
+            -75.0
+          ],
+          "yaw_deg": 138.367,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.901,
+          "slant_range_m": 102.581
+        },
+        "occluded": {
+          "position_ned": [
+            687.849,
+            1055.133,
+            -75.0
+          ],
+          "yaw_deg": -41.633,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.901,
+          "slant_range_m": 102.461
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_028",
+      "neutral_id": "AIRPORT-T1-34",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 5.181,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            846.886,
+            958.361,
+            -75.0
+          ],
+          "yaw_deg": 135.177,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.819,
+          "slant_range_m": 102.617
+        },
+        "occluded": {
+          "position_ned": [
+            744.799,
+            1060.201,
+            -75.0
+          ],
+          "yaw_deg": -45.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 69.819,
+          "slant_range_m": 102.403
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_029",
+      "neutral_id": "AIRPORT-T1-35",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.862,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            831.413,
+            999.961,
+            -75.0
+          ],
+          "yaw_deg": -147.389,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.138,
+          "slant_range_m": 102.055
+        },
+        "occluded": {
+          "position_ned": [
+            721.409,
+            915.354,
+            -75.0
+          ],
+          "yaw_deg": 40.0,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.138,
+          "slant_range_m": 102.628
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_030",
+      "neutral_id": "AIRPORT-T1-36",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 3.545,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            257.419,
+            1230.513,
+            -75.0
+          ],
+          "yaw_deg": -53.65,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.455,
+          "slant_range_m": 102.731
+        },
+        "occluded": {
+          "position_ned": [
+            346.069,
+            1119.904,
+            -75.0
+          ],
+          "yaw_deg": 129.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 71.455,
+          "slant_range_m": 103.559
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_031",
+      "neutral_id": "AIRPORT-T1-37",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 6.418,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            260.422,
+            1159.038,
+            -75.0
+          ],
+          "yaw_deg": 127.084,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.582,
+          "slant_range_m": 100.435
+        },
+        "occluded": {
+          "position_ned": [
+            161.797,
+            1268.763,
+            -75.0
+          ],
+          "yaw_deg": -44.999,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 68.582,
+          "slant_range_m": 101.528
+        }
+      }
+    },
+    {
+      "target_id": "Aircraft_032",
+      "neutral_id": "AIRPORT-T1-38",
+      "scene": "Airport",
+      "task": 1,
+      "category": "aircraft",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 4.001,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            127.165,
+            1312.592,
+            -75.0
+          ],
+          "yaw_deg": -53.856,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.999,
+          "slant_range_m": 103.402
+        },
+        "occluded": {
+          "position_ned": [
+            213.921,
+            1204.078,
+            -75.0
+          ],
+          "yaw_deg": 129.998,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 70.999,
+          "slant_range_m": 103.237
+        }
+      }
+    },
+    {
+      "target_id": "RUNWAY-14L-32R",
+      "neutral_id": "RUNWAY-14L-32R",
+      "scene": "Airport",
+      "task": 3,
+      "category": "paved_road",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 0.0,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/airport_road_runway_d2.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -598.147,
+            -299.721,
+            -75.0
+          ],
+          "yaw_deg": 89.5,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        },
+        "occluded": {
+          "position_ned": [
+            -672.49,
+            -224.069,
+            -75.0
+          ],
+          "yaw_deg": -0.5,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        }
+      }
+    },
+    {
+      "target_id": "RUNWAY-14R-32L",
+      "neutral_id": "RUNWAY-14R-32L",
+      "scene": "Airport",
+      "task": 3,
+      "category": "paved_road",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 0.0,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_road_runway_d0.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            557.044,
+            257.344,
+            -75.0
+          ],
+          "yaw_deg": 89.6,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        },
+        "occluded": {
+          "position_ned": [
+            482.57,
+            332.866,
+            -75.0
+          ],
+          "yaw_deg": -0.4,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        }
+      }
+    },
+    {
+      "target_id": "RUNWAY-06-24",
+      "neutral_id": "RUNWAY-06-24",
+      "scene": "Airport",
+      "task": 3,
+      "category": "paved_road",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 0.0,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/airport_road_runway_d1.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            -396.435,
+            -388.099,
+            -75.0
+          ],
+          "yaw_deg": 16.35,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        },
+        "occluded": {
+          "position_ned": [
+            -345.581,
+            -295.019,
+            -75.0
+          ],
+          "yaw_deg": -73.65,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        }
+      }
+    },
+    {
+      "target_id": "ROAD-TAXI-01",
+      "neutral_id": "ROAD-TAXI-01",
+      "scene": "Airport",
+      "task": 3,
+      "category": "paved_road",
+      "severity_gt": "D2",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 0.0,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/airport_road_taxi_d2.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            29.646,
+            632.994,
+            -75.0
+          ],
+          "yaw_deg": 89.527,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        },
+        "occluded": {
+          "position_ned": [
+            -44.731,
+            708.611,
+            -75.0
+          ],
+          "yaw_deg": -0.473,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        }
+      }
+    },
+    {
+      "target_id": "ROAD-TAXI-02",
+      "neutral_id": "ROAD-TAXI-02",
+      "scene": "Airport",
+      "task": 3,
+      "category": "paved_road",
+      "severity_gt": "D1",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 0.0,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/airport_road_taxi_d1.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            199.495,
+            334.999,
+            -75.0
+          ],
+          "yaw_deg": 89.652,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        },
+        "occluded": {
+          "position_ned": [
+            124.951,
+            410.453,
+            -75.0
+          ],
+          "yaw_deg": -0.348,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        }
+      }
+    },
+    {
+      "target_id": "ROAD-TAXI-03",
+      "neutral_id": "ROAD-TAXI-03",
+      "scene": "Airport",
+      "task": 3,
+      "category": "paved_road",
+      "severity_gt": "D0",
+      "ground_z_ue_m": 0.0,
+      "top_z_ue_m": 0.0,
+      "has_3d_surface_samples": false,
+      "mission_config": "configs/missions/full104/airport_road_taxi_d0.json",
+      "high_alt_views": {
+        "direct": {
+          "position_ned": [
+            323.686,
+            355.0,
+            -75.0
+          ],
+          "yaw_deg": 89.836,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        },
+        "occluded": {
+          "position_ned": [
+            248.9,
+            430.214,
+            -75.0
+          ],
+          "yaw_deg": -0.164,
+          "camera_pitch_deg": -45.0,
+          "alt_ue_m": 75.0,
+          "alt_agl_m": 75.0,
+          "clearance_above_top_m": 75.0,
+          "slant_range_m": 106.066
+        }
+      }
+    }
+  ]
+}

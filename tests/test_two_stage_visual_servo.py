@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -87,12 +88,12 @@ class TwoStageServoTests(unittest.TestCase):
         self.assertEqual((pair[0], pair[2]), (300, 290))
 
     def run_sequence(self, observations, *, guards=None, part_response=None, query_responses=None,
-                     runner_options=None, **overrides):
+                     runner_options=None, on_move=None, on_hover=None, **overrides):
         drone = Mock()
         drone.get_ground_truth_kinematics.return_value = {
             "pose": {"position": {"x": 0, "y": 0, "z": -15}, "orientation": {"w": 1, "x": 0, "y": 0, "z": 0}},
         }
-        drone.move_by_velocity_body_frame_async = AsyncMock()
+        drone.move_by_velocity_body_frame_async = AsyncMock(side_effect=on_move)
         matcher = Mock()
         matcher.build_prototype.return_value = ("whole", 20)
         matcher.build_part_prototype.return_value = ("part", 4, 0.4)
@@ -100,7 +101,8 @@ class TwoStageServoTests(unittest.TestCase):
         matcher.query.side_effect = query_responses
         pairs = []
         for rgb_ts, (depth_ts, dist) in enumerate(observations, 1):
-            pairs.append((rgb_ts, None, depth_ts, np.full((60, 80), dist, dtype=np.float32)))
+            rgb_msg = {"pos_x": 0, "pos_y": 0, "pos_z": -14.7}
+            pairs.append((rgb_ts, rgb_msg, depth_ts, np.full((60, 80), dist, dtype=np.float32)))
         clock = [0.0]
         sequence = iter(pairs)
 
@@ -109,14 +111,16 @@ class TwoStageServoTests(unittest.TestCase):
             return next(sequence, None)
 
         frames = Mock(next_pair=AsyncMock(side_effect=next_pair))
-        guard = servo._central_guard_depth if guards is None else Mock(side_effect=[(depth, 1.0) for depth in guards])
+        guard = servo._central_guard_depth if guards is None else Mock(side_effect=[
+            reading if isinstance(reading, tuple) else (reading, 1.0) for reading in guards
+        ])
         query = servo.query_part_window if part_response is None else Mock(return_value=part_response)
         with (
             patch.object(servo, "ServoFrameBuffer", return_value=frames),
-            patch.object(servo, "decode_image", return_value=(np.zeros((120, 160, 3), np.uint8), None)),
+            patch.object(servo, "decode_image", return_value=(np.zeros((120, 160, 3), np.uint8), {"encoding": "rgb"})),
             patch.object(servo, "decode_depth_msg", side_effect=lambda depth: depth),
             patch.object(servo, "_quat_to_rot", return_value=None),
-            patch.object(servo, "_hover_zero", new_callable=AsyncMock),
+            patch.object(servo, "_hover_zero", new_callable=AsyncMock, side_effect=on_hover),
             patch.object(servo.asyncio, "sleep", new_callable=AsyncMock),
             patch.object(servo, "time", SimpleNamespace(monotonic=lambda: clock[0], time=lambda: clock[0])),
             patch.object(servo, "_central_guard_depth", guard),
@@ -241,6 +245,72 @@ class TwoStageServoTests(unittest.TestCase):
                                       part_switch_depth_m=30, part_standoff_settle_s=0,
                                       part_response=(0.0, 0.0, 0.2, 0.8, None, None))
         self.assertEqual(result["stop_reason"], "depth_guard")
+
+    def test_midnear_captures_first_valid_part_frame_without_waiting_for_save(self):
+        hover = Event()
+        motion = Mock()
+
+        def save(info):
+            self.assertTrue(hover.wait(3), "Servo should finish before the in-flight save returns")
+            self.assertEqual(info["time_stamp_rgb"], 4)
+            self.assertEqual(info["time_stamp_depth"], 104)
+            self.assertEqual(info["rgb_msg"]["pos_z"], -14.7)
+            self.assertEqual(info["kin_pose"]["position"]["z"], -15)
+            self.assertEqual(info["encoding"], "rgb")
+            self.assertEqual(info["rgb"].shape, (120, 160, 3))
+            np.testing.assert_array_equal(info["depth_arr"], 10.0)
+            return {"saved": True}
+
+        callback = Mock(side_effect=save)
+        result, _ = self.run_sequence(
+            [(101, 12), (102, 10), (103, 10), (104, 10), (105, 9), (106, 4.5), (107, 4.4)],
+            guards=[12, 10, (10, 0.0), 10, 9, 4.5, 4.4],
+            part_switch_depth_m=13, stop_dist_m=4.5, camera_pitch_deg=-45,
+            runner_options={"midnear_capture_cb": callback, "midnear_capture_depth_m": 10.0},
+            on_move=motion, on_hover=lambda _: hover.set(),
+        )
+        callback.assert_called_once()
+        self.assertEqual(result["midnear_capture"], {"step": 3, "depth_m": 10.0, "saved": True})
+        self.assertEqual([row["tracking_stage"] for row in result["trace"][:4]], ["whole", "whole", "part", "part"])
+        self.assertEqual(result["stop_reason"], "range_confirmed")
+        self.assertGreater(motion.call_args_list[3].args[0], 0.0)
+        self.assertEqual(motion.call_count, len(result["trace"]) - 1)
+
+    def test_midnear_respects_window_and_whole_stage_reselection(self):
+        cases = (
+            ([(1, 11), (2, 8), (3, 4.5), (4, 4.4)], {}, 1),
+            ([(1, 11), (2, 5.7), (3, 4.5), (4, 4.4)], {}, None),
+            ([(1, 8), (2, 8), (3, 8), (4, 4.5), (5, 4.4)],
+             {"midrange_reselect_cb": Mock(return_value={"lora_level": "D0"}), "midrange_reselect_depth_m": 9}, None),
+        )
+        for observations, options, expected_step in cases:
+            with self.subTest(observations=observations, options=options):
+                callback = Mock(return_value={"saved": True})
+                result, _ = self.run_sequence(
+                    observations, part_tracking=None, stop_dist_m=4.5,
+                    runner_options={"midnear_capture_cb": callback, "midnear_capture_depth_m": 10.0, **options},
+                )
+                self.assertEqual(result["stop_reason"], "range_confirmed")
+                if expected_step is None:
+                    callback.assert_not_called()
+                    self.assertNotIn("midnear_capture", result)
+                else:
+                    callback.assert_called_once()
+                    self.assertEqual(result["midnear_capture"]["step"], expected_step)
+
+    def test_explicit_close_standoff_disables_backoff_and_keeps_altitude_guard(self):
+        for min_alt, reason in ((1.5, "range_confirmed"), (15.0, "altitude_guard")):
+            with self.subTest(min_alt=min_alt):
+                result, _ = self.run_sequence(
+                    [(1, 13), (2, 12), (3, 9), (4, 4.5), (5, 4.4)], camera_pitch_deg=-45,
+                    stop_dist_m=4.5, min_alt_m=min_alt, enable_span_aware_stop_dist=False,
+                    part_tracking={"part_roi": [.35, .35, .65, .65], "reference_depth_m": 30.0},
+                    runner_options={"midnear_capture_depth_m": 10.0},
+                )
+                self.assertEqual(result["effective_stop_dist_m"], 4.5)
+                self.assertIsNone(result["span_stop_adjustment"])
+                self.assertEqual(result["stop_reason"], reason)
+                self.assertNotIn("midnear_capture", result)
 
     def test_midrange_uses_settled_pair_and_switches_using_shared_matcher(self):
         callback = Mock(return_value={
