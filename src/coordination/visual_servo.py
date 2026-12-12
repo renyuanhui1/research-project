@@ -914,6 +914,7 @@ async def run_dino_visual_servo(
     recorder: Any | None = None,
     midrange_reselect_cb: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
     midrange_reselect_depth_m: float | None = None,
+    midrange_reselect_retries: int = 1,
     midnear_capture_cb: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     midnear_capture_depth_m: float | None = None,
 ) -> dict[str, Any]:
@@ -1439,9 +1440,22 @@ async def run_dino_visual_servo(
                     if recorder is not None:
                         recorder.set_status(target_id, "中距损伤评估")
                         recorder.set_servo_overlay(target_id, None)
-                    work = asyncio.create_task(asyncio.to_thread(midrange_reselect_cb, info))
                     try:
-                        result = await asyncio.shield(work) or {}
+                        max_attempts = 1 + max(0, midrange_reselect_retries)
+                        for attempt in range(1, max_attempts + 1):
+                            midrange_event["attempts"] = attempt
+                            work = asyncio.create_task(asyncio.to_thread(midrange_reselect_cb, info))
+                            try:
+                                result = await asyncio.shield(work) or {}
+                                break
+                            except asyncio.CancelledError:
+                                # The caller closes the selector after the worker returns.
+                                await asyncio.gather(work, return_exceptions=True)
+                                raise
+                            except (OSError, RuntimeError, ValueError):
+                                if attempt == max_attempts:
+                                    raise
+                                await asyncio.sleep(0.2)
                         if "selector" in result:
                             midrange_event["selector"] = result["selector"]
                             midrange_event["depth_path"] = result.get("depth_path")
@@ -1517,13 +1531,10 @@ async def run_dino_visual_servo(
                             step_row["midrange_reselect"] = "confirmed_d0"
                         else:
                             step_row["midrange_reselect"] = "no_damage_template"
-                    except asyncio.CancelledError:
-                        # The caller owns the selector and will close it after the worker returns.
-                        await asyncio.gather(work, return_exceptions=True)
-                        raise
                     except (OSError, RuntimeError, ValueError) as exc:
                         step_row["midrange_reselect"] = "failed"
                         midrange_event["error"] = str(exc)
+                midrange_event.setdefault("attempts", 0)
                 midrange_event["status"] = step_row["midrange_reselect"]
                 if midrange_event.get("stopped_servo"):
                     break

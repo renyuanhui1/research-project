@@ -557,20 +557,6 @@ async def run_indoor_task(
                         fwd_cap = _capture_rgbd(drone, cfg["camera_id"], tdir / "interior_forward")
                         interior_caps.append({"view": "interior_forward", **_strip_runtime_arrays(fwd_cap)})
 
-                        if vlm_client is not None:
-                            img = VLMImage(
-                                image_id=f"{tgt['neutral_id']}-INT-FWD",
-                                view_type="入室前视取证",
-                                image_path=Path(fwd_cap["jpg_path"]),
-                            )
-                            parsed, _raw, lat = vlm_client._call_chat(
-                                INTERIOR_VLM_PROMPT,
-                                f"目标 {tgt['neutral_id']} 入室前视图像（{img.image_id}），请确认室内构件与屋顶破损。",
-                                [img],
-                                INTERIOR_VLM_SCHEMA,
-                            )
-                            vlm_interior = {"latency_ms": round(lat, 1), "result": parsed}
-
                         # Safe vertical exit straight up through the same entry shaft
                         if rec is not None:
                             rec.set_status(tgt["neutral_id"], "垂直原路退出")
@@ -605,6 +591,23 @@ async def run_indoor_task(
                             )
                             after_exit = drone.get_ground_truth_kinematics()["pose"]["position"]
                             exited = (-float(after_exit["z"])) >= exit_alt - 1.5
+
+                        if vlm_client is not None and fwd_cap is not None:
+                            try:
+                                img = VLMImage(
+                                    image_id=f"{tgt['neutral_id']}-INT-FWD",
+                                    view_type="入室前视取证",
+                                    image_path=Path(fwd_cap["jpg_path"]),
+                                )
+                                parsed, _raw, lat = vlm_client._call_chat(
+                                    INTERIOR_VLM_PROMPT,
+                                    f"目标 {tgt['neutral_id']} 入室前视图像（{img.image_id}），请确认室内构件与屋顶破损。",
+                                    [img],
+                                    INTERIOR_VLM_SCHEMA,
+                                )
+                                vlm_interior = {"latency_ms": round(lat, 1), "result": parsed}
+                            except Exception as exc:
+                                vlm_interior = {"error": f"{type(exc).__name__}: {exc}"}
                     col_delta = collision_flags.get(drone_id, 0) - col_before
                     entry_log = {
                         "attempted": True,

@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "description": "Versioned 12-target start-azimuth calibration migrated from 2026-12-08 verified midrange configs so build_unified_altitude_missions no longer depends on ignored runs/flight/ files.",
+  "count": 12,
+  "targets": {
+    "Building_112": {
+      "scene": "harbor",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            679.286,
+            592.026,
+            -94.021
+          ],
+          "yaw_deg": 123.149,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查屋顶、女儿墙、顶角及相邻可见构件"
+    },
+    "Building_071": {
+      "scene": "harbor",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -687.126,
+            25.629,
+            -74.311
+          ],
+          "yaw_deg": -68.606,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查屋顶、女儿墙、顶角及相邻可见构件"
+    },
+    "Vessel_037": {
+      "scene": "harbor",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            598.082,
+            -283.845,
+            -68.184
+          ],
+          "yaw_deg": 123.126,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件"
+    },
+    "Vehicle_092": {
+      "scene": "harbor",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -647.164,
+            393.091,
+            -69.58
+          ],
+          "yaw_deg": -115.756,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查驾驶室或顶棚、车窗、局部车斗或货厢及相邻可见构件"
+    },
+    "Vessel_027": {
+      "scene": "harbor",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -610.372,
+            -607.359,
+            -61.787
+          ],
+          "yaw_deg": -98.541,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查舱顶、驾驶楼、上层甲板及相邻可见构件"
+    },
+    "Building_008": {
+      "scene": "harbor",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            -483.098,
+            752.313,
+            -97.139
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "复核主体及可见构件是否完好"
+    },
+    "Aircraft_017": {
+      "scene": "airport",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            312.673,
+            418.299,
+            -70.307
+          ],
+          "yaw_deg": -49.744,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查中机身、背部蒙皮及相邻可见构件"
+    },
+    "06-aircraft-b-folded-wing": {
+      "scene": "airport",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            433.338,
+            446.319,
+            -71.629
+          ],
+          "yaw_deg": 154.045,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查主翼及相邻可见构件"
+    },
+    "Aircraft_009": {
+      "scene": "airport",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            341.418,
+            172.208,
+            -69.011
+          ],
+          "yaw_deg": -54.335,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查单侧水平尾翼外半段及相邻可见构件"
+    },
+    "08-aircraft-b-tail-back": {
+      "scene": "airport",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            268.117,
+            446.876,
+            -70.205
+          ],
+          "yaw_deg": 108.789,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查垂尾和机背及相邻可见构件"
+    },
+    "19-tower-7892": {
+      "scene": "airport",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            95.848,
+            356.734,
+            -98.785
+          ],
+          "yaw_deg": -135.563,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "检查塔身柱体及外缘及相邻可见构件"
+    },
+    "05-aircraft-b-intact": {
+      "scene": "airport",
+      "starts": {
+        "direct": {
+          "position_ned": [
+            167.769,
+            -189.626,
+            -70.845
+          ],
+          "yaw_deg": -135.0,
+          "camera_pitch_deg": -45.0
+        }
+      },
+      "focus_part_request": "复核主体及可见构件是否完好"
+    }
+  }
+}

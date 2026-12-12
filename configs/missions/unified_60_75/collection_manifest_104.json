@@ -28,7 +28,7 @@
       "D2": 46
     },
     "min_clearance_above_target_top_m": 15.32,
-    "with_3d_surface_samples": 10
+    "with_3d_surface_samples": 61
   },
   "targets": [
     {
@@ -200,7 +200,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -4.28,
       "top_z_ue_m": 6.606,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -240,7 +240,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -3.77,
       "top_z_ue_m": 4.865,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -360,7 +360,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.18,
       "top_z_ue_m": 1.564,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -480,7 +480,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.17,
       "top_z_ue_m": 2.323,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -840,7 +840,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -3.386,
       "top_z_ue_m": 1.461,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -880,7 +880,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -3.174,
       "top_z_ue_m": -0.763,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -960,7 +960,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -2.765,
       "top_z_ue_m": 5.339,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1000,7 +1000,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": -4.004,
       "top_z_ue_m": 1.023,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1040,7 +1040,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": -2.939,
       "top_z_ue_m": 4.736,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1080,7 +1080,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": -6.716,
       "top_z_ue_m": 6.401,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1160,7 +1160,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.18,
       "top_z_ue_m": 1.305,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1200,7 +1200,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.18,
       "top_z_ue_m": 1.305,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1240,7 +1240,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 3.63,
       "top_z_ue_m": 5.919,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1280,7 +1280,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 4.048,
       "top_z_ue_m": 6.336,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1360,7 +1360,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.459,
       "top_z_ue_m": 4.008,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1400,7 +1400,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.107,
       "top_z_ue_m": 2.431,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1440,7 +1440,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.593,
       "top_z_ue_m": 2.017,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1480,7 +1480,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 15.899,
       "top_z_ue_m": 28.755,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1520,7 +1520,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 28.642,
       "top_z_ue_m": 44.68,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1560,7 +1560,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 5.495,
       "top_z_ue_m": 18.381,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1600,7 +1600,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 13.563,
       "top_z_ue_m": 27.59,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1640,7 +1640,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 15.359,
       "top_z_ue_m": 29.937,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1720,7 +1720,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -4.28,
       "top_z_ue_m": 6.606,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1760,7 +1760,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.18,
       "top_z_ue_m": 2.069,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1800,7 +1800,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.18,
       "top_z_ue_m": 1.251,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/harbor_task1_60m_all42.json",
       "high_alt_views": {
         "direct": {
@@ -1880,7 +1880,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": -0.0,
       "top_z_ue_m": 7.264,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -1920,7 +1920,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -0.0,
       "top_z_ue_m": 6.129,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -1960,7 +1960,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": -0.0,
       "top_z_ue_m": 6.129,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -2080,7 +2080,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 6.121,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -2520,7 +2520,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.1,
       "top_z_ue_m": 57.267,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -2640,7 +2640,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.1,
       "top_z_ue_m": 57.267,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -2680,7 +2680,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.1,
       "top_z_ue_m": 57.267,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3040,7 +3040,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 3.894,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3080,7 +3080,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 5.573,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3120,7 +3120,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.653,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3160,7 +3160,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 5.222,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3200,7 +3200,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 5.181,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3240,7 +3240,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.846,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3360,7 +3360,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 3.894,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3400,7 +3400,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 5.099,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3440,7 +3440,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.42,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3480,7 +3480,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.001,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3520,7 +3520,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 6.628,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3600,7 +3600,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.678,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3640,7 +3640,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.567,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3680,7 +3680,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.064,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3760,7 +3760,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 5.181,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3800,7 +3800,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.862,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3840,7 +3840,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 3.545,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3880,7 +3880,7 @@
       "severity_gt": "D2",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 6.418,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {
@@ -3920,7 +3920,7 @@
       "severity_gt": "D1",
       "ground_z_ue_m": 0.0,
       "top_z_ue_m": 4.001,
-      "has_3d_surface_samples": false,
+      "has_3d_surface_samples": true,
       "mission_config": "configs/missions/unified_60_75/airport_task1_75m_all38.json",
       "high_alt_views": {
         "direct": {

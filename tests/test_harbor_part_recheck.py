@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import ExitStack
 
 import asyncio
+import gzip
 import json
 import math
 from pathlib import Path
@@ -341,6 +342,28 @@ class HarborPartRecheckTests(unittest.TestCase):
         self.assertEqual(s["direct"]["custom"]["part_clear_count"], 0)
         self.assertEqual(s["occluded"]["inspect"]["part_clear_count"], 1)
         self.assertAlmostEqual(s["occluded"]["inspect"]["mean_stop_dist_err_m"], 0.2, places=2)
+
+    def test_historical_stop_errors_and_part_method_breakdown(self):
+        base = dict(target_id="A", condition="inspect", view_regime="direct", damage_gt="damaged",
+                    best_part_visible=True, best_part_clear=True, best_closeup_part_clear=False,
+                    verdict="confirmed", verdict_correct=True, flight_time_s=1, num_captures=2,
+                    part_scoring_available=True, part_visibility_method="legacy_center_normal")
+        trials = [
+            dict(base, servo_stop_reason="midrange_intact_d0", final_depth_m=28, stop_dist_err_m=22),
+            dict(base, part_visibility_method="projected_damage_surfaces", best_part_clear=False,
+                 best_closeup_part_clear=True, final_depth_m=6.25),
+            dict(base, part_scoring_available=False),
+        ]
+        metrics = summarize_trials(trials)["all"]["inspect"]
+        self.assertEqual(metrics["mean_stop_dist_err_m"], 0.25)
+        self.assertEqual(metrics["midrange_early_stop_count"], 1)
+        self.assertEqual(metrics["close_stop_count"], 1)
+        self.assertEqual(metrics["part_scoring_by_method"], {
+            "legacy_center_normal": dict(count=1, part_clear_count=1, part_clear_rate=1.0,
+                                         closeup_part_clear_count=0, closeup_part_clear_rate=0.0),
+            "projected_damage_surfaces": dict(count=1, part_clear_count=0, part_clear_rate=0.0,
+                                              closeup_part_clear_count=1, closeup_part_clear_rate=1.0),
+        })
 
     def test_midrange_reselect_arms_for_suspect_tiny_eccentric_grounded_roi(self) -> None:
         from harbor.part_recheck import _midrange_reselect_options
@@ -693,10 +716,36 @@ class HarborPartRecheckTests(unittest.TestCase):
         fallback = evaluate_capture_geometry(**args, scoring_cfg=self.scoring)
         self.assertTrue(fallback["closeup_part_clear"])
         self.assertFalse(fallback["legacy_part_clear"])
+        args["evaluation_gt"] = {**fallback_gt, "part_normal_ue": [1, 0, 0]}
+        backside = evaluate_capture_geometry(**args, scoring_cfg=self.scoring)
+        self.assertGreater(backside["view_angle_deg"], 105)
+        self.assertFalse(backside["closeup_part_clear"])
+        args["evaluation_gt"] = fallback_gt
         args["depth_arr"] = np.full((h, w), 1.0)
         self.assertFalse(evaluate_capture_geometry(**args, scoring_cfg=self.scoring)["closeup_part_clear"])
         args["evaluation_gt"] = {"part_scoring_available": False}
         self.assertFalse(evaluate_capture_geometry(**args, scoring_cfg=self.scoring)["closeup_part_clear"])
+
+    def test_external_surface_samples_match_inline_and_are_cached(self):
+        w, h, gt, depth = self._cropped_damage_surface()
+        args = dict(cam_pos_ned=[0, 0, 0], cam_rot=np.eye(3), depth_arr=depth,
+                    scoring_cfg=self.scoring, rgb_wh=(w, h))
+        expected = evaluate_capture_geometry(**args, evaluation_gt=gt)
+        samples = gt.pop("part_surface_samples_ue_m")
+        with tempfile.TemporaryDirectory(prefix="tmp_") as tmp:
+            for suffix in (".npz", ".json", ".json.gz"):
+                with self.subTest(suffix=suffix):
+                    path = Path(tmp) / ("samples" + suffix)
+                    if suffix == ".npz":
+                        np.savez_compressed(path, removed=[], **samples)
+                    else:
+                        opener = gzip.open if suffix == ".json.gz" else open
+                        with opener(path, "wt", encoding="utf-8") as stream:
+                            json.dump(samples, stream)
+                    gt["part_surface_samples_file"] = str(path)
+                    self.assertEqual(evaluate_capture_geometry(**args, evaluation_gt=gt), expected)
+                    path.unlink()
+                    self.assertEqual(evaluate_capture_geometry(**args, evaluation_gt=gt), expected)
 
     def _cropped_damage_surface(self):
         w, h, target_x = 160, 90, 4.73
@@ -754,10 +803,12 @@ class HarborPartRecheckTests(unittest.TestCase):
             ("both", [], {"stop_dist_m": 6.5}, {"midnear_capture_depth_m": 9.5},
              4.73, "range_confirmed", 0, False, 6.5, True, 9.5, True),
             ("both_crop", [], {"stop_dist_m": 6.5}, {}, 30, "midrange_intact_d0", 0, True, 6.5, True, None, True),
+            ("both", [], {"stop_dist_m": 5.0}, {}, 4.73, "range_confirmed", 0, True, 5.0, False, 10, False, "failed"),
+            ("both", [], {"stop_dist_m": 5.0}, {}, 4.73, "range_confirmed", 0, True, 5.0, False, 10, False, "frame_unavailable"),
         )
         defaults = self.cfg["servo_defaults"]
         for (mode, flags, target_cfg, default_cfg, final_depth, reason, collisions, scoring_available,
-             stop, span, overview_depth, completed) in cases:
+             stop, span, overview_depth, completed, *failure) in cases:
             with self.subTest(mode=mode, flags=flags, target_cfg=target_cfg, default_cfg=default_cfg), \
                  tempfile.TemporaryDirectory(prefix="tmp_") as tmp:
                 out = Path(tmp)
@@ -783,6 +834,8 @@ class HarborPartRecheckTests(unittest.TestCase):
                     self.assertEqual(kwargs.get("midnear_capture_depth_m"), overview_depth)
                     kwargs["collision_flags"][kwargs["drone_id"]] += collisions
                     result = {"stop_reason": reason, "final_depth_m": final_depth, "trace": []}
+                    if failure:
+                        result["midrange_reselect"] = {"status": failure[0]}
                     if overview_depth is not None:
                         info = frame(-6, np.full((h, w), 8.5))
                         info["kin_pose"]["position"].update(z=-4)
@@ -847,6 +900,13 @@ class HarborPartRecheckTests(unittest.TestCase):
                 self.assertEqual([c["role"] for c in trial["captures"]], roles)
                 self.assertEqual([p.name for p in worker.assess_images.call_args.args[0]], paths)
                 aggregate = result["summary"]["all"]["inspect"]
+                self.assertEqual(trial["midrange_reselect_failed"], bool(failure))
+                self.assertEqual(aggregate["midrange_reselect_failed_count"], int(bool(failure)))
+                self.assertEqual(trial["part_visibility_method"], "projected_damage_surfaces" if scoring_available else None)
+                if reason == "midrange_intact_d0":
+                    self.assertIsNone(trial["stop_dist_err_m"])
+                    self.assertIsNone(aggregate["mean_stop_dist_err_m"])
+                    self.assertEqual(aggregate["close_stop_count"], 0)
                 self.assertEqual(aggregate["approach_completed_count"], int(completed))
                 self.assertEqual(aggregate["approach_completed_rate"], float(completed))
                 self.assertEqual(aggregate["closeup_part_clear_count"], int(scoring_available))

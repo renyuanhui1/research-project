@@ -18,10 +18,8 @@ MISSIONS = ROOT / "configs/missions"
 FULL104 = MISSIONS / "full104"
 CATALOGS = ROOT / "data/metadata/scene_targets"
 DEFAULT_OUT = MISSIONS / "unified_60_75"
-MIDRANGE_SAMPLE_SOURCES = {
-    "harbor": ROOT / "runs/flight/20261208-midrange-expanded-15/harbor_task1_midrange.json",
-    "airport": ROOT / "runs/flight/20261208-midrange-expanded-15/airport_task1_midrange.json",
-}
+DEFAULT_CALIBRATION_PATH = ROOT / "data/metadata/task1_unified_calibration.json"
+DEFAULT_SURFACE_SAMPLES_DIR = ROOT / "data/metadata/task1_3d_surface_samples"
 
 UNIFIED_ALT_UE_M = {"harbor": 60.0, "airport": 75.0}
 UNIFIED_PITCH_DEG = -45.0
@@ -73,6 +71,7 @@ UNIFIED_SCORING = {
     "part_clear_max_dist_m": 15.0,
     "part_clear_min_span_px": 100.0,
     "closeup_max_dist_m": 5.5,
+    "closeup_legacy_max_view_angle_deg": 105.0,
     "closeup_min_in_frame_fraction": 0.50,
     "closeup_min_supported_fraction": 0.32,
     "closeup_min_supported_pixels": 50,
@@ -140,7 +139,27 @@ def build_unified_configs(
     pitch_deg: float = UNIFIED_PITCH_DEG,
     stop_dist_m: float = DEFAULT_STOP_DIST_M,
     midnear_depth_m: float = DEFAULT_MIDNEAR_DEPTH_M,
+    calibration_path: Path = DEFAULT_CALIBRATION_PATH,
+    surface_samples_dir: Path = DEFAULT_SURFACE_SAMPLES_DIR,
 ) -> dict[str, Any]:
+    if not calibration_path.is_file():
+        raise FileNotFoundError(
+            f"Missing versioned Task 1 calibration file: {calibration_path}"
+        )
+    samples_index_path = surface_samples_dir / "index.json"
+    if not samples_index_path.is_file():
+        raise FileNotFoundError(
+            f"Missing versioned Task 1 3D surface sample index: {samples_index_path}"
+        )
+    calibration_targets = _load(calibration_path).get("targets", {})
+    surface_sample_index = _load(samples_index_path).get("targets", {})
+    for tid, entry in surface_sample_index.items():
+        rel_file = entry.get("file")
+        if not rel_file or not (ROOT / rel_file).is_file():
+            raise FileNotFoundError(
+                f"Missing 3D surface sample file for {tid}: {rel_file}"
+            )
+
     alt_by_scene = {"harbor": float(harbor_alt_m), "airport": float(airport_alt_m)}
     scene_labels = {"harbor": "CoastalHarbor", "airport": "Airport"}
     catalog_by_scene = {
@@ -149,12 +168,6 @@ def build_unified_configs(
     }
     roads = {t["target_id"]: t for t in _load(CATALOGS / "airport_runways.json")["targets"]}
     routing = _load(FULL104 / "routing_104.json")
-
-    sample_overlay: dict[str, dict[str, Any]] = {}
-    for scene, path in MIDRANGE_SAMPLE_SOURCES.items():
-        if path.is_file():
-            for row in _load(path).get("targets", []):
-                sample_overlay[row["target_id"]] = row
 
     out_dir.mkdir(parents=True, exist_ok=True)
     task1_files = {
@@ -179,25 +192,22 @@ def build_unified_configs(
             top_z = float(center[2] + extent[2])
 
             row = copy.deepcopy(orig)
-            ref_row = sample_overlay.get(tid)
-            if ref_row is not None:
-                # Preserve calibrated 3D damage surface samples and verified view azimuth when available.
-                ref_gt = ref_row.get("evaluation_gt", {})
-                if ref_gt.get("part_surface_samples_ue_m") is not None:
-                    row["evaluation_gt"]["part_surface_samples_ue_m"] = copy.deepcopy(
-                        ref_gt["part_surface_samples_ue_m"]
-                    )
-                    for key in ("part_center_ue_m", "part_normal_ue", "part_radius_m", "part_name_cn"):
-                        if key in ref_gt:
-                            row["evaluation_gt"][key] = copy.deepcopy(ref_gt[key])
-                if ref_row.get("focus_part_request"):
-                    row["focus_part_request"] = ref_row["focus_part_request"]
+            cal_row = calibration_targets.get(tid)
+            if cal_row is not None and cal_row.get("focus_part_request"):
+                row["focus_part_request"] = cal_row["focus_part_request"]
+
+            sample_meta = surface_sample_index.get(tid)
+            row["evaluation_gt"].pop("part_surface_samples_ue_m", None)
+            if sample_meta is not None and cat_row["severity"] != "D0":
+                row["evaluation_gt"]["part_surface_samples_file"] = sample_meta["file"]
+            else:
+                row["evaluation_gt"].pop("part_surface_samples_file", None)
 
             part_center = np.asarray(
                 row["evaluation_gt"].get("part_center_ue_m") or row["evaluation_gt"]["target_center_ue_m"],
                 dtype=float,
             )
-            src_starts = (ref_row or row)["starts"]
+            src_starts = (cal_row or row)["starts"]
             direct_anchor = part_center
             occluded_anchor = center
             direct_outward = _outward_from_start(src_starts["direct"], direct_anchor[:2])
@@ -242,8 +252,11 @@ def build_unified_configs(
                 "severity_gt": cat_row["severity"],
                 "ground_z_ue_m": round(ground_z, 3),
                 "top_z_ue_m": round(top_z, 3),
-                "has_3d_surface_samples": bool(row["evaluation_gt"].get("part_surface_samples_ue_m")),
-                "mission_config": str(dst_path.relative_to(ROOT)),
+                "has_3d_surface_samples": bool(
+                    row["evaluation_gt"].get("part_surface_samples_ue_m")
+                    or row["evaluation_gt"].get("part_surface_samples_file")
+                ),
+                "mission_config": str(dst_path.relative_to(ROOT)) if dst_path.is_relative_to(ROOT) else str(dst_path),
                 "high_alt_views": full_starts,
             }
 
@@ -387,6 +400,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--pitch-deg", type=float, default=UNIFIED_PITCH_DEG)
     p.add_argument("--stop-dist-m", type=float, default=DEFAULT_STOP_DIST_M)
     p.add_argument("--midnear-depth-m", type=float, default=DEFAULT_MIDNEAR_DEPTH_M)
+    p.add_argument("--calibration-path", type=Path, default=DEFAULT_CALIBRATION_PATH)
+    p.add_argument("--surface-samples-dir", type=Path, default=DEFAULT_SURFACE_SAMPLES_DIR)
     return p.parse_args(argv)
 
 
@@ -399,6 +414,8 @@ def main(argv: list[str] | None = None) -> None:
         pitch_deg=args.pitch_deg,
         stop_dist_m=args.stop_dist_m,
         midnear_depth_m=args.midnear_depth_m,
+        calibration_path=args.calibration_path,
+        surface_samples_dir=args.surface_samples_dir,
     )
     print(json.dumps(manifest["summary"], indent=2, ensure_ascii=False))
 

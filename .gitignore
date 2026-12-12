@@ -6,6 +6,8 @@
 !/data/metadata/
 /data/metadata/*
 !/data/metadata/scene_targets/
+!/data/metadata/task1_unified_calibration.json
+!/data/metadata/task1_3d_surface_samples/
 /debug/*
 !/debug/README.md
 /runs/*

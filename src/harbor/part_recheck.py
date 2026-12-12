@@ -11,6 +11,8 @@ import argparse
 import asyncio
 from dataclasses import asdict
 from datetime import datetime
+from functools import lru_cache
+import gzip
 import json
 import math
 from pathlib import Path
@@ -588,6 +590,16 @@ def ue_to_ned(pt_ue: list[float] | np.ndarray) -> np.ndarray:
     return np.array([float(pt_ue[0]), float(pt_ue[1]), -float(pt_ue[2])], dtype=float)
 
 
+@lru_cache(maxsize=128)
+def _read_surface_samples(path: Path) -> dict[str, Any]:
+    if path.suffix == ".npz":
+        with np.load(path, allow_pickle=False) as archive:
+            return {key: archive[key] for key in ("removed", "added") if key in archive}
+    opener = gzip.open if path.name.endswith(".json.gz") else open
+    with opener(path, "rt", encoding="utf-8") as stream:
+        return json.load(stream)
+
+
 def _damage_surface_support(samples, cam_pos, cam_rot, depth, rgb_wh, focal):
     removed = np.asarray(samples.get("removed", []), dtype=float).reshape(-1, 3)
     added = np.asarray(samples.get("added", []), dtype=float).reshape(-1, 3)
@@ -718,11 +730,12 @@ def evaluate_capture_geometry(
     legacy_part_visible = bool(in_frame and front_facing and not depth_occluded)
     clear_range_and_span = dist_3d <= clear_max_d and span_px >= clear_min_px
     samples = evaluation_gt.get("part_surface_samples_ue_m")
+    if samples is None and evaluation_gt.get("part_surface_samples_file"):
+        samples = _read_surface_samples(project_path(evaluation_gt["part_surface_samples_file"]))
     support = _damage_surface_support(samples, cam_p, cam_rot, d, (w, h), fx) if samples is not None else None
     part_visible = legacy_part_visible
     method = "legacy_center_normal"
     closeup_in_range = in_front and in_frame and min(dist_3d, planar_depth) <= float(scoring_cfg.get("closeup_max_dist_m", 5.5))
-    closeup_part_clear = bool(closeup_in_range and not depth_occluded and span_px >= clear_min_px)
     if support is not None:
         method = "projected_damage_surfaces"
         part_visible = bool(in_frame and support["in_frame_fraction"] >= 0.90
@@ -732,6 +745,11 @@ def evaluate_capture_geometry(
             and support["in_frame_fraction"] >= float(scoring_cfg.get("closeup_min_in_frame_fraction", 0.50))
             and support["supported_fraction"] >= float(scoring_cfg.get("closeup_min_supported_fraction", 0.32))
             and support["supported_depth_pixels"] >= int(scoring_cfg.get("closeup_min_supported_pixels", 50))
+        )
+    else:
+        closeup_part_clear = bool(
+            closeup_in_range and not depth_occluded and span_px >= clear_min_px
+            and view_angle_deg <= float(scoring_cfg.get("closeup_legacy_max_view_angle_deg", 105.0))
         )
 
     return {
@@ -1475,6 +1493,30 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
             if n == 0:
                 continue
             scored = [t for t in sub if t.get("part_scoring_available", True)]
+            by_method = {}
+            def _trial_method(trial_row: dict[str, Any]) -> str | None:
+                m = trial_row.get("part_visibility_method")
+                if m:
+                    return str(m)
+                for cap in reversed(trial_row.get("captures") or ()):
+                    cm = (cap.get("geometry") or {}).get("part_visibility_method")
+                    if cm:
+                        return str(cm)
+                return None
+
+            for method in ("projected_damage_surfaces", "legacy_center_normal"):
+                group = [t for t in scored if _trial_method(t) == method]
+                if not group:
+                    continue
+                clear = sum(bool(t["best_part_clear"]) for t in group)
+                closeup = sum(bool(t.get("best_closeup_part_clear")) for t in group)
+                by_method[method] = {
+                    "count": len(group),
+                    "part_clear_count": clear,
+                    "part_clear_rate": round(clear / len(group), 4),
+                    "closeup_part_clear_count": closeup,
+                    "closeup_part_clear_rate": round(closeup / len(group), 4),
+                }
             clear_cnt = sum(1 for t in scored if t["best_part_clear"])
             closeup_clear_cnt = sum(1 for t in scored if t.get("best_closeup_part_clear", False))
             completed_cnt = sum(1 for t in sub if t.get("approach_completed", False))
@@ -1491,7 +1533,8 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 if t.get("stop_dist_err_m") is not None
                 else abs(float(t["final_depth_m"]) - target_stop_dist_m)
                 for t in sub
-                if t.get("stop_dist_err_m") is not None or t.get("final_depth_m") is not None
+                if t.get("servo_stop_reason") != "midrange_intact_d0"
+                and (t.get("stop_dist_err_m") is not None or t.get("final_depth_m") is not None)
             ]
             part_dists = [float(t["best_dist_to_part_m"]) for t in sub if t.get("best_dist_to_part_m") is not None]
             final_dists = [float(t["final_dist_to_part_m"]) for t in sub if t.get("final_dist_to_part_m") is not None]
@@ -1500,6 +1543,10 @@ def summarize_trials(trials: list[dict[str, Any]], target_stop_dist_m: float = 6
                 "n_unique_targets": len({t["target_id"] for t in sub}),
                 "part_clear_count": clear_cnt,
                 "part_scoring_denominator": len(scored),
+                "part_scoring_by_method": by_method,
+                "midrange_early_stop_count": sum(t.get("servo_stop_reason") == "midrange_intact_d0" for t in sub),
+                "close_stop_count": len(stop_errs),
+                "midrange_reselect_failed_count": sum(bool(t.get("midrange_reselect_failed")) for t in sub),
                 "part_clear_rate": round(clear_cnt / len(scored), 4) if scored else None,
                 "closeup_part_clear_count": closeup_clear_cnt,
                 "closeup_part_clear_rate": round(closeup_clear_cnt / len(scored), 4) if scored else None,
@@ -2234,12 +2281,13 @@ async def run_benchmark(
                 # Final VLM assessment on collected images for the episode
                 assessment_images = vlm_imgs
                 assess_options = {}
+                servo_result = servo_summary or {}
+                midrange = servo_result.get("midrange_reselect") or {}
+                midrange_reselect_failed = midrange.get("status") in ("failed", "frame_unavailable")
                 if vlm.backend == "lora":
                     final_views_start = -2 if len(vlm_imgs) > 1 and vlm_imgs[-2].view_type == MIDNEAR_VIEW_TYPE else -1
                     crop_path = template_metadata.get("selector", {}).get("whole_crop_path")
                     assess_options["round1_crop"] = Path(crop_path) if crop_path else None
-                    servo_result = servo_summary or {}
-                    midrange = servo_result.get("midrange_reselect") or {}
                     midrange_selector = midrange.get("selector") or {}
                     midrange_path = midrange_selector.get("image_path")
                     if initial_assess_mode == "midrange":
@@ -2296,7 +2344,11 @@ async def run_benchmark(
                 )
                 servo_stop_reason = servo_summary.get("stop_reason") if servo_summary else None
                 part_scoring_available = bool(eval_gt.get("part_scoring_available", True))
-                approach_completed = col_delta == 0 and (
+                visibility_method = ep_captures[-1]["geometry"].get("part_visibility_method") or next(
+                    (c["geometry"]["part_visibility_method"] for c in ep_captures
+                     if c["geometry"].get("part_visibility_method")), None
+                )
+                approach_completed = col_delta == 0 and not midrange_reselect_failed and (
                     servo_stop_reason == "midrange_intact_d0"
                     or (
                         servo_stop_reason in ("range_confirmed", "standoff_settled")
@@ -2316,7 +2368,12 @@ async def run_benchmark(
                     "final_depth_m": final_depth_m,
                     "nominal_stop_dist_m": tgt_stop_dist,
                     "target_stop_dist_m": effective_stop_dist,
-                    "stop_dist_err_m": round(abs(float(final_depth_m) - effective_stop_dist), 3) if final_depth_m is not None else None,
+                    "stop_dist_err_m": (
+                        round(abs(float(final_depth_m) - effective_stop_dist), 3)
+                        if final_depth_m is not None and servo_stop_reason != "midrange_intact_d0" else None
+                    ),
+                    "midrange_reselect_failed": midrange_reselect_failed,
+                    "part_visibility_method": visibility_method,
                     "best_part_visible": best_vis,
                     "best_part_clear": best_clear,
                     "best_closeup_part_clear": best_closeup_clear,

@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "count": 61,
+  "skipped": {
+    "Building_085": "too much unmatched surface for an aligned intact pair",
+    "Building_101": "too much unmatched surface for an aligned intact pair",
+    "Building_104": "too much unmatched surface for an aligned intact pair",
+    "Building_106": "too much unmatched surface for an aligned intact pair"
+  },
+  "targets": {
+    "02-aircraft-a-wing-curl": {
+      "file": "data/metadata/task1_3d_surface_samples/02-aircraft-a-wing-curl.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 510,
+      "added": 567
+    },
+    "03-aircraft-a-nose-damage": {
+      "file": "data/metadata/task1_3d_surface_samples/03-aircraft-a-nose-damage.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 61,
+      "added": 0
+    },
+    "04-aircraft-a-horizontal-tail": {
+      "file": "data/metadata/task1_3d_surface_samples/04-aircraft-a-horizontal-tail.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 310,
+      "added": 0
+    },
+    "06-aircraft-b-folded-wing": {
+      "file": "data/metadata/task1_3d_surface_samples/06-aircraft-b-folded-wing.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 421,
+      "added": 374
+    },
+    "07-aircraft-b-collapsed-cockpit": {
+      "file": "data/metadata/task1_3d_surface_samples/07-aircraft-b-collapsed-cockpit.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 45,
+      "added": 0
+    },
+    "08-aircraft-b-tail-back": {
+      "file": "data/metadata/task1_3d_surface_samples/08-aircraft-b-tail-back.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 1105,
+      "added": 1817
+    },
+    "18-tower-7889": {
+      "file": "data/metadata/task1_3d_surface_samples/18-tower-7889.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 298,
+      "added": 1035
+    },
+    "19-tower-7892": {
+      "file": "data/metadata/task1_3d_surface_samples/19-tower-7892.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 3694,
+      "added": 4003
+    },
+    "Aircraft_009": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_009.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 256,
+      "added": 160
+    },
+    "Aircraft_010": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_010.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 316,
+      "added": 384
+    },
+    "Aircraft_011": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_011.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 797,
+      "added": 1063
+    },
+    "Aircraft_012": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_012.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1267,
+      "added": 1268
+    },
+    "Aircraft_013": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_013.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1192,
+      "added": 1768
+    },
+    "Aircraft_014": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_014.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 415,
+      "added": 226
+    },
+    "Aircraft_015": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_015.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1197,
+      "added": 1263
+    },
+    "Aircraft_017": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_017.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 394,
+      "added": 0
+    },
+    "Aircraft_018": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_018.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 167,
+      "added": 95
+    },
+    "Aircraft_019": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_019.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 214,
+      "added": 250
+    },
+    "Aircraft_020": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_020.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 2491,
+      "added": 3117
+    },
+    "Aircraft_021": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_021.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 598,
+      "added": 0
+    },
+    "Aircraft_022": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_022.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1565,
+      "added": 2377
+    },
+    "Aircraft_024": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_024.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 3272,
+      "added": 4289
+    },
+    "Aircraft_025": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_025.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 200,
+      "added": 72
+    },
+    "Aircraft_026": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_026.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 297,
+      "added": 0
+    },
+    "Aircraft_028": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_028.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1013,
+      "added": 1473
+    },
+    "Aircraft_029": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_029.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 242,
+      "added": 0
+    },
+    "Aircraft_030": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_030.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 332,
+      "added": 0
+    },
+    "Aircraft_031": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_031.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1097,
+      "added": 1364
+    },
+    "Aircraft_032": {
+      "file": "data/metadata/task1_3d_surface_samples/Aircraft_032.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 204,
+      "added": 161
+    },
+    "Building_001": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_001.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 716,
+      "added": 1440
+    },
+    "Building_013": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_013.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 738,
+      "added": 1407
+    },
+    "Building_020": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_020.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 440,
+      "added": 110
+    },
+    "Building_036": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_036.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 727,
+      "added": 1430
+    },
+    "Building_049": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_049.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 474,
+      "added": 100
+    },
+    "Building_071": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_071.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 666,
+      "added": 87
+    },
+    "Building_112": {
+      "file": "data/metadata/task1_3d_surface_samples/Building_112.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 825,
+      "added": 3
+    },
+    "Survey_Tower_05": {
+      "file": "data/metadata/task1_3d_surface_samples/Survey_Tower_05.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 303,
+      "added": 1027
+    },
+    "Survey_Tower_06": {
+      "file": "data/metadata/task1_3d_surface_samples/Survey_Tower_06.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 3694,
+      "added": 4003
+    },
+    "Vehicle_002": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_002.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 3812,
+      "added": 2161
+    },
+    "Vehicle_008": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_008.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 509,
+      "added": 15
+    },
+    "Vehicle_017": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_017.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 3812,
+      "added": 2161
+    },
+    "Vehicle_026": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_026.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 442,
+      "added": 468
+    },
+    "Vehicle_039": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_039.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 3444,
+      "added": 47
+    },
+    "Vehicle_069": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_069.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1486,
+      "added": 2999
+    },
+    "Vehicle_071": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_071.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 5003,
+      "added": 4078
+    },
+    "Vehicle_084": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_084.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1496,
+      "added": 2993
+    },
+    "Vehicle_090": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_090.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 4064,
+      "added": 1768
+    },
+    "Vehicle_092": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_092.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 1168,
+      "added": 659
+    },
+    "Vehicle_099": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_099.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1183,
+      "added": 701
+    },
+    "Vehicle_113": {
+      "file": "data/metadata/task1_3d_surface_samples/Vehicle_113.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 541,
+      "added": 83
+    },
+    "Vessel_002": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_002.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 2316,
+      "added": 682
+    },
+    "Vessel_006": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_006.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 272,
+      "added": 137
+    },
+    "Vessel_015": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_015.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 36,
+      "added": 0
+    },
+    "Vessel_026": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_026.npz",
+      "source": "bidirectional_mesh_difference",
+      "removed": 1896,
+      "added": 92
+    },
+    "Vessel_027": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_027.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 5031,
+      "added": 1176
+    },
+    "Vessel_029": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_029.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 79,
+      "added": 0
+    },
+    "Vessel_032": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_032.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 4688,
+      "added": 1576
+    },
+    "Vessel_034": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_034.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 3547,
+      "added": 547
+    },
+    "Vessel_035": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_035.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 843,
+      "added": 28
+    },
+    "Vessel_037": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_037.npz",
+      "source": "calibrated_pilot_seed",
+      "removed": 1438,
+      "added": 730
+    },
+    "Vessel_038": {
+      "file": "data/metadata/task1_3d_surface_samples/Vessel_038.npz",
+      "source": "mesh_difference_with_documented_opening",
+      "removed": 4642,
+      "added": 782
+    }
+  }
+}

@@ -64,6 +64,16 @@ class HarborIndoorEntryTests(unittest.TestCase):
                 near_alt = hover_alt - 1.2
                 near_depth = (near_alt - roof_height) * oblique_plane_range
 
+                chat_positions = []
+
+                def chat(*_args):
+                    chat_positions.append(position[2])
+                    if roof_height == 24.0:
+                        raise RuntimeError("offline")
+                    return {"ok": True}, "", 1.0
+
+                vlm = Mock(_call_chat=Mock(side_effect=chat))
+
                 def move(x, y, z, *_args, **_kwargs):
                     position[:] = [x, y, z]
 
@@ -153,7 +163,7 @@ class HarborIndoorEntryTests(unittest.TestCase):
                 ):
                     report = asyncio.run(indoor_entry.run_indoor_task(
                         cfg=cfg, address="mock", out_dir=args.out, mode=args.mode, selected_targets=None,
-                        min_clearance_override=None, vlm_client=None, selector=selector,
+                        min_clearance_override=None, vlm_client=vlm, selector=selector,
                         initial_assess_mode=args.initial_assess_mode,
                     ))
                 self.assertEqual(report["initial_assess_mode"], "midrange")
@@ -176,12 +186,19 @@ class HarborIndoorEntryTests(unittest.TestCase):
                     self.assertAlmostEqual(target["entry"]["final_interior_alt_m"] - floor_alt, 5.0, delta=0.5)
                     self.assertTrue(target["entry"]["entered"])
                     self.assertTrue(target["entry"]["exited"])
+                    self.assertEqual(chat_positions, [-(roof_height + 16.0)])
+                    expected = ({"error": "RuntimeError: offline"} if roof_height == 24.0
+                                else {"latency_ms": 1.0, "result": {"ok": True}})
+                    self.assertEqual(target["entry"]["vlm_interior"], expected)
+                    saved = json.loads((args.out / "summary.json").read_text())
+                    self.assertEqual(saved["targets"][0]["entry"]["vlm_interior"], expected)
                     self.assertEqual(target["entry"]["dynamic_exit_alt_m"], roof_height + 16.0)
                     self.assertAlmostEqual(position[2], -(roof_height + 16.0))
                     self.assertEqual(drone.move_to_position_async.call_count, 2)
                     np.testing.assert_allclose(drone.move_to_position_async.call_args.args[:2], position[:2])
                     self.assertEqual(captured, ["oblique_far", "oblique_near", "nadir_overview", "interior_forward"])
                 else:
+                    vlm._call_chat.assert_not_called()
                     enter.assert_not_awaited()
                     drone.move_to_position_async.assert_not_called()
                     self.assertEqual(target["approach"]["stop_reason"], "no_confirmed_roof_damage_roi")
