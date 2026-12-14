@@ -106,11 +106,13 @@ def estimate_vertical_facade_weight(
     half_w_norm: float = 0.14,
     half_h_norm: float = 0.18,
     pitch_deg: float = -45.0,
+    fov_x_deg: float = 90.0,
+    aspect_ratio: float = 16.0 / 9.0,
 ) -> float | None:
-    """Estimate vertical-facade weight in [0, 1] directly from onboard RGB-D depth gradient.
+    """Estimate distance-invariant vertical-facade weight in [0, 1] from onboard RGB-D depth gradient.
 
     Under an oblique look-down camera (pitch < 0):
-    - Vertical facade / tower: upper pixels are closer than lower pixels (Z_bot - Z_top > 0).
+    - Vertical facade / tower: upper pixels are closer than lower pixels by ~ΔZ_wall = 2 * dy * Z * tan(FOV_y/2) * tan(|pitch|).
     - Flat / horizontal target (e.g. aircraft, road, roof): upper pixels are farther (Z_bot - Z_top <= 0).
     Returns None when depth samples are insufficient.
     """
@@ -150,7 +152,15 @@ def estimate_vertical_facade_weight(
     z_top = float(np.median(top_valid))
     z_bot = float(np.median(bot_valid))
     dz_vert = z_bot - z_top  # > 0 means upper part is closer => vertical facade
-    return float(np.clip((dz_vert - 0.25) / 1.25, 0.0, 1.0))
+    # Normalize by analytical vertical-wall depth separation between top and bottom patch centers.
+    y_top_c = 0.5 * (y_top0 + y_top1 - 1)
+    y_bot_c = 0.5 * (y_bot0 + y_bot1 - 1)
+    dy_norm_sep = max(1e-3, 2.0 * (y_bot_c - y_top_c) / float(dh))
+    tan_x = math.tan(math.radians(float(fov_x_deg)) * 0.5)
+    tan_y = tan_x / max(float(aspect_ratio), 1e-3)
+    tan_p = min(math.tan(math.radians(abs(float(pitch_deg)))), 1.2)
+    dz_wall = max(0.35, dy_norm_sep * z_ref * tan_y * tan_p)
+    return float(np.clip((dz_vert - 0.08) / dz_wall, 0.0, 1.0))
 
 
 def oblique_foreshortening_offset_m(
@@ -259,6 +269,16 @@ class EffectiveObservationDomain:
             stop_fill_limit=float(np.clip(stop_fill_limit, 0.5, 0.95)),
         )
 
+    def effective_vertical_weight(self) -> float:
+        """Resolved vertical facade weight in [0, 1], frozen across compatibility projection."""
+        if not self.enable_oblique_foreshortening:
+            return 0.0
+        if self.vertical_facade_weight is not None:
+            return float(np.clip(self.vertical_facade_weight, 0.0, 1.0))
+        if self.kappa_x > 1e-6:
+            return float(np.clip((self.kappa_y / self.kappa_x - 1.25) / 0.40, 0.0, 1.0))
+        return 1.0 if self.kappa_y > 0.0 else 0.0
+
     def oblique_depth_offset_y_m(self) -> float:
         if not self.enable_oblique_foreshortening:
             return 0.0
@@ -268,7 +288,7 @@ class EffectiveObservationDomain:
             pitch_deg=self.camera_pitch_deg,
             fov_x_deg=self.fov_x_deg,
             aspect_ratio=self.aspect_ratio,
-            vertical_weight=self.vertical_facade_weight,
+            vertical_weight=self.effective_vertical_weight(),
         )
 
     def cbf_consistent_kappa(self, stop_dist_m: float, *, center_tol: float = 0.08) -> tuple[float, float]:
@@ -307,15 +327,22 @@ class EffectiveObservationDomain:
         return float(max(0.0, zx, zy))
 
     def resolution_max_depth_m(self) -> float:
-        max_k = max(self.kappa_x, self.kappa_y)
-        if max_k <= 0.0:
+        if max(self.kappa_x, self.kappa_y) <= 0.0:
             return float("inf")
-        return float(max_k / max(self.min_fill_ratio, 1e-3))
+        mfr = max(self.min_fill_ratio, 1e-3)
+        zx = self.kappa_x / mfr if self.kappa_x > 0.0 else 0.0
+        zy = (self.kappa_y / mfr + self.oblique_depth_offset_y_m()) if self.kappa_y > 0.0 else 0.0
+        return float(max(zx, zy))
+
+    def raw_depth_bounds_m(self) -> tuple[float, float]:
+        """True (z_min, z_max) depth bounds without hiding empty domains (z_min > z_max)."""
+        z_min = max(self.min_safe_depth_m, self.framing_min_depth_m())
+        z_max = self.resolution_max_depth_m()
+        return float(z_min), float(z_max)
 
     def depth_bounds_m(self) -> tuple[float, float]:
-        z_min = max(self.min_safe_depth_m, self.framing_min_depth_m())
-        z_max = max(z_min, self.resolution_max_depth_m())
-        return float(z_min), float(z_max)
+        z_min, z_max = self.raw_depth_bounds_m()
+        return float(z_min), float(max(z_min, z_max))
 
     def recommended_stop_dist_m(self, nominal_stop_dist_m: float, *, center_tol: float = 0.05) -> float:
         """Compute standoff inside the effective framing limit (~86% frame fill) with centering tolerance."""
@@ -348,12 +375,14 @@ class EffectiveObservationDomain:
         rx, ry = self.predicted_half_spans(z)
         h_xp, h_xm, h_yp, h_ym = self.region_margins(cx, cy, z)
         min_region = float(min(h_xp, h_xm, h_yp, h_ym))
-        z_min_eff, z_max_eff = self.depth_bounds_m()
-        framing_ok = min_region >= 0.0
+        z_min_raw, z_max_raw = self.raw_depth_bounds_m()
+        domain_empty = bool(z_min_raw > z_max_raw)
+        framing_ok = min_region >= 0.0 and z > self.oblique_depth_offset_y_m()
         res_ok = max(rx, ry) >= self.min_fill_ratio if max(self.kappa_x, self.kappa_y) > 0.0 else True
         safe_ok = z >= self.min_safe_depth_m
         return {
-            "in_domain": bool(framing_ok and res_ok and safe_ok),
+            "in_domain": bool(framing_ok and res_ok and safe_ok and not domain_empty),
+            "domain_empty": domain_empty,
             "framing_satisfied": bool(framing_ok),
             "resolution_satisfied": bool(res_ok),
             "safety_satisfied": bool(safe_ok),
@@ -361,8 +390,8 @@ class EffectiveObservationDomain:
             "projected_fill_x": round(rx, 4),
             "projected_fill_y": round(ry, 4),
             "z_min_frame_m": round(self.framing_min_depth_m(), 3),
-            "z_min_eff_m": round(z_min_eff, 3),
-            "z_max_eff_m": round(z_max_eff, 3) if math.isfinite(z_max_eff) else None,
+            "z_min_eff_m": round(z_min_raw, 3),
+            "z_max_eff_m": round(z_max_raw, 3) if math.isfinite(z_max_raw) else None,
         }
 
 
@@ -1371,12 +1400,16 @@ class CBFQPVisualServoFilter:
                 n_opt4 = np.array([*optical_axis_body(camera_pitch_deg), 0.0], dtype=float)
                 g_dx = (eta * kx / (z_reg * z_reg)) * n_opt4
                 g_dy = (eta * ky / (z_reg_y * z_reg_y)) * n_opt4
+                # Decouple yaw rate from vertical region barriers: under oblique pitch,
+                # ∂cy/∂ωz = O(cx * sin|θ|) vanishes and changes sign across cx = 0, so letting
+                # a tightened vertical barrier drive ωz induces parasitic yaw limit-cycle chatter.
+                j_y_trans = np.array([j_fov[1, 0], j_fov[1, 1], j_fov[1, 2], 0.0], dtype=float)
 
                 for row_u, h_val in (
                     (j_fov[0] + g_dx, h_xp),
                     (-j_fov[0] + g_dx, h_xm),
-                    (j_fov[1] + g_dy, h_yp),
-                    (-j_fov[1] + g_dy, h_ym),
+                    (j_y_trans + g_dy, h_yp),
+                    (-j_y_trans + g_dy, h_ym),
                 ):
                     a_rows.append(np.array([row_u[0], row_u[1], row_u[2], row_u[3], -1.0, 0.0], dtype=float))
                     b_vals.append(cfg.alpha_fov * h_val - float(row_u @ d4))
@@ -1454,6 +1487,7 @@ class CBFQPVisualServoFilter:
 
         # Respect spherical close-range speed cap on *ground velocity* (u_safe + d_hat_body)
         # so wind counter-thrust is preserved while actual ground speed stays <= speed_cap_mps.
+        z_eval = z_star.copy()
         in_red_zone = any(gap is not None and gap < 0.0 for gap in (min_h_obs, min_h_fov, no_cross_h))
         if speed_cap_mps is not None and speed_cap_mps > 0.0 and not in_red_zone:
             v_ground = u_safe[0:3] + d_hat_body
@@ -1461,15 +1495,17 @@ class CBFQPVisualServoFilter:
             if spd > float(speed_cap_mps) and spd > 1e-6:
                 v_ground *= float(speed_cap_mps) / spd
                 limited = np.clip(v_ground - d_hat_body, u_lb[0:3], u_ub[0:3])
-                candidate = z_star.copy()
+                candidate = z_eval.copy()
                 candidate[:3] = limited
-                if not upgraded or np.all(a_ineq @ candidate <= b_ineq + 1e-6):
+                if a_ineq.shape[0] == 0 or np.all(a_ineq @ candidate <= b_ineq + 1e-6):
                     u_safe[:3] = limited
+                    z_eval[:3] = limited
 
         n_active = 0
         if a_ineq.shape[0] > 0:
-            margins = b_ineq - a_ineq @ z_star
+            margins = b_ineq - a_ineq @ z_eval
             n_active = int(np.sum(margins <= 1e-3))
+            feasible = bool(feasible and np.all(margins >= -1e-4))
 
         solve_ms = (time.perf_counter() - t_start) * 1000.0
         return CBFQPResult(

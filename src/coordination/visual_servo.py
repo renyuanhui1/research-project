@@ -1189,9 +1189,6 @@ async def run_dino_visual_servo(
             locked = peak >= peak_threshold
             if part_stage == "part":
                 part_reacquire = not locked
-                if locked:
-                    near_center = (np.array([cx, cy]) + 1) / 2
-                    part_peak_ref = sc.ema_update(part_peak_ref, peak, 0.2)
 
             raw_dist = sc.sample_depth_array(depth_arr, cx, cy, half=4) if locked else None
             if raw_dist is not None and gate_max_d is not None and raw_dist > gate_max_d:
@@ -1228,15 +1225,6 @@ async def run_dino_visual_servo(
                         u_cmd_body=prev_u4,
                         d_hat_body=prev_d_hat_body,
                     )
-                if raw_dist is not None and not wide_part_search:
-                    if recovering:
-                        seed_depth = None
-                    if part_stage != "part":
-                        whole_center = (cx, cy)
-                        if part_cfg is not None and reference_depth is None:
-                            reference_depth = float(part_cfg.get("reference_depth_m") or raw_dist)
-                            if obs_domain is None:
-                                obs_domain = _build_obs_domain(eff_part_roi, reference_depth)
                 delay_est = delay_comp.update(
                     now_s=step_now,
                     meas_cx=cx if locked else None,
@@ -1261,16 +1249,47 @@ async def run_dino_visual_servo(
                         seed_depth = None
                     df = sc.ema_update(None if recovering else df, raw_dist, ema_alpha_d)
                     cur_dist = df
-                    if part_stage != "part":
-                        whole_center = (cx, cy)
-                        if part_cfg is not None and reference_depth is None:
-                            reference_depth = float(part_cfg.get("reference_depth_m") or raw_dist)
-                            if obs_domain is None:
-                                obs_domain = _build_obs_domain(eff_part_roi, reference_depth)
                 if locked:
                     reset_center = recovering or wide_part_search
                     xf = sc.ema_update(None if reset_center else xf, cx, ema_alpha_xy)
                     yf = sc.ema_update(None if reset_center else yf, cy, ema_alpha_xy)
+
+            # Separate accepted real visual-depth measurements from short-horizon predicted hold.
+            measurement_accepted = bool(
+                locked
+                and raw_dist is not None
+                and not wide_part_search
+                and not (delay_est is not None and delay_est.outlier_rejected)
+            )
+            if part_stage == "part" and locked and not (delay_est is not None and delay_est.outlier_rejected):
+                near_center = (np.array([cx, cy]) + 1) / 2
+                part_peak_ref = sc.ema_update(part_peak_ref, peak, 0.2)
+            if measurement_accepted:
+                if recovering:
+                    seed_depth = None
+                if part_stage != "part":
+                    whole_center = (cx, cy)
+                    if part_cfg is not None and reference_depth is None:
+                        reference_depth = float(part_cfg.get("reference_depth_m") or raw_dist)
+                        if obs_domain is None:
+                            obs_domain = _build_obs_domain(eff_part_roi, reference_depth)
+                            if (
+                                obs_domain is not None
+                                and enable_span_stop
+                                and cbf_filter is not None
+                                and cbf_filter.cfg.enable_region_fov_cbf
+                            ):
+                                domain_stop = obs_domain.recommended_stop_dist_m(base_stop_dist)
+                                if domain_stop > base_stop_dist:
+                                    stop_dist = domain_stop
+                                    span_stop_adj = {
+                                        "source": "effective_observation_domain",
+                                        "nominal_stop_dist_m": round(base_stop_dist, 2),
+                                        "effective_stop_dist_m": stop_dist,
+                                        "z_min_frame_m": round(obs_domain.framing_min_depth_m(), 3),
+                                        "vertical_facade_weight": obs_domain.vertical_facade_weight,
+                                        "kappa_xy": [round(obs_domain.kappa_x, 3), round(obs_domain.kappa_y, 3)],
+                                    }
             xf = 0.0 if xf is None else xf
             yf = 0.0 if yf is None else yf
             lost_count = 0 if raw_dist is not None else lost_count + 1
@@ -1278,6 +1297,7 @@ async def run_dino_visual_servo(
             eff_dist = cur_dist if guard_d is None else guard_d if cur_dist is None else min(cur_dist, guard_d)
             effective_locked = locked or (delay_est is not None and delay_est.predicted_hold)
             valid_depth_lock = effective_locked and cur_dist is not None and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
+            verified_depth_lock = measurement_accepted and cur_dist is not None and guard_valid_ratio >= quality_cfg.hard_invalid_depth_ratio
             at_standoff = bool(valid_depth_lock and eff_dist <= stop_dist)
             hold_forward = part_cfg is not None and at_standoff
 
@@ -1324,20 +1344,25 @@ async def run_dino_visual_servo(
                     and part_stage == "whole"
                     and not (midrange_enabled and midrange_event is None)
                 ):
-                    switch_hit = valid_depth_lock and max(raw_dist, cur_dist) <= switch_depth
+                    switch_hit = bool(
+                        verified_depth_lock
+                        and raw_dist is not None
+                        and max(raw_dist, cur_dist) <= switch_depth
+                    )
                     switch_streak = switch_streak + 1 if switch_hit else 0
                     switch_after_step = switch_streak >= 2
                 range_hit = bool(
-                    valid_depth_lock
+                    verified_depth_lock
                     and eff_dist is not None
                     and eff_dist <= stop_dist
                 )
                 if part_cfg is not None and part_stage == "whole":
                     range_hit = False
                 elif part_stage == "part":
-                    range_hit = (at_standoff and cur_dist <= stop_dist + part_depth_margin
+                    verified_standoff = bool(verified_depth_lock and eff_dist <= stop_dist)
+                    range_hit = (verified_standoff and cur_dist <= stop_dist + part_depth_margin
                                  and max(abs(xf), abs(yf)) <= near_center_gate)
-                    in_frame_at_standoff = at_standoff and max(abs(cx), abs(cy), abs(xf), abs(yf)) <= 0.9
+                    in_frame_at_standoff = verified_standoff and max(abs(cx), abs(cy), abs(xf), abs(yf)) <= 0.9
                     if in_frame_at_standoff:
                         if settled_since is None:
                             settled_since = time.monotonic()
@@ -1366,11 +1391,11 @@ async def run_dino_visual_servo(
                 # Part confirmation keeps vertical centering active at the stationary horizontal reference.
                 u_nom_step = (0.0, 0.0, 0.0, yaw_rate) if confirm_count > 0 and not hold_forward else (f, r, d_cmd, yaw_rate)
                 active_kappa_xy = (
-                    obs_domain.cbf_consistent_kappa(stop_dist)
+                    obs_domain.cbf_consistent_kappa(stop_dist, center_tol=0.12)
                     if obs_domain is not None and part_stage in ("part", "single") else None
                 )
                 active_vert_w = (
-                    obs_domain.vertical_facade_weight
+                    obs_domain.effective_vertical_weight()
                     if obs_domain is not None and part_stage in ("part", "single") else None
                 )
                 cbf_res = cbf_filter.filter_command(
@@ -1692,7 +1717,7 @@ async def run_dino_visual_servo(
             if (
                 midnear_enabled and midnear_work is None
                 and (part_stage in ("part", "single") or (part_cfg is None and not midrange_enabled))
-                and valid_depth_lock and stop_dist + 1.2 < eff_dist <= midnear_capture_depth_m
+                and verified_depth_lock and stop_dist + 1.2 < eff_dist <= midnear_capture_depth_m
             ):
                 midnear_event = {"step": step_row["step"], "depth_m": round(eff_dist, 3)}
                 midnear_work = asyncio.create_task(asyncio.to_thread(midnear_capture_cb, {
@@ -1734,16 +1759,16 @@ async def run_dino_visual_servo(
                     )
                     if vw is not None:
                         obs_domain.vertical_facade_weight = vw
-                        if enable_span_stop and cbf_filter is not None and cbf_filter.cfg.enable_region_fov_cbf:
-                            stop_dist = obs_domain.recommended_stop_dist_m(base_stop_dist)
-                            span_stop_adj = {
-                                "source": "effective_observation_domain",
-                                "nominal_stop_dist_m": round(base_stop_dist, 2),
-                                "effective_stop_dist_m": stop_dist,
-                                "z_min_frame_m": round(obs_domain.framing_min_depth_m(), 3),
-                                "vertical_facade_weight": round(vw, 3),
-                                "kappa_xy": [round(obs_domain.kappa_x, 3), round(obs_domain.kappa_y, 3)],
-                            } if stop_dist > base_stop_dist else None
+                    if enable_span_stop and cbf_filter is not None and cbf_filter.cfg.enable_region_fov_cbf:
+                        stop_dist = obs_domain.recommended_stop_dist_m(base_stop_dist)
+                        span_stop_adj = {
+                            "source": "effective_observation_domain",
+                            "nominal_stop_dist_m": round(base_stop_dist, 2),
+                            "effective_stop_dist_m": stop_dist,
+                            "z_min_frame_m": round(obs_domain.framing_min_depth_m(), 3),
+                            "vertical_facade_weight": round(obs_domain.effective_vertical_weight(), 3),
+                            "kappa_xy": [round(obs_domain.kappa_x, 3), round(obs_domain.kappa_y, 3)],
+                        } if stop_dist > base_stop_dist else None
                 confirm_count = 0
 
             # Fire velocity pulse non-blockingly so next perception tick overrides seamlessly.

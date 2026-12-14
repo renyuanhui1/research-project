@@ -230,6 +230,7 @@ class VisualDelayCompensator:
 
         has_meas_xy = locked and meas_cx is not None and meas_cy is not None
         has_meas_d = meas_depth_m is not None and np.isfinite(meas_depth_m) and float(meas_depth_m) > 0.2
+        clamped_meas_d = max(0.5, float(meas_depth_m)) if has_meas_d else None
 
         if has_meas_xy:
             meas_s = np.array([float(meas_cx), float(meas_cy)], dtype=float)
@@ -237,18 +238,21 @@ class VisualDelayCompensator:
 
             if self._base_s is None or self._base_t_s is None:
                 self._base_s = meas_s
-                if has_meas_d:
-                    self._base_depth = float(meas_depth_m)
+                if clamped_meas_d is not None:
+                    self._base_depth = clamped_meas_d
                 self._base_t_s = t_img
                 self._consecutive_rejects = 0
                 used_alpha_xy = 1.0
+            elif t_img < self._base_t_s - 1e-5:
+                # Out-of-order stale frame: do not fuse older capture into a newer base state.
+                outlier_rejected = True
             else:
-                # Step A: propagate previous base state to exact capture timestamp t_img
-                ref_z = self._base_depth if self._base_depth is not None else (float(meas_depth_m) if has_meas_d else None)
+                # Step A: propagate previous base state to exact capture timestamp t_img.
+                # Only propagate depth if previous base actually had a valid depth (avoid double-propagating first depth).
                 if t_img > self._base_t_s + 1e-5:
-                    prior_s, prior_z = self._propagate_window(self._base_s, ref_z, self._base_t_s, t_img, pitch_deg)
+                    prior_s, prior_z = self._propagate_window(self._base_s, self._base_depth, self._base_t_s, t_img, pitch_deg)
                 else:
-                    prior_s, prior_z = self._base_s.copy(), ref_z
+                    prior_s, prior_z = self._base_s.copy(), self._base_depth
 
                 # Step B: innovation gating at t_img
                 innov = meas_s - prior_s
@@ -264,7 +268,7 @@ class VisualDelayCompensator:
                     self._consecutive_rejects += 1
                     self._base_s = prior_s
                     if prior_z is not None:
-                        self._base_depth = prior_z
+                        self._base_depth = max(0.5, float(prior_z))
                     if t_img > self._base_t_s:
                         self._base_t_s = t_img
                 else:
@@ -275,30 +279,37 @@ class VisualDelayCompensator:
                         self.outliers_soft_gated += 1
                     used_alpha_xy = float(alpha_xy)
                     self._base_s = prior_s + alpha_xy * innov
-                    if has_meas_d:
+                    if clamped_meas_d is not None:
                         if prior_z is None:
-                            self._base_depth = float(meas_depth_m)
+                            self._base_depth = clamped_meas_d
                         else:
-                            self._base_depth = (1.0 - cfg.ema_alpha_depth) * prior_z + cfg.ema_alpha_depth * float(meas_depth_m)
+                            self._base_depth = max(
+                                0.5,
+                                (1.0 - cfg.ema_alpha_depth) * float(prior_z) + cfg.ema_alpha_depth * clamped_meas_d,
+                            )
                     elif prior_z is not None:
-                        self._base_depth = prior_z
+                        self._base_depth = max(0.5, float(prior_z))
                     if t_img > self._base_t_s:
                         self._base_t_s = t_img
         else:
-            # Brief dropout: allow short-horizon kinematic hold
+            # Brief dropout: allow short-horizon kinematic hold; invalidate state once expired.
             if self._base_s is not None and self._base_t_s is not None and self._hold_steps < cfg.max_predict_hold_steps:
                 self._hold_steps += 1
                 predicted_hold = True
                 self.predicted_hold_steps += 1
+            else:
+                self._base_s = None
+                self._base_depth = None
+                self._base_t_s = None
 
         if self._base_s is None or self._base_t_s is None:
             return VisualDelayEstimate(
                 cx=0.0,
                 cy=0.0,
-                depth_m=float(meas_depth_m) if has_meas_d else None,
+                depth_m=clamped_meas_d,
                 filtered_cx=0.0,
                 filtered_cy=0.0,
-                filtered_depth_m=float(meas_depth_m) if has_meas_d else None,
+                filtered_depth_m=clamped_meas_d,
                 delay_s=eff_delay_s,
                 comp_dx=0.0,
                 comp_dy=0.0,
@@ -313,6 +324,8 @@ class VisualDelayCompensator:
         # Step C: forward delay compensation from t_base to current control instant now_s
         pred_s, pred_z = self._propagate_window(self._base_s, self._base_depth, self._base_t_s, now, pitch_deg)
         pred_s = np.clip(pred_s, -1.0, 1.0)
+        if pred_z is not None:
+            pred_z = max(0.5, float(pred_z))
         comp_dx = float(pred_s[0] - self._base_s[0])
         comp_dy = float(pred_s[1] - self._base_s[1])
         comp_dz = (

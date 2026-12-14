@@ -49,7 +49,10 @@ from perception.inspection_template import crop_image, register_reference_rois, 
 DEFAULT_CONFIG = CONFIGS / "missions" / "coastal_harbor_part_recheck.json"
 DEFAULT_SSH_HOST = "ryh2025@192.168.31.237"
 DEFAULT_SSH_KEY = "/home/hui/.ssh/id_ed25519_501"
-LORA_INPUT_MODES = ("both", "both_crop", "close_only")
+LORA_INPUT_MODES = ("both", "both_crop", "close_only", "multiscale_vote")
+_LORA_ORDINAL = {"D0": 0, "D1": 1, "D2": 2}
+_LORA_ORDINAL_INV = {0: "D0", 1: "D1", 2: "D2"}
+_LORA_ZH = {"D0": "无毁伤", "D1": "轻度毁伤", "D2": "重度毁伤"}
 MIDNEAR_VIEW_TYPE = "中近全景图"
 LORA_VERDICTS = {
     "D0": ("ruled_out", "intact"),
@@ -373,13 +376,56 @@ class HarborPartVLM:
         paths = [image.image_path for image in images]
         if self.input_mode == "close_only":
             paths = paths[-1:]
-        elif self.input_mode == "both_crop":
+        elif self.input_mode in ("both_crop", "multiscale_vote"):
             r1 = round1_crop if round1_crop is not None and round1_crop.is_file() else paths[0]
             overviews = [image.image_path for image in images[1:-1] if image.view_type == MIDNEAR_VIEW_TYPE]
             paths = [r1, *overviews, paths[-1]] if len(paths) > 1 else [r1]
         if self._lora_worker is None:
             self._lora_worker = RemoteGDINOLoraWorker(self._ssh_host or DEFAULT_SSH_HOST, self._ssh_key)
             self._owns_lora_worker = True
+        if self.input_mode == "multiscale_vote":
+            unique_paths: list[Path] = []
+            seen_str: set[str] = set()
+            for p in paths:
+                key = str(p.resolve())
+                if key not in seen_str:
+                    seen_str.add(key)
+                    unique_paths.append(p)
+            votes: list[dict[str, Any]] = []
+            total_ms = 0.0
+            for p in unique_paths:
+                item = self._lora_worker.assess_images([p])
+                total_ms += float(item.lora_ms)
+                votes.append({
+                    "image_path": str(p),
+                    "lora_level": item.lora_level,
+                    "lora_damage_level_zh": item.lora_damage_level_zh,
+                    "lora_basis": item.lora_basis,
+                    "lora_raw_output": item.lora_raw_output,
+                    "lora_ms": round(float(item.lora_ms), 1),
+                })
+            valid_ords = sorted(_LORA_ORDINAL[v["lora_level"]] for v in votes if v["lora_level"] in _LORA_ORDINAL)
+            voted_level = _LORA_ORDINAL_INV[valid_ords[len(valid_ords) // 2]] if valid_ords else None
+            rep = next((v for v in reversed(votes) if v["lora_level"] == voted_level), votes[-1])
+            verdict, severity = LORA_VERDICTS.get(voted_level, ("still_uncertain", "uncertain"))
+            vote_summary = " | ".join(f"{Path(v['image_path']).name}:{v['lora_level']}" for v in votes)
+            result = {
+                "target_type": target_class_hint,
+                "part_clearly_visible": voted_level in LORA_VERDICTS,
+                "verdict": verdict,
+                "damage_severity": severity,
+                "damaged_parts": [],
+                "observed_evidence": rep["lora_basis"],
+                "reasoning": f"[multiscale_vote {vote_summary} -> {voted_level}] {rep['lora_basis']}",
+                "lora_level": voted_level,
+                "lora_damage_level_zh": _LORA_ZH.get(voted_level, rep["lora_damage_level_zh"]),
+                "lora_basis": rep["lora_basis"],
+                "lora_raw_output": rep["lora_raw_output"],
+                "input_mode": self.input_mode,
+                "image_paths": [str(path) for path in unique_paths],
+                "multiscale_votes": votes,
+            }
+            return VLMResponse(result, json.dumps(votes, ensure_ascii=False), self.model_name, total_ms)
         assessment = self._lora_worker.assess_images(paths)
         verdict, severity = LORA_VERDICTS.get(assessment.lora_level, ("still_uncertain", "uncertain"))
         result = {
@@ -2310,7 +2356,7 @@ async def run_benchmark(
                                                  *assessment_images[final_views_start:]]
                         if servo_result.get("stop_reason") == "midrange_intact_d0":
                             assess_options["round1_crop"] = midrange_reference
-                            single_view = midrange_img if vlm.input_mode == "both_crop" else None
+                            single_view = midrange_img if vlm.input_mode in ("both_crop", "multiscale_vote") else None
                             assessment_images = [single_view or vlm_imgs[-1]]
                     elif vlm.input_mode == "both" and servo_summary:
                         if midrange_path and Path(midrange_path).is_file():
@@ -2509,7 +2555,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--vlm", choices=("ollama", "mock", "none", "lora"), default="ollama")
     p.add_argument("--vlm-input-mode", choices=LORA_INPUT_MODES, default="both",
                    help="LoRA views: both (all collected views), both_crop (reference crop, available overview and last view), "
-                        "or close_only (last view)")
+                        "close_only (last view), or multiscale_vote (independent single-image LoRA per scale + ordinal upper-median)")
     p.add_argument(
         "--planner",
         choices=("vlm", "template", "none"),
