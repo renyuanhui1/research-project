@@ -46,6 +46,30 @@
 
 ## 当前有效里程碑摘要
 
+### 2026-12-14 研究三控制体系收口：斜视透视修正区域感知 `FOV-CBF` 与基于 $J_{\text{fov}}$ 的视觉延迟补偿
+
+- **目的与方法**：围绕 [RESEARCH_FRAMEWORK.md](RESEARCH_FRAMEWORK.md) 建立“跨尺度有效观测约束”统一控制骨架，在零破坏既有基线（默认开关关闭）前提下完成两项核心控制升级：① **支柱 1**（[cbf_qp_servo.py](../src/control/cbf_qp_servo.py)）：新增 `EffectiveObservationDomain` 与区域感知 `FOV-CBF`（计入斜视俯角近端透视缩短 $\Delta Z_y = \kappa_y\tan(\text{FOV}_y/2)\tan|\theta_{\text{cam}}|$ 及稳态居中容差停距，对控制输入 $\mathbf{u}$ 保持严格线性）；② **支柱 2**（[visual_delay_estimator.py](../src/control/visual_delay_estimator.py)）：新增复用同一相机交互矩阵 $J_{\text{fov}}$ 的 `VisualDelayCompensator`（同时间戳新息检验 + Huber/防死锁野值门控 + RK2 前向延迟补偿 + 短时失锁运动学维持）；并按可开关方式接入 [visual_servo.py](../src/coordination/visual_servo.py)。
+- **验证结果（单测 + 3D 针孔离线消融 + UE 5.2 强阵风实飞对照）**：
+  - **全套单测**：新增 [test_effective_obs_and_delay_comp.py](../tests/test_effective_obs_and_delay_comp.py) 连同 4 组既有控制/伺服/协调/复核单测共 **105/105** 全部通过（零回归）。
+  - **支柱 1 离线消融（4 类目标 3D 四角点精确投影，[ablation_effective_obs_bench.py](../src/control/ablation_effective_obs_bench.py)）**：`A0 点 FOV-CBF` 4 角点完整入画 **1/4**、全程裁边 **188 步**、最差真实角点余量 `-2.7706`；`A1 点 FOV-CBF + 外挂 B3` 完整入画 **1/4**、裁边 **155 步**、最差余量 `-0.6004`；`A2 区域感知 FOV-CBF` 完整入画 **4/4（100%）**、全程裁边 **0 步（-100%）**、最差余量 **`+0.1113`**，紧凑局部破损实停 `4.56 m`（零过度保守退远），QP 中位耗时 **`0.092 ms`**。
+  - **支柱 2 离线消融（`0.10 / 0.20 / 0.35 / 0.50 s` 4 档延迟 + 正弦强阵风 + 3 次野值 + 2 次短暂丢帧）**：`B0 纯 EMA` 偏航反转 **16 次**、累计摆动 `18.5°`、野值最大偏航冲击 `0.091 rad/s`；`B1 仅延迟补偿` 将真实 `XY RMS` 误差从 `0.0596` 压至 **`0.0535`（-10.2%；`0.50 s` 高延迟下 `-15.6%`）**；`B2 延迟补偿 + 新息门控` 实现偏航反转 **0 次（-100%）**、累计摆动 **`12.7°`（-31.4%）**、野值冲击 **`0.021 rad/s`（-76.9%）**，注入野值 **12/12** 全部拦截且收敛稳定在 `13.75 s`。
+  - **UE 5.2 强阵风实飞对照（机场 3 类典型目标，`5.0 ± 2.5 m/s` 原生正弦阵风 + CUDA DINOv2，`0` 碰撞，收尾 Windows UE 进程 `0`）**：
+    - 首轮实飞（`upgraded_pillar12` v1）暴露真实大目标集合相容性冲突：`19-tower-7892` 理论不裁边距 `45.9 m > 13.5 m` 停距上限，导致未截断的区域 `FOV-CBF` 持续 `slack_fov` 暴走（1768 步）并倒推至 `48.46 m` 超时死锁。
+    - 合入 **`cbf_consistent_kappa(stop_dist)` 相容性投影**与竖直立面斜视判据后复飞（`upgraded_pillar12_v2` vs `baseline_point_ema` + `baseline_06_retry`），**3/3 全部 `range_confirmed` 零冲突完飞**：
+      - `19-tower-7892`（高耸塔台）：`slack_fov` 冲突 **`1768 → 0 步`**，实停 **`13.41 m`（停距误差 `0.76 → 0.09 m`，-88.2%）**，部位阶段 `|cx|` 中位数 **`0.0680 → 0.0325`（-52.2%）**，偏航累计摆动 **`77.9° → 30.0°`（-61.5%）**，偏航反转 **`6 → 1 次`（-83.3%）**，耗时 **`32.0 → 24.8 s`**，QP 中位 **`0.272 ms`**；
+      - `06-aircraft-b-folded-wing`（折翼，首轮基线遇第 1 帧深度噪点夭折后独立复测对照）：部位 `|cx|` 中位数 **`0.0220 → 0.0170`（-22.7%）**，偏航摆动 **`50.9° → 36.2°`（-28.9%）**，偏航反转 **`6 → 0 次`（-100%）**，校准拍清 `True`（实停 `5.86 m` 略高于 `≤5 m` 特写口径）；
+      - `08-aircraft-b-tail-back`（机身尾部）：相容性投影将偏航反转从 v1 `11 次` 压至 `1 次`、耗时 `42.9 → 39.3 s`，但因历史 2D 框高宽比 `1.85` 误触发竖直立面因子将停距抬至 `13.5 m`（部位距 `16.73 m > 15 m` 判 `clear=False`，基线 `10.58 m / 13.59 m` 为 `True`），后续需结合深度表面法向/水平目标判据区分立面与水平载体。
+- **数据与日志**：离线消融 [summary.json](../runs/offline/20261214-effective-obs-delay-ablation/summary.json) · UE 实飞 [run.log](../runs/flight/20261214-pillar12-control-ab/run.log) · [run_v2.log](../runs/flight/20261214-pillar12-control-ab/run_v2.log) · [upgraded_pillar12_v2/summary.json](../runs/flight/20261214-pillar12-control-ab/upgraded_pillar12_v2/summary.json)。
+
+### 2026-12-12 零 UE 微调多尺度单图推理与独立模块串行挂载 104 目标离线对照
+
+- **目的与环境**：在不进行第三层 UE 场景微调的前提下，验证“外部数据一次微调（`GDINO + 12.1 LoRA`）+ 内部 UE 104 目标统一航高集（[20261211-unified-60-75-104](../runs/captures/20261211-unified-60-75-104/)）零样本评估”及“预训练 `qwen3.5:27b` 独立模块串行复核”的最优线上推理方案。环境：237 RTX PRO 6000（纯 GPU），执行脚本 [eval_unified_zero_finetune.py](../src/evaluation/eval_unified_zero_finetune.py)（单测 `3/3` 通过），严格零真值泄露（不向 VLM 输入目标 ID、真值类别、投影框或真值距离；V2 正则隐去 LoRA 等级词防锚定），全量 416 次推理耗时 `1010.6 s`、`0` 失败，收尾 237 worker 进程 `0`。
+- **结果（全量 104 目标整体三级准确率 `D0/D1/D2`）**：
+  - **单图 LoRA 补齐（H1）**：`midnear_10m` GDINO 裁剪单图（`S1`，中位 `1.19 s`）**62/104（59.6%）**；`close_5m` 完整原图单图（`S2`，中位 `1.23 s`）**53/104（51.0%）**；对照既有基线 `far_direct` 裁剪 **48/104（46.2%）**、`midrange_30m` 裁剪 **60/104（57.7%）**、`midnear_10m` 全图 **62/104（59.6%）**、`10m + 5m` 双图裸喂 **52/104（50.0%）**。
+  - **跨尺度单图有序中位数投票（H2，0 次 27B）**：三物理距离投票 `F1 = median(30m_crop, 10m_full, 5m_full)` **65/104（62.5%）**（叠加 `30m D0` 早停 **62/104 = 59.6%**）；裁剪消融 `F2 = median(30m_crop, 10m_crop, 10m_full)` **66/104（63.5%）**（叠加 `30m D0` 早停 **61/104 = 58.7%**）；`F3 = median(30m_crop, 10m_crop, 5m_full)` **62/104（59.6%）**。
+  - **预训练 27B 跨尺度复核与门控回放（H3）**：纯 `27B(10m+5m+盲测尺度)`（`V1`，中位 `2.93 s`）**49/104（47.1%）**；串联隐去等级词的 LoRA 视觉线索后（`V2`，中位 `3.20 s`）提升至 **62/104（59.6%，+12.5 pp）**；分歧门控回放 `G1`（42 次 27B）**62/104（59.6%）**，叠加 `30m D0` 早停门控 `G2/G3`（74 / 30 次 27B）**57/104（54.8%）**。
+- **结论与边界**：在不做 UE 二次微调条件下，将线上终评从“多图裸喂给单图 LoRA（`50.0%`）”改为“**跨尺度单图独立推理 + 有序中位数投票（`F1: 62.5%` / `F2: 63.5%`）**”是精度最高、延迟最低、架构最干净的零训练方案（较远景 `46.2%` 提升 `+16.3~17.3 pp`）；`27B` 串联 LoRA 视觉线索增益显著（`+12.5 pp`），但终评仍未超过单图投票，故 `27B` 保持专职中距部位定位与遮挡规划即可。当前为离线标准采集视图评估，线上 `part_recheck.py` 改造与 UE 实飞待下一阶段确认执行。数据与日志：[summary_104.json](../runs/evaluation/20261212-unified-zero-finetune-104/summary_104.json) · [stage1_lora_104.jsonl](../runs/evaluation/20261212-unified-zero-finetune-104/stage1_lora_104.jsonl) · [stage2_27b_104.jsonl](../runs/evaluation/20261212-unified-zero-finetune-104/stage2_27b_104.jsonl) · [run.log](../runs/evaluation/20261212-unified-zero-finetune-104/run.log)。
+
 ### 2026-12-11 单机 `≤ 5 m` 闭环升级、统一 60 m / 75 m 航高配置与全量 104 目标四档批量采集
 
 - **单机 `≤ 5 m` 闭环代码收口（已提交 `ef4a6e0`）**：[visual_servo.py](../src/coordination/visual_servo.py) 新增途经 `~10 m` 不停车后台异步抓拍 `midnear_overview.jpg/.npz`；[part_recheck.py](../src/harbor/part_recheck.py) 新增 `--stop-dist-m` / `--span-aware-stop` / `--min-alt-m` 覆盖参数（`≤ 5 m` 默认关闭占空比退远）、中近全景自动拼入 LoRA `both`/`both_crop` 终评，并保留旧 `part_clear` 同时新增 `closeup_part_clear`、`approach_completed`、`final_dist_to_part_m`；6 组单测 **146/146** 通过。

@@ -92,6 +92,210 @@ def image_interaction_matrix(x: float, y: float, z_depth: float) -> np.ndarray:
     )
 
 
+def optical_axis_body(pitch_deg: float) -> np.ndarray:
+    """Unit camera optical axis (+Z_cv) expressed in UAV body FRD frame."""
+    return body_from_cv_rotation(pitch_deg)[:, 2].copy()
+
+
+def oblique_foreshortening_offset_m(
+    kappa_y: float,
+    *,
+    pitch_deg: float,
+    fov_x_deg: float = 90.0,
+    aspect_ratio: float = 16.0 / 9.0,
+    kappa_x: float | None = None,
+) -> float:
+    """Near-edge depth shortening ΔZ_y for an oblique camera viewing a vertical facade.
+
+    For pitch in [-70, 0] deg, the upper edge of a vertical region with angular half-height
+    constant kappa_y is closer along the optical axis by:
+        ΔZ_y = w_vert * kappa_y * tan(FOV_y / 2) * tan(|pitch|).
+    When ``kappa_x`` is given, ``w_vert`` smoothly activates only for vertically elongated
+    facade-like regions (``kappa_y / kappa_x`` in [1.25, 1.65]) so flat/horizontal targets
+    (e.g. wings, roofs) are not over-penalized with vertical facade foreshortening.
+    Returns 0 for near-nadir views (|pitch| > 70 deg).
+    """
+    abs_p = abs(float(pitch_deg))
+    if kappa_y <= 0.0 or abs_p <= 1e-3 or abs_p > 70.0:
+        return 0.0
+    w_vert = 1.0
+    if kappa_x is not None and float(kappa_x) > 1e-6:
+        ratio = float(kappa_y) / float(kappa_x)
+        w_vert = float(np.clip((ratio - 1.25) / 0.40, 0.0, 1.0))
+        if w_vert <= 0.0:
+            return 0.0
+    tan_x = math.tan(math.radians(float(fov_x_deg)) * 0.5)
+    tan_y = tan_x / max(float(aspect_ratio), 1e-3)
+    tan_p = min(math.tan(math.radians(abs_p)), 1.2)
+    return float(max(0.0, w_vert * float(kappa_y) * tan_y * tan_p))
+
+
+@dataclass
+class EffectiveObservationDomain:
+    """Unified effective observation domain D_obs for a designated target region.
+
+    Couples three physical constraints under oblique pinhole projection:
+    1. Region framing (with oblique near-edge perspective foreshortening):
+       |cx| + eta * kappa_x / Z <= fov_max_x
+       |cy| + eta * kappa_y / (Z - ΔZ_y) <= fov_max_y
+    2. Resolution floor: max(kappa_x, kappa_y) / Z >= min_fill_ratio  =>  Z <= Z_max_res
+    3. Physical safety: Z >= min_safe_depth_m
+    """
+
+    kappa_x: float
+    kappa_y: float
+    fov_max_x: float = 0.78
+    fov_max_y: float = 0.78
+    region_eta: float = 1.0
+    min_safe_depth_m: float = 3.5
+    min_fill_ratio: float = 0.12
+    max_stop_dist_m: float | None = 13.5
+    camera_pitch_deg: float = -45.0
+    fov_x_deg: float = 90.0
+    aspect_ratio: float = 16.0 / 9.0
+    enable_oblique_foreshortening: bool = True
+
+    @classmethod
+    def from_part_roi(
+        cls,
+        part_roi: Sequence[float] | np.ndarray,
+        reference_depth_m: float,
+        *,
+        fov_max_x: float = 0.78,
+        fov_max_y: float = 0.78,
+        region_eta: float = 1.0,
+        min_safe_depth_m: float = 3.5,
+        min_fill_ratio: float = 0.12,
+        max_stop_dist_m: float | None = 13.5,
+        camera_pitch_deg: float = -45.0,
+        fov_x_deg: float = 90.0,
+        aspect_ratio: float = 16.0 / 9.0,
+        enable_oblique_foreshortening: bool = True,
+    ) -> "EffectiveObservationDomain":
+        roi = [float(v) for v in part_roi]
+        z0 = max(float(reference_depth_m), 0.3)
+        pw = max(0.0, roi[2] - roi[0])
+        ph = max(0.0, roi[3] - roi[1])
+        # Normalized image coords span [-1, 1] (width 2), so fractional box span pw corresponds to half-width pw.
+        return cls(
+            kappa_x=pw * z0,
+            kappa_y=ph * z0,
+            fov_max_x=float(fov_max_x),
+            fov_max_y=float(fov_max_y),
+            region_eta=float(np.clip(region_eta, 0.0, 1.3)),
+            min_safe_depth_m=max(0.5, float(min_safe_depth_m)),
+            min_fill_ratio=max(1e-3, float(min_fill_ratio)),
+            max_stop_dist_m=float(max_stop_dist_m) if max_stop_dist_m is not None else None,
+            camera_pitch_deg=float(camera_pitch_deg),
+            fov_x_deg=float(fov_x_deg),
+            aspect_ratio=float(aspect_ratio),
+            enable_oblique_foreshortening=bool(enable_oblique_foreshortening),
+        )
+
+    def oblique_depth_offset_y_m(self) -> float:
+        if not self.enable_oblique_foreshortening:
+            return 0.0
+        return oblique_foreshortening_offset_m(
+            self.kappa_y,
+            kappa_x=self.kappa_x,
+            pitch_deg=self.camera_pitch_deg,
+            fov_x_deg=self.fov_x_deg,
+            aspect_ratio=self.aspect_ratio,
+        )
+
+    def cbf_consistent_kappa(self, stop_dist_m: float, *, center_tol: float = 0.08) -> tuple[float, float]:
+        """Project (kappa_x, kappa_y) onto the largest feasible region envelope at ``stop_dist_m``.
+
+        Guarantees that the region-aware FOV-CBF safe set is strictly non-empty at the
+        commanded standoff ``stop_dist_m`` (even when ``stop_dist_m`` is capped by
+        ``max_stop_dist_m`` for very large structures), preventing QP deadlock/push-back.
+        """
+        z_stop = max(float(stop_dist_m), 0.8)
+        eta = max(self.region_eta, 1e-3)
+        tol = max(0.0, float(center_tol))
+        eff_x = max(self.fov_max_x - tol, 0.2)
+        eff_y = max(self.fov_max_y - tol, 0.2)
+        kx_cap = eff_x * z_stop / eta
+        kx = min(self.kappa_x, kx_cap)
+
+        dz_y = self.oblique_depth_offset_y_m()
+        if self.kappa_y > 1e-6 and dz_y > 0.0:
+            slope_y = dz_y / self.kappa_y
+            ky_cap = (eff_y * z_stop) / (eta + eff_y * slope_y)
+        else:
+            ky_cap = eff_y * z_stop / eta
+        ky = min(self.kappa_y, ky_cap)
+        return float(max(0.0, kx)), float(max(0.0, ky))
+
+    def predicted_half_spans(self, depth_m: float) -> tuple[float, float]:
+        z = max(float(depth_m), 0.3)
+        dz_y = self.oblique_depth_offset_y_m()
+        z_eff_y = max(z - dz_y, 0.35 * z, 0.3)
+        return float(self.kappa_x / z), float(self.kappa_y / z_eff_y)
+
+    def framing_min_depth_m(self) -> float:
+        zx = (self.region_eta * self.kappa_x) / max(self.fov_max_x, 1e-3)
+        zy = (self.region_eta * self.kappa_y) / max(self.fov_max_y, 1e-3) + self.oblique_depth_offset_y_m()
+        return float(max(0.0, zx, zy))
+
+    def resolution_max_depth_m(self) -> float:
+        max_k = max(self.kappa_x, self.kappa_y)
+        if max_k <= 0.0:
+            return float("inf")
+        return float(max_k / max(self.min_fill_ratio, 1e-3))
+
+    def depth_bounds_m(self) -> tuple[float, float]:
+        z_min = max(self.min_safe_depth_m, self.framing_min_depth_m())
+        z_max = max(z_min, self.resolution_max_depth_m())
+        return float(z_min), float(z_max)
+
+    def recommended_stop_dist_m(self, nominal_stop_dist_m: float, *, center_tol: float = 0.06) -> float:
+        """Compute standoff inside the tightened effective domain accounting for ISS steady-state centering residual."""
+        tol = max(0.0, float(center_tol))
+        eff_x = max(self.fov_max_x - tol, 0.2)
+        eff_y = max(self.fov_max_y - tol, 0.2)
+        zx = (self.region_eta * self.kappa_x) / eff_x
+        zy = (self.region_eta * self.kappa_y) / eff_y + self.oblique_depth_offset_y_m()
+        z_frame_tight = float(max(0.0, zx, zy))
+        z_req = max(float(nominal_stop_dist_m), self.min_safe_depth_m, z_frame_tight)
+        if self.max_stop_dist_m is not None:
+            z_req = min(z_req, float(self.max_stop_dist_m))
+        return round(float(max(float(nominal_stop_dist_m), z_req)), 2)
+
+    def region_margins(self, cx: float, cy: float, depth_m: float) -> tuple[float, float, float, float]:
+        rx, ry = self.predicted_half_spans(depth_m)
+        ex = self.region_eta * rx
+        ey = self.region_eta * ry
+        return (
+            float(self.fov_max_x - float(cx) - ex),
+            float(self.fov_max_x + float(cx) - ex),
+            float(self.fov_max_y - float(cy) - ey),
+            float(self.fov_max_y + float(cy) - ey),
+        )
+
+    def evaluate_state(self, cx: float, cy: float, depth_m: float) -> dict[str, Any]:
+        z = float(depth_m)
+        rx, ry = self.predicted_half_spans(z)
+        h_xp, h_xm, h_yp, h_ym = self.region_margins(cx, cy, z)
+        min_region = float(min(h_xp, h_xm, h_yp, h_ym))
+        z_min_eff, z_max_eff = self.depth_bounds_m()
+        framing_ok = min_region >= 0.0
+        res_ok = max(rx, ry) >= self.min_fill_ratio if max(self.kappa_x, self.kappa_y) > 0.0 else True
+        safe_ok = z >= self.min_safe_depth_m
+        return {
+            "in_domain": bool(framing_ok and res_ok and safe_ok),
+            "framing_satisfied": bool(framing_ok),
+            "resolution_satisfied": bool(res_ok),
+            "safety_satisfied": bool(safe_ok),
+            "min_region_margin": round(min_region, 4),
+            "projected_fill_x": round(rx, 4),
+            "projected_fill_y": round(ry, 4),
+            "z_min_frame_m": round(self.framing_min_depth_m(), 3),
+            "z_min_eff_m": round(z_min_eff, 3),
+            "z_max_eff_m": round(z_max_eff, 3) if math.isfinite(z_max_eff) else None,
+        }
+
+
 def normalized_fov_jacobian(
     cx: float,
     cy: float,
@@ -568,6 +772,10 @@ class CBFQPConfig:
     fov_max_x: float = 0.78
     fov_max_y: float = 0.78
     alpha_fov: float = 1.6
+    # Pillar 1: Region-aware FOV-CBF (off by default to preserve legacy point-FOV baseline)
+    enable_region_fov_cbf: bool = False
+    region_fov_eta: float = 1.0
+    enable_oblique_foreshortening: bool = True
 
     # Depth-CBF parameters
     obs_safe_radius_m: float = 2.0
@@ -627,6 +835,8 @@ class CBFQPResult:
     n_inter_agent_constraints: int = 0
     tangential_escape_active: bool = False
     corridor_offset_m: float | None = None
+    min_h_region_fov: float | None = None
+    region_fov_active: bool = False
 
 
 def _minimize_slsqp(objective, initial, *, jac, bounds, constraints, options):
@@ -832,6 +1042,7 @@ class CBFQPVisualServoFilter:
         target_cx: float | None = None,
         target_cy: float | None = None,
         target_depth_m: float | None = None,
+        target_kappa_xy: tuple[float, float] | None = None,
         camera_pitch_deg: float = -30.0,
         # Obstacle points in body FRD (N, 3)
         obstacles_body: np.ndarray | None = None,
@@ -1032,39 +1243,93 @@ class CBFQPVisualServoFilter:
         z_lb = np.array([u_lb[0], u_lb[1], u_lb[2], u_lb[3], 0.0, 0.0], dtype=float)
         z_ub = np.array([u_ub[0], u_ub[1], u_ub[2], u_ub[3], 10.0, 10.0], dtype=float)
 
-        # 1. FOV-CBF constraints via exact camera interaction matrix
+        # 1. FOV-CBF constraints via exact camera interaction matrix (point or region-aware)
         min_h_fov: float | None = None
+        min_h_region_fov: float | None = None
+        region_fov_active = False
         if cfg.enable_fov_cbf and target_cx is not None and target_cy is not None and target_depth_m is not None:
+            cx_val = float(target_cx)
+            cy_val = float(target_cy)
+            depth_val = float(target_depth_m)
             j_fov = normalized_fov_jacobian(
-                float(target_cx),
-                float(target_cy),
-                float(target_depth_m),
+                cx_val,
+                cy_val,
+                depth_val,
                 pitch_deg=camera_pitch_deg,
                 fov_x_deg=cfg.fov_x_deg,
                 aspect_ratio=cfg.aspect_ratio,
             )
-            h_xp = cfg.fov_max_x - float(target_cx)
-            h_xm = cfg.fov_max_x + float(target_cx)
-            h_yp = cfg.fov_max_y - float(target_cy)
-            h_ym = cfg.fov_max_y + float(target_cy)
-            min_h_fov = float(min(h_xp, h_xm, h_yp, h_ym))
-
-            # Robust FOV-CBF accounting for estimated velocity disturbance d_hat_body
             d4 = np.array([d_hat_body[0], d_hat_body[1], d_hat_body[2], 0.0], dtype=float)
-            fov_drift = j_fov @ d4
 
-            # +j_x @ u - slack_fov <= alpha_fov * h_xp - fov_drift[0]
-            a_rows.append(np.array([j_fov[0, 0], j_fov[0, 1], j_fov[0, 2], j_fov[0, 3], -1.0, 0.0], dtype=float))
-            b_vals.append(cfg.alpha_fov * h_xp - float(fov_drift[0]))
-            # -j_x @ u - slack_fov <= alpha_fov * h_xm + fov_drift[0]
-            a_rows.append(np.array([-j_fov[0, 0], -j_fov[0, 1], -j_fov[0, 2], -j_fov[0, 3], -1.0, 0.0], dtype=float))
-            b_vals.append(cfg.alpha_fov * h_xm + float(fov_drift[0]))
-            # +j_y @ u - slack_fov <= alpha_fov * h_yp - fov_drift[1]
-            a_rows.append(np.array([j_fov[1, 0], j_fov[1, 1], j_fov[1, 2], j_fov[1, 3], -1.0, 0.0], dtype=float))
-            b_vals.append(cfg.alpha_fov * h_yp - float(fov_drift[1]))
-            # -j_y @ u - slack_fov <= alpha_fov * h_ym + fov_drift[1]
-            a_rows.append(np.array([-j_fov[1, 0], -j_fov[1, 1], -j_fov[1, 2], -j_fov[1, 3], -1.0, 0.0], dtype=float))
-            b_vals.append(cfg.alpha_fov * h_ym + float(fov_drift[1]))
+            kx = ky = 0.0
+            dz_y = 0.0
+            if target_kappa_xy is not None:
+                kx = max(0.0, float(target_kappa_xy[0]))
+                ky = max(0.0, float(target_kappa_xy[1]))
+                if cfg.enable_oblique_foreshortening:
+                    dz_y = oblique_foreshortening_offset_m(
+                        ky, kappa_x=kx, pitch_deg=camera_pitch_deg,
+                        fov_x_deg=cfg.fov_x_deg, aspect_ratio=cfg.aspect_ratio,
+                    )
+                z_reg = max(depth_val, 0.8)
+                z_reg_y = max(z_reg - dz_y, 0.35 * z_reg, 0.8)
+                eta = max(0.0, float(cfg.region_fov_eta))
+                min_h_region_fov = float(min(
+                    cfg.fov_max_x - cx_val - eta * kx / z_reg,
+                    cfg.fov_max_x + cx_val - eta * kx / z_reg,
+                    cfg.fov_max_y - cy_val - eta * ky / z_reg_y,
+                    cfg.fov_max_y + cy_val - eta * ky / z_reg_y,
+                ))
+
+            if cfg.enable_region_fov_cbf and target_kappa_xy is not None and (kx > 0.0 or ky > 0.0):
+                region_fov_active = True
+                z_reg = max(depth_val, 0.8)
+                z_reg_y = max(z_reg - dz_y, 0.35 * z_reg, 0.8)
+                eta = max(0.0, float(cfg.region_fov_eta))
+                rx = eta * kx / z_reg
+                ry = eta * ky / z_reg_y
+                h_xp = cfg.fov_max_x - cx_val - rx
+                h_xm = cfg.fov_max_x + cx_val - rx
+                h_yp = cfg.fov_max_y - cy_val - ry
+                h_ym = cfg.fov_max_y + cy_val - ry
+                min_h_fov = float(min(h_xp, h_xm, h_yp, h_ym))
+
+                # Depth-coupled region boundary gradient:
+                # d(-eta*kappa_y / (Z - ΔZ_y))/dt = -(eta*kappa_y / (Z - ΔZ_y)^2) * n_opt^T (v_b + d_b)
+                n_opt4 = np.array([*optical_axis_body(camera_pitch_deg), 0.0], dtype=float)
+                g_dx = (eta * kx / (z_reg * z_reg)) * n_opt4
+                g_dy = (eta * ky / (z_reg_y * z_reg_y)) * n_opt4
+
+                for row_u, h_val in (
+                    (j_fov[0] + g_dx, h_xp),
+                    (-j_fov[0] + g_dx, h_xm),
+                    (j_fov[1] + g_dy, h_yp),
+                    (-j_fov[1] + g_dy, h_ym),
+                ):
+                    a_rows.append(np.array([row_u[0], row_u[1], row_u[2], row_u[3], -1.0, 0.0], dtype=float))
+                    b_vals.append(cfg.alpha_fov * h_val - float(row_u @ d4))
+            else:
+                h_xp = cfg.fov_max_x - cx_val
+                h_xm = cfg.fov_max_x + cx_val
+                h_yp = cfg.fov_max_y - cy_val
+                h_ym = cfg.fov_max_y + cy_val
+                min_h_fov = float(min(h_xp, h_xm, h_yp, h_ym))
+
+                # Robust point FOV-CBF accounting for estimated velocity disturbance d_hat_body
+                fov_drift = j_fov @ d4
+
+                # +j_x @ u - slack_fov <= alpha_fov * h_xp - fov_drift[0]
+                a_rows.append(np.array([j_fov[0, 0], j_fov[0, 1], j_fov[0, 2], j_fov[0, 3], -1.0, 0.0], dtype=float))
+                b_vals.append(cfg.alpha_fov * h_xp - float(fov_drift[0]))
+                # -j_x @ u - slack_fov <= alpha_fov * h_xm + fov_drift[0]
+                a_rows.append(np.array([-j_fov[0, 0], -j_fov[0, 1], -j_fov[0, 2], -j_fov[0, 3], -1.0, 0.0], dtype=float))
+                b_vals.append(cfg.alpha_fov * h_xm + float(fov_drift[0]))
+                # +j_y @ u - slack_fov <= alpha_fov * h_yp - fov_drift[1]
+                a_rows.append(np.array([j_fov[1, 0], j_fov[1, 1], j_fov[1, 2], j_fov[1, 3], -1.0, 0.0], dtype=float))
+                b_vals.append(cfg.alpha_fov * h_yp - float(fov_drift[1]))
+                # -j_y @ u - slack_fov <= alpha_fov * h_ym + fov_drift[1]
+                a_rows.append(np.array([-j_fov[1, 0], -j_fov[1, 1], -j_fov[1, 2], -j_fov[1, 3], -1.0, 0.0], dtype=float))
+                b_vals.append(cfg.alpha_fov * h_ym + float(fov_drift[1]))
 
         # 2. RGB-D Obstacle CBF constraints: n_i^T (v_b + d_hat_b) - slack_obs <= alpha_obs * (d_i - r_safe)
         upgraded = (
@@ -1153,4 +1418,6 @@ class CBFQPVisualServoFilter:
             n_inter_agent_constraints=n_neighbors,
             tangential_escape_active=escape_active,
             corridor_offset_m=corridor_offset,
+            min_h_region_fov=round(min_h_region_fov, 4) if min_h_region_fov is not None else None,
+            region_fov_active=region_fov_active,
         )

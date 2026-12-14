@@ -1803,6 +1803,7 @@ async def run_benchmark(
     stop_dist_m: float | None = None,
     span_aware_stop: bool | None = None,
     min_alt_m: float | None = None,
+    enable_delay_compensation: bool = False,
 ) -> dict[str, Any]:
     if initial_assess_mode == "midrange" and not midrange_reselect_depth_m > 0:
         raise ValueError("--initial-assess-mode midrange requires --midrange-reselect-depth-m > 0")
@@ -2180,6 +2181,7 @@ async def run_benchmark(
                             "max_duration_s": min(float(servo_defaults["max_duration_s"]), max(8.0, rem_s - 4.0)),
                             "controller": controller,
                             "cbf_config": dict(cbf_overrides or {}),
+                            "enable_delay_compensation": bool(enable_delay_compensation),
                             "wind_disturbance_ned": list(wind_ned_mps),
                         }
                         if (stop_dist_m is not None or span_aware_stop is not None or min_alt_m is not None
@@ -2531,8 +2533,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--dino-weights", type=Path, default=DEFAULT_DINO_WEIGHTS)
     p.add_argument("--dino-stats-episode", type=Path, default=DEFAULT_STATS_EPISODE)
     p.add_argument("--cbf-fov", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--cbf-region-fov", action=argparse.BooleanOptionalAction, default=False,
+                   help="Enable Pillar 1 oblique-corrected region-aware FOV-CBF")
     p.add_argument("--cbf-depth", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--delay-comp", action=argparse.BooleanOptionalAction, default=False,
+                   help="Enable Pillar 2 J_fov visual delay compensator and innovation gate")
     p.add_argument("--wind-north-mps", type=float, default=0.0)
     p.add_argument("--wind-east-mps", type=float, default=0.0)
     p.add_argument("--wind-profile", choices=("constant", "sine", "step"), default="constant")
@@ -2570,6 +2576,7 @@ def main(argv: list[str] | None = None) -> None:
         )
         cbf_overrides = {
             "enable_fov_cbf": bool(args.cbf_fov),
+            "enable_region_fov_cbf": bool(args.cbf_region_fov),
             "enable_depth_cbf": bool(args.cbf_depth),
             "enable_obstacle_memory": bool(args.cbf_memory),
         }
@@ -2605,6 +2612,7 @@ def main(argv: list[str] | None = None) -> None:
                 stop_dist_m=args.stop_dist_m,
                 span_aware_stop=args.span_aware_stop,
                 min_alt_m=args.min_alt_m,
+                enable_delay_compensation=bool(args.delay_comp),
             )
         )
 
