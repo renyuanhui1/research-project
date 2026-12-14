@@ -37,6 +37,7 @@ from control.cbf_qp_servo import (
     CBFQPVisualServoFilter,
     EffectiveObservationDomain,
     VelocityDisturbanceObserver,
+    estimate_vertical_facade_weight,
     evaluate_wind_profile_ned,
     extract_depth_obstacles_body,
     extract_opening_rim_obstacles_body,
@@ -1368,6 +1369,10 @@ async def run_dino_visual_servo(
                     obs_domain.cbf_consistent_kappa(stop_dist)
                     if obs_domain is not None and part_stage in ("part", "single") else None
                 )
+                active_vert_w = (
+                    obs_domain.vertical_facade_weight
+                    if obs_domain is not None and part_stage in ("part", "single") else None
+                )
                 cbf_res = cbf_filter.filter_command(
                     u_nom=u_nom_step,
                     prev_u=prev_u4,
@@ -1376,6 +1381,7 @@ async def run_dino_visual_servo(
                     target_cy=yf,
                     target_depth_m=cur_dist,
                     target_kappa_xy=active_kappa_xy,
+                    target_vertical_weight=active_vert_w,
                     camera_pitch_deg=pitch_deg,
                     obstacles_body=obs_body,
                     drone_pos_ned=drone_pos_ned,
@@ -1598,18 +1604,30 @@ async def run_dino_visual_servo(
                             }
                             reference_depth = float(part_cfg["reference_depth_m"] or cur_dist)
                             obs_domain = _build_obs_domain(eff_mid_part_roi, reference_depth)
+                            if obs_domain is not None:
+                                mc_xy = (np.asarray(eff_mid_part_roi[:2]) + eff_mid_part_roi[2:]) - 1.0
+                                vw = estimate_vertical_facade_weight(
+                                    settled_depth,
+                                    cx=float(mc_xy[0]), cy=float(mc_xy[1]),
+                                    center_depth_m=reference_depth,
+                                    half_w_norm=max(0.08, float(eff_mid_part_roi[2] - eff_mid_part_roi[0]) * 0.5),
+                                    half_h_norm=max(0.10, float(eff_mid_part_roi[3] - eff_mid_part_roi[1]) * 0.5),
+                                    pitch_deg=pitch_deg,
+                                )
+                                if vw is not None:
+                                    obs_domain.vertical_facade_weight = vw
                             if enable_span_stop:
                                 if obs_domain is not None and cbf_filter is not None and cbf_filter.cfg.enable_region_fov_cbf:
                                     domain_stop = obs_domain.recommended_stop_dist_m(base_stop_dist)
-                                    if domain_stop > base_stop_dist:
-                                        stop_dist = domain_stop
-                                        span_stop_adj = {
-                                            "source": "effective_observation_domain",
-                                            "nominal_stop_dist_m": round(base_stop_dist, 2),
-                                            "effective_stop_dist_m": stop_dist,
-                                            "z_min_frame_m": round(obs_domain.framing_min_depth_m(), 3),
-                                            "kappa_xy": [round(obs_domain.kappa_x, 3), round(obs_domain.kappa_y, 3)],
-                                        }
+                                    stop_dist = domain_stop
+                                    span_stop_adj = {
+                                        "source": "effective_observation_domain",
+                                        "nominal_stop_dist_m": round(base_stop_dist, 2),
+                                        "effective_stop_dist_m": stop_dist,
+                                        "z_min_frame_m": round(obs_domain.framing_min_depth_m(), 3),
+                                        "vertical_facade_weight": obs_domain.vertical_facade_weight,
+                                        "kappa_xy": [round(obs_domain.kappa_x, 3), round(obs_domain.kappa_y, 3)],
+                                    } if domain_stop > base_stop_dist else None
                                 else:
                                     stop_dist, span_stop_adj = compute_span_aware_stop_dist(
                                         base_stop_dist, eff_mid_part_roi, reference_depth, max_stop_dist_m=max_span_stop_dist,
@@ -1704,6 +1722,28 @@ async def run_dino_visual_servo(
                     delay_comp.reset_state(clear_motion=False)
                 if obs_domain is None and eff_part_roi is not None and reference_depth is not None:
                     obs_domain = _build_obs_domain(eff_part_roi, reference_depth)
+                if obs_domain is not None and cur_dist is not None:
+                    vw = estimate_vertical_facade_weight(
+                        depth_arr,
+                        cx=float(2.0 * near_center[0] - 1.0),
+                        cy=float(2.0 * near_center[1] - 1.0),
+                        center_depth_m=float(cur_dist),
+                        half_w_norm=float(np.clip(obs_domain.kappa_x / max(float(cur_dist), 1.0), 0.08, 0.25)),
+                        half_h_norm=float(np.clip(obs_domain.kappa_y / max(float(cur_dist), 1.0), 0.10, 0.28)),
+                        pitch_deg=pitch_deg,
+                    )
+                    if vw is not None:
+                        obs_domain.vertical_facade_weight = vw
+                        if enable_span_stop and cbf_filter is not None and cbf_filter.cfg.enable_region_fov_cbf:
+                            stop_dist = obs_domain.recommended_stop_dist_m(base_stop_dist)
+                            span_stop_adj = {
+                                "source": "effective_observation_domain",
+                                "nominal_stop_dist_m": round(base_stop_dist, 2),
+                                "effective_stop_dist_m": stop_dist,
+                                "z_min_frame_m": round(obs_domain.framing_min_depth_m(), 3),
+                                "vertical_facade_weight": round(vw, 3),
+                                "kappa_xy": [round(obs_domain.kappa_x, 3), round(obs_domain.kappa_y, 3)],
+                            } if stop_dist > base_stop_dist else None
                 confirm_count = 0
 
             # Fire velocity pulse non-blockingly so next perception tick overrides seamlessly.

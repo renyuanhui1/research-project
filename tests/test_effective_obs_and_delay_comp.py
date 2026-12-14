@@ -21,6 +21,7 @@ from control.cbf_qp_servo import (
     CBFQPVisualServoFilter,
     EffectiveObservationDomain,
     body_from_cv_rotation,
+    estimate_vertical_facade_weight,
     normalized_fov_jacobian,
     optical_axis_body,
 )
@@ -87,6 +88,28 @@ class Pillar1EffectiveObservationDomainTests(unittest.TestCase):
         self.assertTrue(ev_good["safety_satisfied"])
         self.assertTrue(ev_good["in_domain"])
         self.assertGreaterEqual(ev_good["min_region_margin"], 0.0)
+
+    def test_depth_vertical_facade_weight_distinguishes_wall_vs_flat_target(self) -> None:
+        h, w = 180, 320
+        y_grid = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
+        # Vertical facade under -45 deg look-down: upper pixels (y < 0) are closer than lower pixels (y > 0)
+        depth_wall = np.broadcast_to(25.0 + 10.0 * y_grid, (h, w)).copy()
+        w_wall = estimate_vertical_facade_weight(depth_wall, cx=0.0, cy=0.0, center_depth_m=25.0, pitch_deg=-45.0)
+        self.assertIsNotNone(w_wall)
+        self.assertGreater(w_wall, 0.85)
+
+        # Horizontal flat target (aircraft/ground) under -45 deg: upper pixels are farther than lower pixels
+        depth_flat = np.broadcast_to(25.0 - 10.0 * y_grid, (h, w)).copy()
+        w_flat = estimate_vertical_facade_weight(depth_flat, cx=0.0, cy=0.0, center_depth_m=25.0, pitch_deg=-45.0)
+        self.assertIsNotNone(w_flat)
+        self.assertEqual(w_flat, 0.0)
+
+        # Applying w_flat=0 disables vertical foreshortening even if 2D box aspect ratio is tall
+        dom_tall_flat = EffectiveObservationDomain.from_part_roi(
+            [0.40, 0.30, 0.50, 0.65], reference_depth_m=22.0,
+            camera_pitch_deg=-45.0, vertical_facade_weight=w_flat,
+        )
+        self.assertEqual(dom_tall_flat.oblique_depth_offset_y_m(), 0.0)
 
     def test_region_fov_cbf_reduces_to_point_fov_when_disabled(self) -> None:
         cfg_pt = CBFQPConfig(enable_fov_cbf=True, enable_region_fov_cbf=False, enable_depth_cbf=False, enable_dob=False)

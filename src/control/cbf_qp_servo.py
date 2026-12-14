@@ -97,6 +97,62 @@ def optical_axis_body(pitch_deg: float) -> np.ndarray:
     return body_from_cv_rotation(pitch_deg)[:, 2].copy()
 
 
+def estimate_vertical_facade_weight(
+    depth_arr: np.ndarray | None,
+    *,
+    cx: float,
+    cy: float,
+    center_depth_m: float,
+    half_w_norm: float = 0.14,
+    half_h_norm: float = 0.18,
+    pitch_deg: float = -45.0,
+) -> float | None:
+    """Estimate vertical-facade weight in [0, 1] directly from onboard RGB-D depth gradient.
+
+    Under an oblique look-down camera (pitch < 0):
+    - Vertical facade / tower: upper pixels are closer than lower pixels (Z_bot - Z_top > 0).
+    - Flat / horizontal target (e.g. aircraft, road, roof): upper pixels are farther (Z_bot - Z_top <= 0).
+    Returns None when depth samples are insufficient.
+    """
+    if depth_arr is None or depth_arr.ndim < 2 or abs(float(pitch_deg)) > 70.0 or float(pitch_deg) >= -5.0:
+        return None
+    dh, dw = depth_arr.shape[:2]
+    if dh < 8 or dw < 8:
+        return None
+    z_ref = float(center_depth_m)
+    if not math.isfinite(z_ref) or z_ref <= 1.0:
+        return None
+
+    u_c = (float(cx) + 1.0) * 0.5 * dw
+    v_c = (float(cy) + 1.0) * 0.5 * dh
+    hw = max(3, int(round(float(np.clip(half_w_norm, 0.05, 0.25)) * 0.5 * dw)))
+    hh = max(4, int(round(float(np.clip(half_h_norm, 0.06, 0.30)) * 0.5 * dh)))
+
+    x0 = max(0, int(round(u_c)) - hw)
+    x1 = min(dw, int(round(u_c)) + hw + 1)
+    y_top0 = max(0, int(round(v_c)) - hh)
+    y_top1 = max(y_top0 + 1, int(round(v_c)) - max(1, hh // 4))
+    y_bot0 = min(dh - 1, int(round(v_c)) + max(1, hh // 4))
+    y_bot1 = min(dh, int(round(v_c)) + hh + 1)
+    if x1 <= x0 or y_top1 <= y_top0 or y_bot1 <= y_bot0:
+        return None
+
+    # Keep foreground pixels near the target surface to reject sky/far-ground outliers
+    z_lo = max(0.5, z_ref * 0.55)
+    z_hi = z_ref + max(8.0, 0.35 * z_ref)
+    top_patch = depth_arr[y_top0:y_top1, x0:x1]
+    bot_patch = depth_arr[y_bot0:y_bot1, x0:x1]
+    top_valid = top_patch[np.isfinite(top_patch) & (top_patch >= z_lo) & (top_patch <= z_hi)]
+    bot_valid = bot_patch[np.isfinite(bot_patch) & (bot_patch >= z_lo) & (bot_patch <= z_hi)]
+    if top_valid.size < 8 or bot_valid.size < 8:
+        return None
+
+    z_top = float(np.median(top_valid))
+    z_bot = float(np.median(bot_valid))
+    dz_vert = z_bot - z_top  # > 0 means upper part is closer => vertical facade
+    return float(np.clip((dz_vert - 0.25) / 1.25, 0.0, 1.0))
+
+
 def oblique_foreshortening_offset_m(
     kappa_y: float,
     *,
@@ -104,26 +160,31 @@ def oblique_foreshortening_offset_m(
     fov_x_deg: float = 90.0,
     aspect_ratio: float = 16.0 / 9.0,
     kappa_x: float | None = None,
+    vertical_weight: float | None = None,
 ) -> float:
     """Near-edge depth shortening ΔZ_y for an oblique camera viewing a vertical facade.
 
     For pitch in [-70, 0] deg, the upper edge of a vertical region with angular half-height
     constant kappa_y is closer along the optical axis by:
         ΔZ_y = w_vert * kappa_y * tan(FOV_y / 2) * tan(|pitch|).
-    When ``kappa_x`` is given, ``w_vert`` smoothly activates only for vertically elongated
-    facade-like regions (``kappa_y / kappa_x`` in [1.25, 1.65]) so flat/horizontal targets
-    (e.g. wings, roofs) are not over-penalized with vertical facade foreshortening.
+    Prefers measured depth-based ``vertical_weight`` in [0, 1] when provided; otherwise falls
+    back to 2D aspect ratio ``kappa_y / kappa_x`` in [1.25, 1.65].
     Returns 0 for near-nadir views (|pitch| > 70 deg).
     """
     abs_p = abs(float(pitch_deg))
     if kappa_y <= 0.0 or abs_p <= 1e-3 or abs_p > 70.0:
         return 0.0
-    w_vert = 1.0
-    if kappa_x is not None and float(kappa_x) > 1e-6:
-        ratio = float(kappa_y) / float(kappa_x)
-        w_vert = float(np.clip((ratio - 1.25) / 0.40, 0.0, 1.0))
+    if vertical_weight is not None:
+        w_vert = float(np.clip(vertical_weight, 0.0, 1.0))
         if w_vert <= 0.0:
             return 0.0
+    else:
+        w_vert = 1.0
+        if kappa_x is not None and float(kappa_x) > 1e-6:
+            ratio = float(kappa_y) / float(kappa_x)
+            w_vert = float(np.clip((ratio - 1.25) / 0.40, 0.0, 1.0))
+            if w_vert <= 0.0:
+                return 0.0
     tan_x = math.tan(math.radians(float(fov_x_deg)) * 0.5)
     tan_y = tan_x / max(float(aspect_ratio), 1e-3)
     tan_p = min(math.tan(math.radians(abs_p)), 1.2)
@@ -154,6 +215,8 @@ class EffectiveObservationDomain:
     fov_x_deg: float = 90.0
     aspect_ratio: float = 16.0 / 9.0
     enable_oblique_foreshortening: bool = True
+    vertical_facade_weight: float | None = None
+    stop_fill_limit: float = 0.82
 
     @classmethod
     def from_part_roi(
@@ -171,6 +234,8 @@ class EffectiveObservationDomain:
         fov_x_deg: float = 90.0,
         aspect_ratio: float = 16.0 / 9.0,
         enable_oblique_foreshortening: bool = True,
+        vertical_facade_weight: float | None = None,
+        stop_fill_limit: float = 0.82,
     ) -> "EffectiveObservationDomain":
         roi = [float(v) for v in part_roi]
         z0 = max(float(reference_depth_m), 0.3)
@@ -190,6 +255,8 @@ class EffectiveObservationDomain:
             fov_x_deg=float(fov_x_deg),
             aspect_ratio=float(aspect_ratio),
             enable_oblique_foreshortening=bool(enable_oblique_foreshortening),
+            vertical_facade_weight=float(np.clip(vertical_facade_weight, 0.0, 1.0)) if vertical_facade_weight is not None else None,
+            stop_fill_limit=float(np.clip(stop_fill_limit, 0.5, 0.95)),
         )
 
     def oblique_depth_offset_y_m(self) -> float:
@@ -201,6 +268,7 @@ class EffectiveObservationDomain:
             pitch_deg=self.camera_pitch_deg,
             fov_x_deg=self.fov_x_deg,
             aspect_ratio=self.aspect_ratio,
+            vertical_weight=self.vertical_facade_weight,
         )
 
     def cbf_consistent_kappa(self, stop_dist_m: float, *, center_tol: float = 0.08) -> tuple[float, float]:
@@ -249,11 +317,13 @@ class EffectiveObservationDomain:
         z_max = max(z_min, self.resolution_max_depth_m())
         return float(z_min), float(z_max)
 
-    def recommended_stop_dist_m(self, nominal_stop_dist_m: float, *, center_tol: float = 0.06) -> float:
-        """Compute standoff inside the tightened effective domain accounting for ISS steady-state centering residual."""
+    def recommended_stop_dist_m(self, nominal_stop_dist_m: float, *, center_tol: float = 0.05) -> float:
+        """Compute standoff inside the effective framing limit (~86% frame fill) with centering tolerance."""
         tol = max(0.0, float(center_tol))
-        eff_x = max(self.fov_max_x - tol, 0.2)
-        eff_y = max(self.fov_max_y - tol, 0.2)
+        fill_lim = max(self.fov_max_x, self.stop_fill_limit)
+        fill_lim_y = max(self.fov_max_y, self.stop_fill_limit)
+        eff_x = max(fill_lim - tol, 0.2)
+        eff_y = max(fill_lim_y - tol, 0.2)
         zx = (self.region_eta * self.kappa_x) / eff_x
         zy = (self.region_eta * self.kappa_y) / eff_y + self.oblique_depth_offset_y_m()
         z_frame_tight = float(max(0.0, zx, zy))
@@ -1043,6 +1113,7 @@ class CBFQPVisualServoFilter:
         target_cy: float | None = None,
         target_depth_m: float | None = None,
         target_kappa_xy: tuple[float, float] | None = None,
+        target_vertical_weight: float | None = None,
         camera_pitch_deg: float = -30.0,
         # Obstacle points in body FRD (N, 3)
         obstacles_body: np.ndarray | None = None,
@@ -1270,6 +1341,7 @@ class CBFQPVisualServoFilter:
                     dz_y = oblique_foreshortening_offset_m(
                         ky, kappa_x=kx, pitch_deg=camera_pitch_deg,
                         fov_x_deg=cfg.fov_x_deg, aspect_ratio=cfg.aspect_ratio,
+                        vertical_weight=target_vertical_weight,
                     )
                 z_reg = max(depth_val, 0.8)
                 z_reg_y = max(z_reg - dz_y, 0.35 * z_reg, 0.8)
