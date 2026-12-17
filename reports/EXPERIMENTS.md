@@ -25,6 +25,7 @@
 
 | 归档详报 | 时间与范围 | 核心内容 |
 |---|---|---|
+| [2026-12-17-research2-vfinal-lora-planA.md](experiments/2026-12-17-research2-vfinal-lora-planA.md) | 2026-12-15 至 12-17 · 双场景 104 目标 | 研究二纯外部多样化背景合成集 `vFinal-1050`、Plan A/B 与数据规模消融、`r=8/16/32` 容量曲线及 2A 自适应滑窗（`73/104 = 70.2%`） |
 | [2026-12-09-unified-zero-prior-6tasks.md](experiments/2026-12-09-unified-zero-prior-6tasks.md) | 2026-12-09 · 双场景 6 任务 | 任务 1 精简单一主流程 + 任务 2 零高度先验 + 任务 3 零坐标自主扫线 + `1280×400` 精简 HUD 6 条视频实飞验收 |
 | [2026-12-09-task3-high-alt-approach.md](experiments/2026-12-09-task3-high-alt-approach.md) | 2026-12-09 · 海港 `Building_100` + 机场 `RUNWAY-14L-32R` | 任务 3 高空 `-45°` 斜向抵近 + `30 m` 首评确认 + 完整沿线扫描（含 `is_road=True` 在线 `hybrid`）首轮验证 |
 | [2026-12-08-midrange-first-assess.md](experiments/2026-12-08-midrange-first-assess.md) | 2026-12-08 · 双场景 15 目标 | 双模式开关 `--initial-assess-mode midrange` + 高空 `-45°`（12 任务 1 + 3 任务 2 含机场机库与受阻对照）UE 扩大验证 |
@@ -45,6 +46,15 @@
 ---
 
 ## 当前有效里程碑摘要
+
+### 2026-12-17 研究二阶段收口：纯外部多样化背景合成集 `vFinal-1050`、`r=16 + MLP` LoRA 与 2A 自适应隐状态滑窗
+
+- **目的与环境**：在严格零 UE 场景图参与训练的边界下，使用本地 `Qwen-Image-2.1` 构建 42 种多样化背景纯外部合成数据集 `vFinal-1050 Diverse-BG`（[generate_qwen_image21_vfinal.py](../src/training/generate_qwen_image21_vfinal.py)、[audit_and_build_vfinal.py](../src/training/audit_and_build_vfinal.py)，经 R1/R2 小批次与 Codex `gpt-6.3-astra (high)` 联合审核并 `27B` 盲审清洗，保留 `886/1,050`、1:1:1 类均衡训练样本 `831` 条），在 `153-ryh`（RTX PRO 6000）上微调 `Qwen3.5-9B` LoRA，并固化 Plan A 隐状态贝叶斯滑窗（中文 BPE 首 token 对齐 + 观测噪声底 $\varepsilon=0.10$ + 2A 盲测 30 m 目标面积占比自适应权重，见 [eval_latent_sliding_window.py](../src/evaluation/eval_latent_sliding_window.py) 与单测 [test_eval_latent_sliding_window.py](../tests/test_eval_latent_sliding_window.py)）。
+- **核心结果（双场景 104 冻结 UE 目标整体三级准确率 `D0/D1/D2`）**：
+  - **完整提升阶梯**：零微调 `Qwen3.5-9B`（30 m 单图 **`42/104 (40.4%)`** / 10 m 单图 **`50/104 (48.1%)`** / 2A 滑窗 **`50/104 (48.1%)`**）→ 旧版 `12.1 LoRA`（10 m **`62/104 (59.6%)`** / 硬投票 `F1` **`65/104 (62.5%)`** / 2A 滑窗 **`69/104 (66.3%)`**）→ **`vFinal-1050 bal` + `r=16 + MLP` 主模型**（30 m **`63/104 (60.6%)`** / 10 m **`67/104 (64.4%)`** / 硬投票 `F1` **`68/104 (65.4%)`** / 固定 Plan A $\varepsilon=0.10$ **`71/104 (68.3%)`** / **2A 自适应滑窗 `73/104 (70.2%)`**），逼近域内 5 折交叉验证上界（`78/104 = 75.0%`）。
+  - **LoRA 容量倒 U 型消融（同数据同种子 `2026121699`）**：`r=8` 仅注意力（`7.47M`, `val_a_loss=0.498`）**`67/104 (64.4%)`** → **`r=16 + MLP`（`40.11M`, `val_a_loss=0.440`）`73/104 (70.2%)`** → `r=32 + MLP`（`80.22M`, `lr=2e-5`, `final_loss=0.280`, `val_a_loss=0.424`）回落至 **`65/104 (62.5%)`**，实证 `r=32` 出现合成域过拟合、`r=16 + MLP` 为当前数据量下的最优容量拐点。
+  - **Plan B 与早期分批规模对照**：显式多图上下文 LoRA（Plan B，[build_and_eval_multiview_context.py](../src/training/build_and_eval_multiview_context.py)）最高 `63/104 (60.6%)`，弱于 Plan A 隐状态融合；早期分批混拼（`n250`–`n1238`）2A 滑窗位于 `61.5%–64.4%`。
+- **边界与数据日志**：104 个 UE 目标经多轮方案/超参对比，论文中需注明其为“零 UE 训练参与的跨域验证集”；2A 自适应滑窗目前完成离线四视角验证与单测精确复现，尚未接入线上实飞闭环。详报：[2026-12-17-research2-vfinal-lora-planA.md](experiments/2026-12-17-research2-vfinal-lora-planA.md) · 主模型评测 [summary_planA_104.json](../runs/evaluation/20261216-vfinal-1050-bal-mlp-r16-104/summary_planA_104.json) · `r=32` 对照 [summary_planA_104.json](../runs/evaluation/20261217-vfinal-1050-bal-mlp-r32-104/summary_planA_104.json)。
 
 ### 2026-12-14 研究三控制体系收口：斜视透视修正区域感知 `FOV-CBF` 与基于 $J_{\text{fov}}$ 的视觉延迟补偿
 
