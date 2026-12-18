@@ -1,7 +1,13 @@
 import json
 from pathlib import Path
 
-from src.evaluation.eval_latent_sliding_window import adaptive_2a_weights, bayes_fuse
+import pytest
+
+from src.evaluation.eval_latent_sliding_window import (
+    adaptive_2a_weights,
+    bayes_fuse,
+    hard_votes,
+)
 
 
 def test_bayes_fuse_noise_floor_prevents_log_veto():
@@ -37,27 +43,80 @@ def test_adaptive_2a_weights_regimes():
     assert w_none == {"far_crop": 0.35, "30m_crop": 1.00, "10m_full": 1.35, "5m_full": 0.65}
 
 
-def test_replay_r16_archived_104_exact_reproduction():
+@pytest.mark.parametrize("source", ["center_fallback", "road_center", "manual", ""])
+def test_non_gdino_crop_uses_neutral_area(source):
+    bbox = [432, 144, 1488, 936]
+    weights, area = adaptive_2a_weights(bbox, crop_source=source)
+    assert area == 0.15
+    assert weights == {"far_crop": 0.35, "30m_crop": 1.00, "10m_full": 1.35, "5m_full": 0.65}
+
+
+@pytest.mark.parametrize("source", ["gdino_t010", "gdino_t025"])
+def test_gdino_crop_keeps_bbox_behavior(source):
+    bbox = [432, 144, 1488, 936]
+    legacy = adaptive_2a_weights(bbox, (1920, 1080))
+    assert legacy[1] == 0.40333
+    assert adaptive_2a_weights(bbox, crop_source=source) == legacy
+
+
+def test_hard_all4_includes_far_and_takes_upper_median():
+    pv = {
+        "far_crop": {"level": "D2"},
+        "30m_crop": {"level": "D0"},
+        "10m_full": {"level": "D2"},
+        "5m_full": {"level": "D0"},
+    }
+    assert hard_votes(pv) == {"hard_F1_30c_10f_5f": "D0", "hard_all4": "D2"}
+
+
+@pytest.mark.parametrize(
+    "directory, model, expected, changed",
+    [
+        ("20261216-planA-baselines-104", "qwen35_9b_zeroshot", [51, 49, 50, 50, 51], ["Vehicle_039"]),
+        ("20261216-vfinal-1050-bal-mlp-r16-104", "vfinal_1050_bal_mlp_r16", [71, 62, 71, 73, 73], []),
+    ],
+)
+def test_replay_archived_104_aligned_four_views(directory, model, expected, changed):
     root = Path(__file__).resolve().parents[1] / "runs" / "evaluation"
     idx_path = root / "20261216-vfinal-1050-divbg-bal-104" / "unified_104_index.json"
-    jsonl_path = root / "20261216-vfinal-1050-bal-mlp-r16-104" / "vfinal_1050_bal_mlp_r16_latent_104.jsonl"
+    jsonl_path = root / directory / f"{model}_latent_104.jsonl"
     if not (idx_path.is_file() and jsonl_path.is_file()):
-        return
+        pytest.skip("Archived 104-target evaluation files unavailable")
 
     idx = {x["target_id"]: x for x in json.loads(idx_path.read_text(encoding="utf-8"))}
     rows = [json.loads(line) for line in jsonl_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    assert len(rows) == 104
+    assert len(rows) == len(idx) == 104
+    assert {r["target_id"] for r in rows} == set(idx)
 
     views = ["far_crop", "30m_crop", "10m_full", "5m_full"]
-    hits_fixed = 0
-    hits_2a = 0
+    hits = [0] * 5
+    changed_weights = []
+    changed_preds = []
     for r in rows:
-        probs = [r["per_view"][k]["probs"] for k in views]
-        pred_fixed, _, _ = bayes_fuse(probs, [0.35, 1.00, 1.35, 0.65], eps=0.10)
-        w_2a, _ = adaptive_2a_weights(idx[r["target_id"]]["views"]["30m_crop"].get("crop_bbox_xyxy"))
-        pred_2a, _, _ = bayes_fuse(probs, [w_2a[k] for k in views], eps=0.10)
-        hits_fixed += pred_fixed == r["severity"]
-        hits_2a += pred_2a == r["severity"]
+        target = r["target_id"]
+        assert idx[target]["severity"] == r["severity"]
+        pv = r["per_view"]
+        votes = hard_votes(pv)
+        assert votes["hard_F1_30c_10f_5f"] == r["hard_F1_30c_10f_5f"]
+        assert votes["hard_all4"] == sorted(r[k] for k in views)[2]
 
-    assert hits_fixed == 71
-    assert hits_2a == 73
+        crop = idx[target]["views"]["30m_crop"]
+        old, _ = adaptive_2a_weights(crop["crop_bbox_xyxy"])
+        clean, _ = adaptive_2a_weights(crop["crop_bbox_xyxy"], crop_source=crop["crop_source"])
+        if old != clean:
+            changed_weights.append(target)
+            assert crop["crop_source"] in {"center_fallback", "road_center"}
+
+        probs = [pv[k]["probs"] for k in views]
+        equal_pred = bayes_fuse(probs, [1.0] * 4, eps=0.10)[0]
+        fixed_pred = bayes_fuse(probs, [0.35, 1.00, 1.35, 0.65], eps=0.10)[0]
+        old_pred = bayes_fuse(probs, [old[k] for k in views], eps=0.10)[0]
+        clean_pred = bayes_fuse(probs, [clean[k] for k in views], eps=0.10)[0]
+        if old_pred != clean_pred:
+            changed_preds.append(target)
+        for i, pred in enumerate([votes["hard_all4"], equal_pred, fixed_pred, old_pred, clean_pred]):
+            hits[i] += pred == r["severity"]
+
+    assert len(changed_weights) == 26
+    assert changed_preds == changed
+    assert hits == expected

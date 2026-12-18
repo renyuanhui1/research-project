@@ -25,6 +25,10 @@ VLM_BASE = Path("/data/ryh2025/local/models/Qwen3.5-9B-hf")
 PROMPT_JSONL = Path("/data/ryh2025/local/datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl")
 ORD = {"D0": 0, "D1": 1, "D2": 2}
 INV = {0: "D0", 1: "D1", 2: "D2"}
+VIEWS_4 = ("far_crop", "30m_crop", "10m_full", "5m_full")
+VIEWS_3 = VIEWS_4[1:]
+# Fixed scale weights favor the context/detail balance at 10m.
+SCALE_W = {"far_crop": 0.35, "30m_crop": 1.00, "10m_full": 1.35, "5m_full": 0.65}
 
 
 def normalize_level(value: Any) -> str | None:
@@ -114,9 +118,12 @@ def bayes_fuse(
 def adaptive_2a_weights(
     crop_bbox_xyxy: list[int] | tuple[int, int, int, int] | None,
     image_size: tuple[int, int] = (1920, 1080),
+    crop_source: str | None = None,
 ) -> tuple[dict[str, float], float]:
-    """Blind target-area-ratio adaptive scale weights from 30m GDINO bbox (no category/GT labels)."""
-    if crop_bbox_xyxy and len(crop_bbox_xyxy) == 4:
+    """Use the 30m GDINO crop area, retaining bbox-only behavior for older indices."""
+    # Fixed center crops carry no target size information. Use the neutral ratio.
+    use_bbox = crop_source is None or crop_source.startswith("gdino")
+    if use_bbox and crop_bbox_xyxy and len(crop_bbox_xyxy) == 4:
         x1, y1, x2, y2 = crop_bbox_xyxy
         area_ratio = max(0.0, (x2 - x1) * (y2 - y1)) / float(image_size[0] * image_size[1])
     else:
@@ -126,13 +133,21 @@ def adaptive_2a_weights(
     elif area_ratio > 0.22:
         weights = {"far_crop": 0.40, "30m_crop": 1.25, "10m_full": 1.35, "5m_full": 0.45}
     else:
-        weights = {"far_crop": 0.35, "30m_crop": 1.00, "10m_full": 1.35, "5m_full": 0.65}
+        weights = SCALE_W.copy()
     return weights, round(area_ratio, 5)
 
 
 def median_vote(levels: list[str | None]) -> str | None:
+    """Take the upper median for an even number of valid levels."""
     vals = sorted(ORD[lv] for lv in levels if lv in ORD)
     return INV[vals[len(vals) // 2]] if vals else None
+
+
+def hard_votes(per_view: dict[str, dict[str, Any]]) -> dict[str, str | None]:
+    return {
+        "hard_F1_30c_10f_5f": median_vote([per_view[k]["level"] for k in VIEWS_3]),
+        "hard_all4": median_vote([per_view[k]["level"] for k in VIEWS_4]),
+    }
 
 
 def summarize_3class(records: list[dict[str, Any]], key: str) -> dict[str, Any]:
@@ -153,7 +168,7 @@ def main() -> None:
     ap.add_argument("--cache-dir", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--adapters", nargs="+", required=True, help="name=path pairs")
-    ap.add_argument("--views", nargs="+", default=["far_crop", "30m_crop", "10m_full", "5m_full"])
+    ap.add_argument("--views", nargs="+", default=list(VIEWS_4))
     ap.add_argument("--reuse-dir", type=Path, default=None, help="Optional dir with existing *_latent_104.jsonl to reuse generated basis for fast forward-only prob scoring")
     args = ap.parse_args()
 
@@ -314,11 +329,6 @@ def main() -> None:
         "adapters": {},
     }
 
-    # Fixed physics-motivated scale weights (NOT tuned on test labels):
-    # far_crop: low spatial res (0.35), 30m_crop: full context (1.00),
-    # 10m_full: optimal context+detail balance (1.35), 5m_full: closeup risk of scale inflation (0.65)
-    SCALE_W = {"far_crop": 0.35, "30m_crop": 1.00, "10m_full": 1.35, "5m_full": 0.65}
-
     peft_model = None
     for spec in args.adapters:
         name, path_str = spec.split("=", 1)
@@ -379,11 +389,13 @@ def main() -> None:
                         agree_cnt += 1
 
                 pv = rec["per_view"]
-                # Hard vote baseline
-                rec["hard_F1_30c_10f_5f"] = median_vote([rec["30m_crop"], rec["10m_full"], rec["5m_full"]])
+                rec.update(hard_votes(pv))
 
                 # Latent-state sliding-window Bayesian filtering across windows
-                w_2a, a30 = adaptive_2a_weights(item["views"]["30m_crop"].get("crop_bbox_xyxy"))
+                crop_30m = item["views"]["30m_crop"]
+                w_2a, a30 = adaptive_2a_weights(
+                    crop_30m.get("crop_bbox_xyxy"), crop_source=crop_30m.get("crop_source")
+                )
                 rec["area_ratio_30m"] = a30
                 windows = {
                     "latent_eq_30c_10f": (["30m_crop", "10m_full"], [1.0, 1.0], False, 0.0),
@@ -392,11 +404,11 @@ def main() -> None:
                     "latent_wt_30c_10f_5f": (["30m_crop", "10m_full", "5m_full"], [SCALE_W["30m_crop"], SCALE_W["10m_full"], SCALE_W["5m_full"]], False, 0.0),
                     "latent_conf_30c_10f_5f": (["30m_crop", "10m_full", "5m_full"], [SCALE_W["30m_crop"], SCALE_W["10m_full"], SCALE_W["5m_full"]], True, 0.0),
                     "latent_wt_far_30c_10f": (["far_crop", "30m_crop", "10m_full"], [SCALE_W["far_crop"], SCALE_W["30m_crop"], SCALE_W["10m_full"]], False, 0.0),
-                    "latent_wt_all4": (["far_crop", "30m_crop", "10m_full", "5m_full"], [SCALE_W["far_crop"], SCALE_W["30m_crop"], SCALE_W["10m_full"], SCALE_W["5m_full"]], False, 0.0),
-                    "latent_conf_all4": (["far_crop", "30m_crop", "10m_full", "5m_full"], [SCALE_W["far_crop"], SCALE_W["30m_crop"], SCALE_W["10m_full"], SCALE_W["5m_full"]], True, 0.0),
-                    "latent_robust_30c_10f_5f": (["30m_crop", "10m_full", "5m_full"], [SCALE_W["30m_crop"], SCALE_W["10m_full"], SCALE_W["5m_full"]], False, 0.10),
-                    "latent_robust_all4": (["far_crop", "30m_crop", "10m_full", "5m_full"], [SCALE_W["far_crop"], SCALE_W["30m_crop"], SCALE_W["10m_full"], SCALE_W["5m_full"]], False, 0.10),
-                    "latent_adapt2A_all4": (["far_crop", "30m_crop", "10m_full", "5m_full"], [w_2a["far_crop"], w_2a["30m_crop"], w_2a["10m_full"], w_2a["5m_full"]], False, 0.10),
+                    "latent_wt_all4": (VIEWS_4, [SCALE_W[k] for k in VIEWS_4], False, 0.0),
+                    "latent_conf_all4": (VIEWS_4, [SCALE_W[k] for k in VIEWS_4], True, 0.0),
+                    "latent_robust_30c_10f_5f": (VIEWS_3, [SCALE_W[k] for k in VIEWS_3], False, 0.10),
+                    "latent_robust_all4": (VIEWS_4, [SCALE_W[k] for k in VIEWS_4], False, 0.10),
+                    "latent_adapt2A_all4": (VIEWS_4, [w_2a[k] for k in VIEWS_4], False, 0.10),
                 }
                 rec["latent_details"] = {}
                 for wname, (vkeys, ws, ent_w, eps_val) in windows.items():
@@ -419,6 +431,7 @@ def main() -> None:
         metrics = {}
         keys = list(args.views) + [
             "hard_F1_30c_10f_5f",
+            "hard_all4",
             "latent_eq_30c_10f",
             "latent_wt_30c_10f",
             "latent_eq_30c_10f_5f",
