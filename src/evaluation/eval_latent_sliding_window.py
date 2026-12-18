@@ -30,6 +30,36 @@ VIEWS_3 = VIEWS_4[1:]
 # Fixed scale weights favor the context/detail balance at 10m.
 SCALE_W = {"far_crop": 0.35, "30m_crop": 1.00, "10m_full": 1.35, "5m_full": 0.65}
 
+# Physics-prior 3x3 row-stochastic sensor confusion matrices M_s[y_true, y_obs]:
+# far/30m under-observe subtle D1 as D0; 10m is balanced; 5m magnifies local D1 as D2.
+M_ORDINAL_SCALE: dict[str, list[list[float]]] = {
+    "far_crop": [
+        [0.86, 0.12, 0.02],
+        [0.30, 0.62, 0.08],
+        [0.06, 0.20, 0.74],
+    ],
+    "30m_crop": [
+        [0.86, 0.12, 0.02],
+        [0.30, 0.62, 0.08],
+        [0.06, 0.20, 0.74],
+    ],
+    "10m_crop": [
+        [0.88, 0.10, 0.02],
+        [0.16, 0.66, 0.18],
+        [0.02, 0.14, 0.84],
+    ],
+    "10m_full": [
+        [0.88, 0.10, 0.02],
+        [0.16, 0.66, 0.18],
+        [0.02, 0.14, 0.84],
+    ],
+    "5m_full": [
+        [0.86, 0.11, 0.03],
+        [0.12, 0.56, 0.32],
+        [0.03, 0.17, 0.80],
+    ],
+}
+
 
 def normalize_level(value: Any) -> str | None:
     if not value:
@@ -107,6 +137,37 @@ def bayes_fuse(
         for c in range(3):
             p_eff = (1.0 - eps) * probs[c] + eps / 3.0 if eps > 0.0 else max(probs[c], 1e-6)
             log_b[c] += wn * math.log(max(p_eff, 1e-6)) / temp
+    m = max(log_b)
+    exps = [math.exp(x - m) for x in log_b]
+    z = sum(exps)
+    post = [x / z for x in exps]
+    pred_idx = max(range(3), key=lambda c: post[c])
+    return INV[pred_idx], [round(x, 4) for x in post], round(shannon_entropy(post), 4)
+
+
+def nominal_confusion_matrix(eps: float = 0.10) -> list[list[float]]:
+    """Matrix form of Plan A symmetric noise floor (1 - eps) * I + (eps / 3) * 1."""
+    diag = 1.0 - eps + eps / 3.0
+    off = eps / 3.0
+    return [[diag if i == j else off for j in range(3)] for i in range(3)]
+
+
+def bayes_fuse_ordinal(
+    prob_list: list[list[float]],
+    weights: list[float],
+    channel_matrices: list[list[list[float]]],
+    temp: float = 1.0,
+) -> tuple[str, list[float], float]:
+    """Scale-aware ordinal Bayesian latent-state update using per-view M_s[y_true, y_obs]."""
+    if not (len(prob_list) == len(weights) == len(channel_matrices)):
+        raise ValueError("prob_list, weights, and channel_matrices must have equal length")
+    w_sum = sum(weights) if sum(weights) > 0 else 1.0
+    log_b = [0.0, 0.0, 0.0]
+    for probs, w, mat in zip(prob_list, weights, channel_matrices):
+        wn = w / w_sum
+        for y_true in range(3):
+            likelihood = sum(float(probs[k]) * float(mat[y_true][k]) for k in range(3))
+            log_b[y_true] += wn * math.log(max(likelihood, 1e-6)) / temp
     m = max(log_b)
     exps = [math.exp(x - m) for x in log_b]
     z = sum(exps)
@@ -416,6 +477,15 @@ def main() -> None:
                     rec[wname] = pred
                     rec["latent_details"][wname] = {"post": post, "entropy": ent}
 
+                mats_4 = [M_ORDINAL_SCALE[k] for k in VIEWS_4]
+                for wname, ws in (
+                    ("latent_ordScale_fixed_all4", [SCALE_W[k] for k in VIEWS_4]),
+                    ("latent_ordScale_2A_all4", [w_2a[k] for k in VIEWS_4]),
+                ):
+                    pred, post, ent = bayes_fuse_ordinal([pv[k]["probs"] for k in VIEWS_4], ws, mats_4)
+                    rec[wname] = pred
+                    rec["latent_details"][wname] = {"post": post, "entropy": ent}
+
                 records.append(rec)
                 fout.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 fout.flush()
@@ -443,6 +513,8 @@ def main() -> None:
             "latent_robust_30c_10f_5f",
             "latent_robust_all4",
             "latent_adapt2A_all4",
+            "latent_ordScale_fixed_all4",
+            "latent_ordScale_2A_all4",
         ]
         for k in keys:
             metrics[k] = summarize_3class(records, k)
@@ -456,6 +528,7 @@ def main() -> None:
             "latent_wt_30c_10f_5f": round(sum(r["latent_details"]["latent_wt_30c_10f_5f"]["entropy"] for r in records) / len(records), 4),
             "latent_wt_all4": round(sum(r["latent_details"]["latent_wt_all4"]["entropy"] for r in records) / len(records), 4),
             "latent_adapt2A_all4": round(sum(r["latent_details"]["latent_adapt2A_all4"]["entropy"] for r in records) / len(records), 4),
+            "latent_ordScale_2A_all4": round(sum(r["latent_details"]["latent_ordScale_2A_all4"]["entropy"] for r in records) / len(records), 4),
         }
 
         all_summary["adapters"][name] = {
@@ -466,7 +539,7 @@ def main() -> None:
             "metrics": metrics,
         }
         (args.out_dir / "summary_planA_104.json").write_text(json.dumps(all_summary, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"PLAN_A_DONE {name}: " + " | ".join(f"{k}={metrics[k]['label']}" for k in ("30m_crop", "10m_full", "hard_F1_30c_10f_5f", "latent_robust_30c_10f_5f", "latent_adapt2A_all4")), flush=True)
+        print(f"PLAN_A_DONE {name}: " + " | ".join(f"{k}={metrics[k]['label']}" for k in ("30m_crop", "10m_full", "hard_F1_30c_10f_5f", "latent_adapt2A_all4", "latent_ordScale_2A_all4")), flush=True)
 
     print("PLAN_A_ALL_COMPLETE", flush=True)
 

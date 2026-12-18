@@ -275,6 +275,8 @@ def main() -> None:
     ap.add_argument("--label-smoothing", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=202612179)
     ap.add_argument("--max-steps", type=int, default=0)
+    ap.add_argument("--train-file", default="lora_train_basis.jsonl")
+    ap.add_argument("--val-file", default="lora_val_a_basis.jsonl")
     args = ap.parse_args()
     if not math.isfinite(args.grade_loss_weight) or args.grade_loss_weight < 0:
         ap.error("--grade-loss-weight must be finite and nonnegative")
@@ -282,8 +284,8 @@ def main() -> None:
         ap.error("--label-smoothing must be between 0 and 1")
 
     set_seed(args.seed)
-    train_path = args.data_dir / "lora_train_basis.jsonl"
-    val_path = args.data_dir / "lora_val_a_basis.jsonl"
+    train_path = args.data_dir / args.train_file
+    val_path = args.data_dir / args.val_file
     if not train_path.is_file():
         raise SystemExit(f"缺少训练数据: {train_path}")
 

@@ -25,6 +25,8 @@
 
 | 归档详报 | 时间与范围 | 核心内容 |
 |---|---|---|
+| [2026-12-18-research2-ordinal-2a-and-d1-ablation.md](experiments/2026-12-18-research2-ordinal-2a-and-d1-ablation.md) | 2026-12-18 · V1 合成集 + UE 104 双场景 | **尺度感知有序 `2A`（`ord_scale_2A_4v`）零重训推至新纪录 `76/104 (73.1%, +2.9 pp)`**；对照证实 `basis` 跨域远胜 `level` 直出（`73.1% vs 64.4%`），及 168 张近景合成集盲审增补消融 |
+| [2026-12-18-research2-dual-channel-2a.md](experiments/2026-12-18-research2-dual-channel-2a.md) | 2026-12-18 · V1 合成集 + UE 104 双场景 | 零 UE 泄漏双通道视觉探针（`visual`）与零重训提示/边缘虚化（`typed`/`soft`）× 2A 滑窗消融：单图 `10m` `orig+visual` 升至 `69/104 (66.3%)`，四视角 2A 仍以纯 `orig` LoRA `73/104 (70.2%)` 最优 |
 | [2026-12-17-research2-vfinal-lora-planA.md](experiments/2026-12-17-research2-vfinal-lora-planA.md) | 2026-12-15 至 12-17 · 双场景 104 目标 | 研究二纯外部多样化背景合成集 `vFinal-1050`、Plan A/B 与数据规模消融、`r=8/16/32` 容量曲线及 2A 自适应滑窗（`73/104 = 70.2%`） |
 | [2026-12-09-unified-zero-prior-6tasks.md](experiments/2026-12-09-unified-zero-prior-6tasks.md) | 2026-12-09 · 双场景 6 任务 | 任务 1 精简单一主流程 + 任务 2 零高度先验 + 任务 3 零坐标自主扫线 + `1280×400` 精简 HUD 6 条视频实飞验收 |
 | [2026-12-09-task3-high-alt-approach.md](experiments/2026-12-09-task3-high-alt-approach.md) | 2026-12-09 · 海港 `Building_100` + 机场 `RUNWAY-14L-32R` | 任务 3 高空 `-45°` 斜向抵近 + `30 m` 首评确认 + 完整沿线扫描（含 `is_road=True` 在线 `hybrid`）首轮验证 |
@@ -46,6 +48,25 @@
 ---
 
 ## 当前有效里程碑摘要
+
+### 2026-12-18 研究二新纪录：尺度感知有序 `2A` 隐状态滑窗推至 `76/104 (73.1%)` 及 `D1` 专项消融
+
+- **核心突破（UE 104 冻结双场景整体三级准确率 `D0/D1/D2`，零 UE 训练与调参）**：
+  - 将现行 `2A` 对称无序噪声底推广为物理先验的**尺度感知有序观测似然矩阵 `M_ORDINAL_SCALE`**（建模“远距易把 `D1` 看成 `D0`、5 m 近景易把 `D1` 放大成 `D2`”，[eval_level_ordinal_2a.py](../src/evaluation/eval_level_ordinal_2a.py)），在**不重训任何权重**的条件下，锁定主模型 `vFinal-1050 bal`（`r=16 + MLP` `basis` LoRA）由 `73/104 (70.2%)` 跃升至 **`76/104 (73.1%, +2.9 pp)`**（三档 1:1:1 均衡准确率 **`75.89%`**），距域内 5 折交叉验证上界（`78/104 = 75.0%`）仅差 `1.9 pp`。
+  - 该有序 `2A` 机制在全部 4 个独立模型上均取得 `+2.9` ~ `+5.7 pp` 稳定正增益（固定权重与 `2A` 权重同步提升）。
+- **两项关键反面对照（已完整归档）**：
+  - 同源 `level` 直出标签 LoRA（[build_level_dataset.py](../src/training/build_level_dataset.py)）在合成验证集高达 `88/90 (97.8%)`，但跨域 UE 104 仅 `62/104 (59.6%)`（有序 `2A` `67/104 = 64.4%`），实证 `basis` 中文依据监督是抑制合成域捷径过拟合的核心正则化器。
+  - 纯外部 10 m / 5 m 抵近特写合成集（168 张生成，零样本 `9B` 盲审留 148 张合并至 975 条，[generate_closeup_boundary.py](../src/training/generate_closeup_boundary.py)）重训后 UE 104 为 `65/104 (62.5%)`（有序 `2A` `70/104 = 67.3%`），主因零样本 `9B` 偏保守依据稀释了原 `27B` 强教师质量且 5 m 近景扩散纹理域差过大。
+- **数据与详报**：[2026-12-18-research2-ordinal-2a-and-d1-ablation.md](experiments/2026-12-18-research2-ordinal-2a-and-d1-ablation.md) · [summary_level_ordinal_2a.json](../runs/evaluation/20261218-level-ordinal-2a-ue104/summary_level_ordinal_2a.json) · [summary_vfinal_plus_closeup_104.json](../runs/evaluation/20261218-vfinal-plus-closeup-104/summary_vfinal_plus_closeup_104.json)。
+
+### 2026-12-18 研究二双通道视觉探针与零重训提示增强 × 2A 滑窗消融验证
+
+- **目的与边界**：在零 UE 训练泄漏（SHA-256 校验 `train 760 / val 90 / ue104 416` 重叠为 `0`）下，基于冻结 `Qwen3.5-9B` 视觉塔在纯合成 V1 训练集拟合 6 套轻量视觉探针（`visual`）与盲测类别头，在 V1 验证集预锁定后再于 UE 104 四视角验证 `visual`、`typed`、`soft` 与 `orig` 主 LoRA（`r=16 + MLP`）的组合效果（脚本 [eval_dual_channel_2a.py](../src/evaluation/eval_dual_channel_2a.py)，单测 `6/6` 通过）。
+- **核心结果（UE 104 整体三级准确率 `D0/D1/D2`）**：
+  - V1 验证集预锁定方案为 `visual`（V1 验证集 `87/90 = 96.7%`），在 UE 104 上四视角 `2A` 为 **`68/104 (65.4%)`**，低于现行主基线 `orig` LoRA + `2A`（**`73/104 (70.2%)`**）。
+  - 单图层面，`orig + visual`（贝叶斯融合 `orig_visual_bayes`）表现出真实互补性：`10m_full` 从 `66/104 (63.5%)` 升至 **`69/104 (66.3%, +2.8 pp)`**、`30m_crop` 从 `64/104 (61.5%)` 升至 **`65/104 (62.5%)`**，四视角硬投票 `hard_all4` 从 `71/104 (68.3%)` 升至 **`73/104 (70.2%)`**；但在四视角 `2A` 连乘中，纯合成探针的 `D1` 概率校准偏移会抵消单图增益（`70/104 = 67.3%`）。
+  - 直接套用 `typed` / `soft` 在本基准上回落至 `58/104 (55.8%)` / `57/104 (54.8%)`（主因：中文依据提示词分布偏移、`1920×1080 → 1152×864` 宽高比畸变及边缘虚化削弱全图破损）。
+- **结论与归档**：四视角主线维持现行 `orig`（`r=16 + MLP`）+ `2A`（`73/104 = 70.2%`），不盲目合入 `typed`/`soft`；`orig + visual` 留作单图近景增补候选。详报：[2026-12-18-research2-dual-channel-2a.md](experiments/2026-12-18-research2-dual-channel-2a.md) · 汇总 [summary_dual_channel_2a.json](../runs/evaluation/20261218-dual-channel-2a-ue104/summary_dual_channel_2a.json)。
 
 ### 2026-12-17 研究二阶段收口：纯外部多样化背景合成集 `vFinal-1050`、`r=16 + MLP` LoRA 与 2A 自适应隐状态滑窗
 

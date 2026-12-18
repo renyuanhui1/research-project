@@ -4,9 +4,12 @@ from pathlib import Path
 import pytest
 
 from src.evaluation.eval_latent_sliding_window import (
+    M_ORDINAL_SCALE,
     adaptive_2a_weights,
     bayes_fuse,
+    bayes_fuse_ordinal,
     hard_votes,
+    nominal_confusion_matrix,
 )
 
 
@@ -120,3 +123,32 @@ def test_replay_archived_104_aligned_four_views(directory, model, expected, chan
     assert len(changed_weights) == 26
     assert changed_preds == changed
     assert hits == expected
+
+
+def test_bayes_fuse_ordinal_reduces_to_nominal_and_replays_vfinal_76():
+    probs = [[0.95, 0.04, 0.01], [0.10, 0.80, 0.10], [0.05, 0.25, 0.70], [0.02, 0.18, 0.80]]
+    weights = [0.35, 1.0, 1.35, 0.65]
+    assert bayes_fuse_ordinal(probs, weights, [nominal_confusion_matrix(0.10)] * 4) == bayes_fuse(
+        probs, weights, eps=0.10
+    )
+
+    root = Path(__file__).resolve().parents[1] / "runs" / "evaluation"
+    idx_path = root / "20261216-vfinal-1050-divbg-bal-104" / "unified_104_index.json"
+    jsonl_path = root / "20261216-vfinal-1050-bal-mlp-r16-104" / "vfinal_1050_bal_mlp_r16_latent_104.jsonl"
+    if not (idx_path.is_file() and jsonl_path.is_file()):
+        pytest.skip("Archived 104-target evaluation files unavailable")
+
+    idx = {x["target_id"]: x for x in json.loads(idx_path.read_text(encoding="utf-8"))}
+    rows = [json.loads(line) for line in jsonl_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    views = ["far_crop", "30m_crop", "10m_full", "5m_full"]
+    mats = [M_ORDINAL_SCALE[k] for k in views]
+    hit_fix, hit_2a = 0, 0
+    for r in rows:
+        pv = r["per_view"]
+        p4 = [pv[k]["probs"] for k in views]
+        crop = idx[r["target_id"]]["views"]["30m_crop"]
+        w2a, _ = adaptive_2a_weights(crop["crop_bbox_xyxy"], crop_source=crop["crop_source"])
+        hit_fix += bayes_fuse_ordinal(p4, [0.35, 1.00, 1.35, 0.65], mats)[0] == r["severity"]
+        hit_2a += bayes_fuse_ordinal(p4, [w2a[k] for k in views], mats)[0] == r["severity"]
+    assert hit_fix == 74
+    assert hit_2a == 76
