@@ -1,11 +1,10 @@
-"""Select an image-only reinspection template with GDINO, 12.1 LoRA and Qwen."""
+"""Select an image-only reinspection template with GDINO and HF/PEFT LoRA."""
 
 from __future__ import annotations
 
 import base64
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
-from http.client import HTTPException
 from io import BytesIO
 import json
 from math import isfinite
@@ -13,12 +12,9 @@ import os
 from pathlib import Path
 import select
 import shlex
-import socket
 import subprocess
 import time
 from typing import NamedTuple, Protocol
-import urllib.error
-import urllib.request
 
 from PIL import Image, ImageDraw
 
@@ -30,7 +26,6 @@ from perception.inspection_template import pixel_box
 DEFAULT_SSH_HOST = "ryh2025@192.168.31.237"
 DEFAULT_SSH_KEY = "/home/hui/.ssh/id_ed25519_501"
 DEFAULT_REMOTE_PYTHON = "/home/ryh2025/miniconda3/envs/ryh-lora/bin/python"
-DEFAULT_SELECTOR_MODEL = "qwen3.5:27b"
 PixelBox = tuple[int, int, int, int]
 NormBox = tuple[float, float, float, float]
 
@@ -201,15 +196,6 @@ def _encode_image(image: Path | Image.Image) -> str:
     return base64.b64encode(data).decode("ascii")
 
 
-def _encode_crop(crop):
-    w, h = crop.size
-    side = max(w, h)
-    scale = 768 / side if side > 768 else 512 / side if side < 384 else 1.0
-    if scale != 1.0:
-        crop = crop.resize(tuple(max(1, round(axis * scale)) for axis in (w, h)), Image.Resampling.LANCZOS)
-    return base64.b64encode(_jpeg_bytes(crop)).decode("ascii")
-
-
 def _ssh_args(host, key, *options):
     command = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
                "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", *options]
@@ -332,85 +318,8 @@ class GroundingError(RuntimeError):
     """Grounding failed after the retry budget."""
 
 
-class OllamaReferringGrounder:
-    def __init__(self, host=DEFAULT_SSH_HOST, key=DEFAULT_SSH_KEY, model=DEFAULT_SELECTOR_MODEL,
-                 timeout_s=240.0):
-        self.host, self.key, self.model = host, key, model
-        self.timeout_s = timeout_s
-        self._proc = None
-        self._port = None
-
-    def close(self):
-        if self._proc is not None:
-            proc, self._proc = self._proc, None
-            self._port = None
-            _stop_process(proc)
-
-    def _ensure_tunnel(self):
-        if self._proc is not None and self._proc.poll() is None:
-            return
-        self.close()
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            self._port = sock.getsockname()[1]
-        self._proc = subprocess.Popen(_ssh_args(
-            self.host, self.key, "-N", "-T", "-o", "ExitOnForwardFailure=yes",
-            "-L", f"127.0.0.1:{self._port}:127.0.0.1:11434",
-        ), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
-        deadline = time.monotonic() + 12.0
-        while self._proc.poll() is None and time.monotonic() < deadline:
-            try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{self._port}/api/tags", timeout=2):
-                    return
-            except OSError:
-                time.sleep(0.25)
-        self.close()
-        raise ConnectionError("SSH tunnel could not reach Ollama on the remote host")
-
-    def locate(self, crop, lora_level, lora_basis):
-        prompt = (
-            f"Same-view 12.1 LoRA damage description (Chinese):\n{lora_basis}\n\n"
-            "Image 1 is the clean crop. Use the visible pixels to verify and tightly locate the described defect."
-        )
-        data = json.dumps({
-            "model": self.model, "stream": False, "think": False, "format": GROUNDING_SCHEMA,
-            "options": {"temperature": 0.0, "num_predict": 512},
-            "messages": [
-                {"role": "system", "content": GROUNDING_SYS},
-                {"role": "user", "content": prompt, "images": [_encode_crop(crop)]},
-            ],
-        }).encode("utf-8")
-        start = time.perf_counter()
-        for _ in range(3):
-            try:
-                self._ensure_tunnel()
-                request = urllib.request.Request(
-                    f"http://127.0.0.1:{self._port}/api/chat", data=data,
-                    headers={"Content-Type": "application/json"},
-                )
-                with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
-                    result = json.loads(json.load(response)["message"]["content"])
-                part = result["located_part"]
-                notes = result["visual_verification_notes"]
-                box = result["bbox_1000"]
-                if not isinstance(part, str) or not isinstance(notes, str) or not _valid_box_1000(box):
-                    raise ValueError(f"Invalid grounding response: {result!r}")
-                return GroundingResult(part, box, notes, None, (time.perf_counter() - start) * 1000)
-            except urllib.error.HTTPError as exc:
-                error = str(exc)
-                exc.close()
-                if exc.code not in (408, 425, 429) and exc.code < 500:
-                    break
-            except (OSError, HTTPException) as exc:
-                error = str(exc)
-                self.close()
-            except (ValueError, KeyError, TypeError) as exc:
-                error = str(exc)
-        raise GroundingError(f"Ollama grounding failed: {error}")
-
-
 class DamageTemplateSelector:
-    def __init__(self, assessor: CropAndLoraAssessor, grounder: ReferringBoxGrounder, *,
+    def __init__(self, assessor: CropAndLoraAssessor, grounder: ReferringBoxGrounder | None = None, *,
                  overrides: dict[str, NormBox] | None = None):
         self.assessor, self.grounder = assessor, grounder
         self.overrides = overrides or {}
@@ -478,12 +387,13 @@ class DamageTemplateSelector:
         elif level == "D0":
             status = "intact_d0"
         elif level in ("D1", "D2"):
-            grounding_start = time.perf_counter()
-            try:
-                grounding = GroundingResult(*self.grounder.locate(crop, level, assessment.lora_basis))
-            except GroundingError as exc:
-                elapsed_ms = (time.perf_counter() - grounding_start) * 1000
-                grounding = GroundingResult("", None, str(exc), None, elapsed_ms)
+            if self.grounder is not None:
+                grounding_start = time.perf_counter()
+                try:
+                    grounding = GroundingResult(*self.grounder.locate(crop, level, assessment.lora_basis))
+                except GroundingError as exc:
+                    elapsed_ms = (time.perf_counter() - grounding_start) * 1000
+                    grounding = GroundingResult("", None, str(exc), None, elapsed_ms)
             if _valid_box_1000(grounding.bbox_1000):
                 damage_roi = _to_full_roi(grounding.bbox_1000, crop_box, image.size)
                 status = "grounded"

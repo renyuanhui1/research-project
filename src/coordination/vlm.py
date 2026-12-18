@@ -1,16 +1,12 @@
-"""VLM assessment interfaces and Ollama/Mock implementations for two-stage survey."""
+"""VLM assessment interfaces and Mock implementation for two-stage survey."""
 
 from __future__ import annotations
 
-import base64
 from dataclasses import dataclass
 import json
 from pathlib import Path
-import subprocess
 import time
 from typing import Any
-import urllib.error
-import urllib.request
 
 
 ROUND1_SCHEMA: dict[str, Any] = {
@@ -470,155 +466,4 @@ class MockVLMClient(BaseVLMClient):
             raw_response=raw,
             model_name=self.model_name,
             latency_ms=(time.perf_counter() - t0) * 1000.0,
-        )
-
-
-class OllamaVLMClient(BaseVLMClient):
-    """Ollama /api/chat vision client (direct HTTP or stateless SSH proxy)."""
-
-    backend_name = "ollama"
-
-    def __init__(
-        self,
-        model_name: str = "qwen3.5:9b",
-        base_url: str = "http://127.0.0.1:11434",
-        ssh_host: str | None = None,
-        ssh_key: str | Path | None = None,
-        think: bool = False,
-        temperature: float = 0.1,
-        timeout_s: float = 90.0,
-        request_round1_probability: bool = False,
-    ) -> None:
-        self.model_name = model_name
-        self.base_url = base_url.rstrip("/")
-        self.ssh_host = ssh_host
-        self.ssh_key = str(ssh_key) if ssh_key is not None else None
-        self.think = bool(think)
-        self.temperature = float(temperature)
-        self.timeout_s = float(timeout_s)
-        self.request_round1_probability = request_round1_probability
-
-    def _encode_images(self, images: list[VLMImage]) -> list[str]:
-        encoded: list[str] = []
-        for img in images:
-            encoded.append(base64.b64encode(Path(img.image_path).read_bytes()).decode("ascii"))
-        return encoded
-
-    def _call_chat(
-        self,
-        system_prompt: str,
-        user_prompt: str,
-        images: list[VLMImage],
-        schema: dict[str, Any],
-    ) -> tuple[dict[str, Any], str, float]:
-        payload = {
-            "model": self.model_name,
-            "stream": False,
-            "think": self.think,
-            "format": schema,
-            "options": {"temperature": self.temperature},
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": user_prompt,
-                    "images": self._encode_images(images),
-                },
-            ],
-        }
-        payload_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        t0 = time.perf_counter()
-
-        if self.ssh_host:
-            cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
-            if self.ssh_key:
-                cmd.extend(["-i", self.ssh_key, "-o", "IdentitiesOnly=yes"])
-            remote_cmd = (
-                f"curl -sS --max-time {int(self.timeout_s)} "
-                f"{self.base_url}/api/chat -H 'Content-Type: application/json' -d @-"
-            )
-            cmd.extend([self.ssh_host, remote_cmd])
-            proc = None
-            for attempt in range(3):
-                proc = subprocess.run(
-                    cmd,
-                    input=payload_bytes,
-                    capture_output=True,
-                    timeout=self.timeout_s + 15.0,
-                )
-                if proc.returncode == 0:
-                    break
-                if proc.returncode == 255 and attempt < 2:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                break
-            assert proc is not None
-            if proc.returncode != 0:
-                stderr = proc.stderr.decode("utf-8", errors="replace").strip()
-                raise RuntimeError(f"Ollama SSH call failed (rc={proc.returncode}): {stderr}")
-            raw_http = proc.stdout.decode("utf-8")
-        else:
-            req = urllib.request.Request(
-                f"{self.base_url}/api/chat",
-                data=payload_bytes,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-                    raw_http = resp.read().decode("utf-8")
-            except urllib.error.URLError as exc:
-                raise RuntimeError(f"Ollama HTTP call failed: {exc}") from exc
-
-        latency_ms = (time.perf_counter() - t0) * 1000.0
-        envelope = json.loads(raw_http)
-        if "error" in envelope:
-            raise RuntimeError(f"Ollama returned error: {envelope['error']}")
-        content = envelope.get("message", {}).get("content", "")
-        if not content:
-            raise RuntimeError(f"Ollama returned empty message content: {raw_http[:500]}")
-        parsed = _parse_json_content(content)
-        return parsed, raw_http, latency_ms
-
-    def assess_round1(self, target_id: str, images: list[VLMImage]) -> VLMResponse:
-        user_prompt = build_round1_user_prompt(target_id, images)
-        schema = ROUND1_SCHEMA
-        if self.request_round1_probability:
-            schema = ROUND1_EVIDENCE_SCHEMA
-            user_prompt += "\n请给出 p_dmg，从 0 到 1 表示基于图像证据估计的目标受损概率。"
-        parsed, raw_http, latency_ms = self._call_chat(
-            ROUND1_SYSTEM_PROMPT,
-            user_prompt,
-            images,
-            schema,
-        )
-        result = _validate_round1_result(parsed, [img.image_id for img in images])
-        return VLMResponse(
-            result=result,
-            raw_response=raw_http,
-            model_name=self.model_name,
-            latency_ms=latency_ms,
-        )
-
-    def assess_round2(
-        self,
-        target_id: str,
-        question: str,
-        round1_images: list[VLMImage],
-        round2_images: list[VLMImage],
-    ) -> VLMResponse:
-        user_prompt = build_round2_user_prompt(target_id, question, round1_images, round2_images)
-        all_images = [*round1_images, *round2_images]
-        parsed, raw_http, latency_ms = self._call_chat(
-            ROUND2_SYSTEM_PROMPT,
-            user_prompt,
-            all_images,
-            ROUND2_SCHEMA,
-        )
-        result = _validate_round2_result(parsed, question, [img.image_id for img in all_images])
-        return VLMResponse(
-            result=result,
-            raw_response=raw_http,
-            model_name=self.model_name,
-            latency_ms=latency_ms,
         )

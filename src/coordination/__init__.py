@@ -2,12 +2,11 @@
 
 from coordination.center import SurveyCenter
 from coordination.store import SurveyStore
-from coordination.vlm import BaseVLMClient, MockVLMClient, OllamaVLMClient
+from coordination.vlm import BaseVLMClient, MockVLMClient
 
 __all__ = [
     "BaseVLMClient",
     "MockVLMClient",
-    "OllamaVLMClient",
     "SurveyCenter",
     "SurveyStore",
 ]

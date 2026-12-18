@@ -1,4 +1,4 @@
-"""Remote CUDA worker for GroundingDINO screening and 12.1 LoRA assessment."""
+"""Remote CUDA worker for GroundingDINO screening and vFinal-1050 r16+MLP LoRA assessment."""
 
 import base64
 from contextlib import redirect_stdout
@@ -12,7 +12,7 @@ from time import perf_counter
 
 DATA = Path("/data/ryh2025/local")
 VLM_BASE = DATA / "models/Qwen3.5-9B-hf"
-ADAPTER = DATA / "train/runs/20261201_scene_subset_basis_e1/adapter_best_a"
+ADAPTER = DATA / "train/runs/20261216_vfinal_1050_bal_mlp_r16_e2/adapter_best_a"
 PROMPT_JSONL = DATA / "datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl"
 # Keep the two-view wording used in eval_vlm_3models_4inputs.py.
 MULTI_PROMPT = (

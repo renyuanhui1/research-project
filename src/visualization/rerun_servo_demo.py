@@ -46,7 +46,6 @@ from coordination.visual_servo import (  # noqa: E402
     run_dino_visual_servo,
 )
 from harbor.part_recheck import (  # noqa: E402
-    DEFAULT_SELECTOR_MODEL,
     DEFAULT_SSH_HOST,
     DEFAULT_SSH_KEY,
     _await_task,
@@ -1538,11 +1537,10 @@ async def record_live_servo_demo(
 
     selector = None
     if roi_source == "lora_27b":
-        from harbor.damage_template_selector import DamageTemplateSelector, OllamaReferringGrounder, RemoteGDINOLoraWorker
+        from harbor.damage_template_selector import DamageTemplateSelector, RemoteGDINOLoraWorker
 
         selector = DamageTemplateSelector(
             RemoteGDINOLoraWorker(DEFAULT_SSH_HOST, DEFAULT_SSH_KEY),
-            OllamaReferringGrounder(DEFAULT_SSH_HOST, DEFAULT_SSH_KEY, DEFAULT_SELECTOR_MODEL),
         )
 
     ue_started_or_managed = bool(launch_ue or close_ue)

@@ -419,19 +419,11 @@ class CoordinationTests(unittest.TestCase):
 
 
 class EvidenceGateTests(unittest.TestCase):
-    def test_evidence_probability_is_requested_only_in_opt_in_vlm_mode(self) -> None:
-        from unittest.mock import Mock
-        from coordination.vlm import OllamaVLMClient, ROUND1_SCHEMA
+    def test_evidence_probability_schema_is_opt_in(self) -> None:
+        from coordination.vlm import ROUND1_EVIDENCE_SCHEMA, ROUND1_SCHEMA
 
-        for opted_in in (False, True):
-            client = OllamaVLMClient(request_round1_probability=opted_in)
-            client._call_chat = Mock(return_value=({"p_dmg": 0.02}, "{}", 1.0))
-            answer = client.assess_round1("target", [])
-            schema = client._call_chat.call_args.args[-1]
-            self.assertEqual("p_dmg" in schema["required"], opted_in)
-            if not opted_in:
-                self.assertIs(schema, ROUND1_SCHEMA)
-            self.assertEqual(answer.result["p_dmg"], 0.02)
+        self.assertNotIn("p_dmg", ROUND1_SCHEMA["required"])
+        self.assertIn("p_dmg", ROUND1_EVIDENCE_SCHEMA["required"])
 
     def test_round1_evidence_three_states(self) -> None:
         from coordination.center import classify_round1_evidence

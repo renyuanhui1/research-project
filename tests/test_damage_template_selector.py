@@ -10,7 +10,6 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
-from urllib.error import URLError
 
 import cv2
 import numpy as np
@@ -544,45 +543,6 @@ class SelectorBackendTests(unittest.TestCase):
         proc.kill.assert_called_once()
         self.assertEqual(proc.wait.call_count, 3)
 
-    def test_ollama_reconnects_and_retries_invalid_json_without_leaking_metadata(self):
-        grounder = selector_mod.OllamaReferringGrounder()
-        first = Mock(stdout=None, poll=Mock(return_value=None))
-        second = Mock(stdout=None, poll=Mock(return_value=None))
-        result = {"located_part": "roof breach", "bbox_1000": [10, 20, 80, 90],
-                  "visual_verification_notes": "visible torn edges"}
-
-        def response(content):
-            raw = json.dumps({"message": {"content": content}}).encode()
-            return BytesIO(raw)
-
-        with (
-            patch.object(selector_mod.subprocess, "Popen", side_effect=[first, second]) as start,
-            patch.object(selector_mod.urllib.request, "urlopen", side_effect=[
-                BytesIO(), URLError("dropped socket"), BytesIO(), response("{"),
-                response(json.dumps(result)), response(json.dumps(result)),
-            ]) as http,
-        ):
-            first_result = grounder.locate(Image.new("RGB", (200, 120)), "D2", "舱盖断裂")
-            grounder.locate(Image.new("RGB", (200, 120)), "D2", "舱盖断裂")
-            grounder.close()
-        self.assertEqual(first_result.bbox_1000, result["bbox_1000"])
-        self.assertEqual(start.call_count, 2)
-        first.terminate.assert_called_once()
-        second.terminate.assert_called_once()
-        requests = [call.args[0] for call in http.call_args_list if not isinstance(call.args[0], str)]
-        self.assertEqual(len(requests), 4)
-        for request in requests:
-            payload = json.loads(request.data)
-            self.assertEqual(payload["format"], selector_mod.GROUNDING_SCHEMA)
-            self.assertEqual(payload["model"], "qwen3.5:27b")
-            self.assertEqual(payload["options"]["temperature"], 0.0)
-            self.assertFalse(payload["think"])
-            self.assertEqual(payload["messages"][1]["content"],
-                             "Same-view 12.1 LoRA damage description (Chinese):\n舱盖断裂\n\n"
-                             "Image 1 is the clean crop. Use the visible pixels to verify and tightly locate the described defect.")
-            with Image.open(BytesIO(base64.b64decode(payload["messages"][1]["images"][0]))) as crop:
-                self.assertEqual(crop.size, (512, 307))
-
 
 class PartRecheckSelectorTests(unittest.TestCase):
     def test_cli_default_and_explicit_selector_options(self):
@@ -593,23 +553,20 @@ class PartRecheckSelectorTests(unittest.TestCase):
         self.assertEqual(defaults.initial_assess_mode, "far")
         self.assertEqual(defaults.midrange_reselect_depth_m, 30.0)
         self.assertEqual(defaults.selector_ssh_host, "ryh2025@192.168.31.237")
-        self.assertEqual(defaults.selector_model, "qwen3.5:27b")
         options = part_recheck.parse_args(argv + [
             "--roi-source", "lora_27b", "--template-overrides", "overrides.json",
-            "--selector-ssh-host", "host", "--selector-ssh-key", "key", "--selector-model", "local",
+            "--selector-ssh-host", "host", "--selector-ssh-key", "key",
             "--midrange-reselect-depth-m", "0",
         ])
         self.assertEqual(options.roi_source, "lora_27b")
         self.assertEqual(options.template_overrides, Path("overrides.json"))
-        self.assertEqual((options.selector_ssh_host, options.selector_ssh_key, options.selector_model),
-                         ("host", "key", "local"))
+        self.assertEqual((options.selector_ssh_host, options.selector_ssh_key), ("host", "key"))
         self.assertEqual(options.midrange_reselect_depth_m, 0.0)
 
     def test_benchmark_stages_once_and_refreshes_template_after_vlm_orbit(self):
         with TemporaryDirectory() as tmp:
             out = Path(tmp)
             assessor = Mock(assess=Mock(side_effect=[assessment("D0"), assessment()]))
-            grounder = Mock(locate=Mock(return_value=grounding()))
             cfg = {
                 "scene_config": "coastal_harbor.json", "drone_id": "drone", "camera_id": "cam",
                 "rgb_resolution": [200, 100], "camera_fov_deg": 90, "scoring": {},
@@ -673,7 +630,6 @@ class PartRecheckSelectorTests(unittest.TestCase):
                 hover = stack.enter_context(patch.object(part_recheck, "hold_dob_hover", new_callable=AsyncMock))
                 hover.side_effect = lambda *args, **kwargs: {"final_pulse": final_pulse()}
                 stack.enter_context(patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=assessor))
-                stack.enter_context(patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder))
                 stack.enter_context(patch.object(part_recheck, "prepare_round1_template", side_effect=AssertionError("used frozen reference")))
                 stack.enter_context(patch.object(part_recheck, "render_report_md", return_value="report"))
                 recorder = stack.enter_context(patch.object(part_recheck, "HarborVideoRecorder", return_value=Mock(stop=Mock(return_value={}))))
@@ -714,8 +670,6 @@ class PartRecheckSelectorTests(unittest.TestCase):
                 record_frame_times=True,
             )
             recorder.return_value.set_badge.assert_not_called()
-            grounder.locate.assert_called_once()
-            grounder.close.assert_called_once()
             assessor.close.assert_called_once()
 
 

@@ -29,11 +29,9 @@ from coordination.visual_servo import (
     run_dob_assisted_vertical_exit,
     run_opening_visual_servo,
 )
-from coordination.vlm import OllamaVLMClient, VLMImage
+from coordination.vlm import BaseVLMClient, VLMImage
 from harbor.damage_template_selector import (
-    DEFAULT_SELECTOR_MODEL,
     DamageTemplateSelector,
-    OllamaReferringGrounder,
     RemoteGDINOLoraWorker,
 )
 from harbor.part_recheck import (
@@ -324,7 +322,7 @@ async def run_indoor_task(
     mode: str,
     selected_targets: set[str] | None,
     min_clearance_override: float | None,
-    vlm_client: OllamaVLMClient | None,
+    vlm_client: BaseVLMClient | None,
     record_video: bool = False,
     controller: str = "baseline_p",
     cbf_overrides: dict[str, Any] | None = None,
@@ -681,12 +679,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--targets", nargs="*", default=None)
     p.add_argument("--min-clearance-m", type=float, default=None)
-    p.add_argument("--vlm", choices=("none", "ollama", "mock"), default="none")
-    p.add_argument("--model", default="qwen3.5:9b")
-    p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    p.add_argument("--vlm", choices=("none", "mock"), default="none")
     p.add_argument("--ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--ssh-key", default=DEFAULT_SSH_KEY)
-    p.add_argument("--think", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--dino-device", choices=("auto", "cuda", "cpu"), default="auto")
     p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--controller", choices=("baseline_p", "cbf_qp"), default="baseline_p")
@@ -707,16 +702,6 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     vlm_client = None
-    if args.vlm == "ollama" and args.mode == "enter":
-        vlm_client = OllamaVLMClient(
-            model_name=args.model,
-            base_url=args.ollama_url,
-            ssh_host=args.ssh_host.strip() if args.ssh_host else None,
-            ssh_key=args.ssh_key.strip() if args.ssh_host else None,
-            think=args.think,
-            temperature=0.1,
-            timeout_s=110.0,
-        )
     cbf_overrides = {
         "enable_depth_cbf": bool(args.cbf_depth),
         "enable_obstacle_memory": bool(args.cbf_memory),
@@ -725,7 +710,6 @@ def main(argv: list[str] | None = None) -> None:
     if args.mode == "enter":
         selector = DamageTemplateSelector(
             RemoteGDINOLoraWorker(args.ssh_host, args.ssh_key),
-            OllamaReferringGrounder(args.ssh_host, args.ssh_key, DEFAULT_SELECTOR_MODEL),
         )
     try:
         asyncio.run(

@@ -30,7 +30,7 @@ from coordination.center import SurveyCenter
 from coordination.store import utc_now_iso
 from coordination.video_recorder import MultiUAVVideoRecorder, format_drone_cn, format_target_cn
 from coordination.visual_servo import SharedDinoMatcher, run_dino_visual_servo, run_opening_visual_servo
-from coordination.vlm import BaseVLMClient, MockVLMClient, OllamaVLMClient
+from coordination.vlm import BaseVLMClient, MockVLMClient
 
 
 _VIEW_CN = {
@@ -109,35 +109,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--vlm",
-        choices=["ollama", "mock"],
-        default="ollama",
-        help="VLM backend (default: ollama).",
-    )
-    parser.add_argument(
-        "--model",
-        default="qwen3.5:9b",
-        help="Ollama model name (default: qwen3.5:9b).",
-    )
-    parser.add_argument(
-        "--ollama-url",
-        default="http://127.0.0.1:11434",
-        help="Ollama HTTP base URL.",
-    )
-    parser.add_argument(
-        "--ssh-host",
-        default=DEFAULT_SSH_HOST,
-        help="SSH host running Ollama; pass '' for direct HTTP.",
-    )
-    parser.add_argument(
-        "--ssh-key",
-        default=DEFAULT_SSH_KEY,
-        help="SSH private key path.",
-    )
-    parser.add_argument(
-        "--think",
-        action=argparse.BooleanOptionalAction,
-        default=False,
-        help="Enable/disable thinking mode on Ollama Qwen3.5 models (default: disabled).",
+        choices=["mock"],
+        default="mock",
+        help="VLM backend (default: mock).",
     )
     parser.add_argument(
         "--dispatch-policy",
@@ -191,19 +165,7 @@ def _camera_pose(pitch_deg: float, x: float = 0.0, y: float = 0.0, z: float = 0.
 
 
 def _build_vlm(args: argparse.Namespace) -> BaseVLMClient:
-    if args.vlm == "mock":
-        return MockVLMClient(model_name="mock-vlm-v1")
-    ssh_host = args.ssh_host.strip() if args.ssh_host else None
-    ssh_key = args.ssh_key.strip() if (ssh_host and args.ssh_key) else None
-    return OllamaVLMClient(
-        model_name=args.model,
-        base_url=args.ollama_url,
-        ssh_host=ssh_host,
-        ssh_key=ssh_key,
-        think=args.think,
-        temperature=0.1,
-        request_round1_probability=args.dispatch_policy == "evidence_gated",
-    )
+    return MockVLMClient(model_name="mock-vlm-v1")
 
 
 async def _await_drone_task(label: str, task_coro: Any, timeout_s: float = 90.0) -> Any:

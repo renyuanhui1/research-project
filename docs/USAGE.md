@@ -872,15 +872,7 @@ python3 -m unittest tests/test_coordination.py -v
 python3 src/coordination/run_replay.py --vlm mock --stress-test --mission-id replay-mock-check
 ```
 
-连接 237 服务器上的 Ollama `qwen3.5:9b` 执行真实两轮视觉评估（默认 `--dispatch-policy always_confirm`，初评无损伤目标也会派发近距复核任务；如需仅复查首轮标疑目标可传 `--dispatch-policy only_flagged`，通过 `--targets OBJ-A` 可单独测试单个目标）：
-
-```bash
-python3 src/coordination/run_replay.py \
-  --vlm ollama --model qwen3.5:9b --dispatch-policy always_confirm --stress-test \
-  --mission-id 20261121-qwen35-9b-always-confirm
-```
-
-若在本机或已建端口转发的 HTTP 地址调用 Ollama，可传 `--ssh-host "" --ollama-url http://127.0.0.1:11434`。每次运行在 `runs/coordination/<mission-id>/` 下输出 `survey.db`、中性归档图像 `images/`、`report.json` 与可读报告 `report.md`。
+默认 `--dispatch-policy always_confirm`（初评无损伤目标也会派发近距复核任务；如需仅复查首轮标疑目标可传 `--dispatch-policy only_flagged`，通过 `--targets OBJ-A` 可单独测试单个目标）。每次运行在 `runs/coordination/<mission-id>/` 下输出 `survey.db`、中性归档图像 `images/`、`report.json` 与可读报告 `report.md`。
 
 ### ProjectAirSim 两批 6 机端到端联机运行
 
@@ -892,10 +884,10 @@ UE Airport 进入 Play 后（WSL 使用网关 `172.21.192.1`），先用 `--prob
   --mission-id 20261121-sim6-fps-probe
 ```
 
-执行完整两批 6 机实飞 + 237 `qwen3.5:9b` 两轮评估端到端流程（默认开启 `--visual-servo` 1A 串行视觉伺服闭环、`--no-think` 与 `--record-video`；如需纯航点对照可传 `--no-visual-servo`）。结果归档到 `runs/coordination/<mission-id>/`，含原生 `1920×720` H.264 录像 `videos/mission_6uav_overview.mp4` 与 `videos/mission_6uav_highlight_4x.mp4`、`trajectories.json` 六机 ENU/NED 轨迹、`servo_logs/*_servo.json` 逐帧闭环日志、`sim_captures/` 原图及 `sim_metrics.json`：
+执行完整两批 6 机实飞端到端流程（默认开启 `--visual-servo` 1A 串行视觉伺服闭环与 `--record-video`；如需纯航点对照可传 `--no-visual-servo`）。结果归档到 `runs/coordination/<mission-id>/`，含原生 `1920×720` H.264 录像 `videos/mission_6uav_overview.mp4` 与 `videos/mission_6uav_highlight_4x.mp4`、`trajectories.json` 六机 ENU/NED 轨迹、`servo_logs/*_servo.json` 逐帧闭环日志、`sim_captures/` 原图及 `sim_metrics.json`：
 
 ```bash
-/home/hui/miniconda3/envs/airsim/bin/python src/coordination/run_sim_e2e.py --address 172.21.192.1 --probe-seconds 2 --vlm ollama --model qwen3.5:9b --no-think --dispatch-policy always_confirm --visual-servo --mission-id 20261121-sim6-e2e-visual-servo
+/home/hui/miniconda3/envs/airsim/bin/python src/coordination/run_sim_e2e.py --address 172.21.192.1 --probe-seconds 2 --vlm mock --dispatch-policy always_confirm --visual-servo --mission-id 20261121-sim6-e2e-visual-servo
 ```
 
 在 ROS2 / RViz2 中三维回放 6 架无人机的彩色轨迹与机场三维网格地图（退出 conda 后使用系统 ROS2 环境，单行执行）：

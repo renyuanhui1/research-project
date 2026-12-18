@@ -515,7 +515,6 @@ class HarborPartRecheckTests(unittest.TestCase):
                     stack.enter_context(patch.object(part_recheck, "evaluate_capture_geometry", return_value=geometry))
                     stack.enter_context(patch.object(part_recheck, "_part_capture_record", return_value={}))
                     create = stack.enter_context(patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker))
-                    stack.enter_context(patch.object(part_recheck, "OllamaReferringGrounder"))
                     stack.enter_context(patch.object(part_recheck, "prepare_round1_template", return_value=(None, {}, {"source": "preset"})))
                     stack.enter_context(patch.object(part_recheck, "run_dino_visual_servo", new_callable=AsyncMock,
                                  return_value={"stop_reason": "range_confirmed", "final_depth_m": 6.0, "trace": []}))
@@ -583,7 +582,6 @@ class HarborPartRecheckTests(unittest.TestCase):
                 )
                 worker = Mock(detect_crop=Mock(return_value=detection), assess=Mock(return_value=full_assessment),
                               assess_images=Mock(return_value=LoraAssessment(level, "等级", "依据", "原文", 3.0)))
-                grounder = Mock(locate=Mock(return_value=GroundingResult("roof breach", [300, 300, 700, 700], "", None, 4.0)))
                 vlm = HarborPartVLM(backend=args.vlm, input_mode=args.vlm_input_mode)
                 api = SimpleNamespace(World=type("FakeWorld", (), {"load_scene": Mock()}),
                                       Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock())
@@ -604,7 +602,6 @@ class HarborPartRecheckTests(unittest.TestCase):
                     self.assertEqual(worker.detect_crop.call_args, call(kwargs["template_image_path"]))
                     worker.assess.assert_not_called()
                     worker.assess_images.assert_not_called()
-                    grounder.locate.assert_not_called()
                     mid = kwargs["midrange_reselect_cb"]({"rgb": np.zeros((24, 32, 3), dtype=np.uint8),
                                                          "depth_arr": np.full((24, 32), 30.0)})
                     self.assertEqual(mid["midrange_trigger_reason"], "deferred_midrange")
@@ -612,10 +609,8 @@ class HarborPartRecheckTests(unittest.TestCase):
                     if level != "D0":
                         self.assertTrue(Path(mid["damage_template"]).is_file())
                         self.assertEqual(mid["reference_depth_m"], 30.0)
-                        grounder.locate.assert_called_once()
                     else:
                         self.assertNotIn("part_roi", mid)
-                        grounder.locate.assert_not_called()
                     result = {"stop_reason": mid.get("stop_reason", "range_confirmed"), "trace": [],
                               "final_depth_m": 30 if stopped_early else 6,
                               "midrange_reselect": {"selector": mid["selector"]}}
@@ -654,7 +649,6 @@ class HarborPartRecheckTests(unittest.TestCase):
                     servo = stack.enter_context(patch.object(part_recheck, "run_dino_visual_servo", side_effect=fly))
                     stack.enter_context(patch.object(part_recheck.asyncio, "sleep", new_callable=AsyncMock))
                     stack.enter_context(patch.object(part_recheck, "RemoteGDINOLoraWorker", return_value=worker))
-                    stack.enter_context(patch.object(part_recheck, "OllamaReferringGrounder", return_value=grounder))
                     stack.enter_context(patch.object(part_recheck, "_build_starts_collage"))
                     report = asyncio.run(part_recheck.run_benchmark(
                         cfg=self.cfg, address="mock", out_dir=args.out, vlm=vlm, think=False, roi_source=args.roi_source,

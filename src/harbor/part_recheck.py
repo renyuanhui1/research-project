@@ -37,10 +37,9 @@ from coordination.visual_servo import (
     hold_dob_hover, is_suspect_tiny_eccentric_part, run_dino_visual_servo,
 )
 from control.capture_quality import evaluate_capture_quality
-from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
+from coordination.vlm import VLMImage, VLMResponse
 from harbor.damage_template_selector import (
-    DEFAULT_SELECTOR_MODEL, DamageTemplateSelector, OllamaReferringGrounder,
-    RemoteGDINOLoraWorker, load_overrides,
+    DamageTemplateSelector, RemoteGDINOLoraWorker, load_overrides,
 )
 from harbor.recorder import HarborVideoRecorder
 from perception.inspection_template import crop_image, register_reference_rois, write_inspection_template
@@ -323,9 +322,8 @@ class HarborPartVLM:
     def __init__(
         self,
         *,
-        backend: str = "ollama",
-        model_name: str = "qwen3.5:9b",
-        ollama_url: str = "http://127.0.0.1:11434",
+        backend: str = "lora",
+        model_name: str = "Qwen3.5-9B-hf",
         ssh_host: str | None = DEFAULT_SSH_HOST,
         ssh_key: str | None = DEFAULT_SSH_KEY,
         think: bool = False,
@@ -336,25 +334,14 @@ class HarborPartVLM:
     ) -> None:
         self.backend = backend
         self.scene_name = scene_name
-        self.model_name = {"none": "none", "mock": "mock", "lora": "Qwen3.5-9B + 12.1 LoRA"}.get(backend, model_name)
+        self.model_name = {"none": "none", "mock": "mock", "lora": "Qwen3.5-9B + LoRA"}.get(backend, model_name)
         if input_mode not in LORA_INPUT_MODES:
             raise ValueError(f"Unknown LoRA input mode: {input_mode}")
         self.input_mode = input_mode
         self._lora_worker = lora_worker
         self._owns_lora_worker = False
         self._ssh_host, self._ssh_key = ssh_host, ssh_key
-        self._client: OllamaVLMClient | None = None
-        if backend in ("ollama", "lora"):
-            # Active viewpoint planning still uses the Ollama planning prompt.
-            self._client = OllamaVLMClient(
-                model_name=model_name,
-                base_url=ollama_url,
-                ssh_host=ssh_host or None,
-                ssh_key=ssh_key if ssh_host else None,
-                think=think,
-                temperature=temperature,
-                timeout_s=110.0,
-            )
+        self._client: Any | None = None
 
     def _borrow_lora_worker(self, lora_worker: Any) -> None:
         if self._owns_lora_worker and self._lora_worker is not lora_worker:
@@ -1843,7 +1830,6 @@ async def run_benchmark(
     template_overrides: Path | None = None,
     selector_ssh_host: str = DEFAULT_SSH_HOST,
     selector_ssh_key: str = DEFAULT_SSH_KEY,
-    selector_model: str = DEFAULT_SELECTOR_MODEL,
     midrange_reselect_depth_m: float = 30.0,
     initial_assess_mode: str = "far",
     stop_dist_m: float | None = None,
@@ -1931,7 +1917,6 @@ async def run_benchmark(
     if roi_source == "lora_27b":
         selector = DamageTemplateSelector(
             RemoteGDINOLoraWorker(selector_ssh_host, selector_ssh_key),
-            OllamaReferringGrounder(selector_ssh_host, selector_ssh_key, selector_model),
             overrides=load_overrides(template_overrides),
         )
     try:
@@ -2511,7 +2496,7 @@ async def run_benchmark(
         "roi_source": roi_source,
         "initial_assess_mode": initial_assess_mode,
         **({"servo_overrides": servo_overrides} if servo_overrides else {}),
-        **({"selector_model": selector_model, "midrange_reselect_depth_m": midrange_reselect_depth_m}
+        **({"midrange_reselect_depth_m": midrange_reselect_depth_m}
            if selector is not None else {}),
         "vlm_backend": vlm.backend,
         "vlm_model": vlm.model_name,
@@ -2543,7 +2528,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--template-overrides", type=Path, help="JSON mapping target IDs to damage_roi_norm")
     p.add_argument("--selector-ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--selector-ssh-key", default=DEFAULT_SSH_KEY)
-    p.add_argument("--selector-model", default=DEFAULT_SELECTOR_MODEL)
     p.add_argument("--midrange-reselect-depth-m", type=float, default=30.0,
                    help="Recheck D0 at this range in meters; values <= 0 disable re-selection")
     p.add_argument("--stop-dist-m", type=float, default=None, help="Override the target stop distance in meters")
@@ -2552,7 +2536,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--min-alt-m", type=float, default=None, help="Override the minimum approach altitude in meters")
     p.add_argument("--targets", nargs="*", default=None, help="Filter target IDs (default: all 4)")
     p.add_argument("--views", nargs="*", choices=("direct", "occluded"), default=None)
-    p.add_argument("--vlm", choices=("ollama", "mock", "none", "lora"), default="ollama")
+    p.add_argument("--vlm", choices=("lora", "mock", "none"), default="lora")
     p.add_argument("--vlm-input-mode", choices=LORA_INPUT_MODES, default="both",
                    help="LoRA views: both (all collected views), both_crop (reference crop, available overview and last view), "
                         "close_only (last view), or multiscale_vote (independent single-image LoRA per scale + ordinal upper-median)")
@@ -2568,8 +2552,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Directory containing <target_id>.jpg reference templates for standalone --planner template mode.",
     )
-    p.add_argument("--model", default="qwen3.5:9b")
-    p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    p.add_argument("--model", default="Qwen3.5-9B-hf")
     p.add_argument("--ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--ssh-key", default=DEFAULT_SSH_KEY)
     p.add_argument("--think", action=argparse.BooleanOptionalAction, default=False)
@@ -2613,7 +2596,6 @@ def main(argv: list[str] | None = None) -> None:
         vlm = HarborPartVLM(
             backend=args.vlm,
             model_name=args.model,
-            ollama_url=args.ollama_url,
             ssh_host=args.ssh_host.strip() if args.ssh_host else None,
             ssh_key=args.ssh_key.strip() if args.ssh_key else None,
             think=args.think,
@@ -2652,7 +2634,6 @@ def main(argv: list[str] | None = None) -> None:
                 template_overrides=args.template_overrides,
                 selector_ssh_host=args.selector_ssh_host,
                 selector_ssh_key=args.selector_ssh_key,
-                selector_model=args.selector_model,
                 midrange_reselect_depth_m=args.midrange_reselect_depth_m,
                 initial_assess_mode=args.initial_assess_mode,
                 stop_dist_m=args.stop_dist_m,

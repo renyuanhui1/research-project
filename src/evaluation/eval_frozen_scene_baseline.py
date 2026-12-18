@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import csv
 import json
 import re
@@ -12,7 +11,6 @@ from collections import Counter
 from functools import partial
 from pathlib import Path
 from time import perf_counter
-from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPTURE = ROOT / "runs/captures/20261204-frozen104-airsim"
@@ -41,7 +39,6 @@ HF_MODELS = {
     "qwen35_9b_base": None,
     "qwen35_9b_lora_1201": DATA / "train/runs/20261201_scene_subset_basis_e1/adapter_best_a",
 }
-OLLAMA_NAME = "qwen35_27b_ollama"
 FUSIONS = ("R1_only", "R2_only", "R1_R2_max", "R1_R2_r2_priority", "R1_R2_min")
 
 
@@ -340,26 +337,6 @@ def vlm_hf(samples):
         torch.cuda.empty_cache()
 
 
-def ollama_generate(path, prompt):
-    image = base64.b64encode(path.read_bytes()).decode("ascii")
-    request = Request(
-        "http://127.0.0.1:11434/api/chat",
-        data=json.dumps({
-            "model": "qwen3.5:27b", "stream": False, "think": False,
-            "options": {"temperature": 0.0, "num_predict": 384},
-            "messages": [{"role": "user", "content": prompt, "images": [image]}],
-        }).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-    with urlopen(request, timeout=300) as response:
-        result = json.load(response)
-    return result["message"]["content"], result.get("eval_count")
-
-
-def vlm_ollama(samples):
-    evaluate_vlm(OLLAMA_NAME, samples, ollama_generate)
-
-
 def ratio(a, b):
     return a / b if b else None
 
@@ -517,7 +494,7 @@ def summarize(samples):
         "sam3": detection_breakdown(read_csv("sam3_6class"), sam_metrics),
         "vlm": {
             name: vlm_breakdown(read_csv(f"vlm_{name}"), targets)
-            for name in (*HF_MODELS, OLLAMA_NAME)
+            for name in HF_MODELS
         },
     }
     (OUTPUT / "summary.json").write_text(
@@ -527,7 +504,7 @@ def summarize(samples):
 
 
 def main():
-    stages = {stage.__name__: stage for stage in (gdino_sam3, vlm_hf, vlm_ollama, summarize)}
+    stages = {stage.__name__: stage for stage in (gdino_sam3, vlm_hf, summarize)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", required=True, choices=stages)
     args = parser.parse_args()

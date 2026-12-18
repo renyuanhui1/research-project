@@ -15,7 +15,7 @@ if str(ROOT / "src") not in sys.path:
 
 from common.paths import CONFIGS, RUNS, project_path
 from coordination.center import SurveyCenter
-from coordination.vlm import BaseVLMClient, MockVLMClient, OllamaVLMClient
+from coordination.vlm import BaseVLMClient, MockVLMClient
 
 
 DEFAULT_MANIFEST = CONFIGS / "missions" / "coordination_replay_3targets.json"
@@ -50,41 +50,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--vlm",
-        choices=["mock", "ollama"],
+        choices=["mock"],
         default="mock",
-        help="VLM backend: mock (offline deterministic) or ollama (default: mock).",
-    )
-    parser.add_argument(
-        "--model",
-        default="qwen3.5:9b",
-        help="Ollama model name when --vlm ollama (default: qwen3.5:9b).",
-    )
-    parser.add_argument(
-        "--ollama-url",
-        default="http://127.0.0.1:11434",
-        help="Ollama HTTP base URL (local or remote when paired with --ssh-host).",
-    )
-    parser.add_argument(
-        "--ssh-host",
-        default=DEFAULT_SSH_HOST,
-        help="SSH host running Ollama; pass empty string '' for direct local HTTP.",
-    )
-    parser.add_argument(
-        "--ssh-key",
-        default=DEFAULT_SSH_KEY,
-        help="SSH private key path for --ssh-host.",
-    )
-    parser.add_argument(
-        "--think",
-        action=argparse.BooleanOptionalAction,
-        default=False,
-        help="Enable/disable thinking mode on Ollama Qwen3.5 models (default: disabled).",
-    )
-    parser.add_argument(
-        "--temperature",
-        type=float,
-        default=0.1,
-        help="Sampling temperature for Ollama VLM (default: 0.1).",
+        help="VLM backend: mock (offline deterministic, default: mock).",
     )
     parser.add_argument(
         "--dispatch-policy",
@@ -101,19 +69,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def _build_vlm(args: argparse.Namespace) -> BaseVLMClient:
-    if args.vlm == "mock":
-        return MockVLMClient(model_name="mock-vlm-v1")
-    ssh_host = args.ssh_host.strip() if args.ssh_host else None
-    ssh_key = args.ssh_key.strip() if (ssh_host and args.ssh_key) else None
-    return OllamaVLMClient(
-        model_name=args.model,
-        base_url=args.ollama_url,
-        ssh_host=ssh_host,
-        ssh_key=ssh_key,
-        think=args.think,
-        temperature=args.temperature,
-        request_round1_probability=args.dispatch_policy == "evidence_gated",
-    )
+    return MockVLMClient(model_name="mock-vlm-v1")
 
 
 def run_replay(args: argparse.Namespace) -> dict[str, Any]:
@@ -142,7 +98,6 @@ def run_replay(args: argparse.Namespace) -> dict[str, Any]:
             "evidence_config": manifest.get("evidence_config", {}),
             "vlm_backend": args.vlm,
             "vlm_model": vlm.model_name,
-            "think": bool(args.think) if args.vlm == "ollama" else None,
         },
     )
 

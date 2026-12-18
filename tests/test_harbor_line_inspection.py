@@ -44,19 +44,17 @@ class HarborLineInspectionTests(unittest.TestCase):
             out_dir = Path(directory)
             config = out_dir / "mission.json"
             config.write_text('{"approach": {}}', encoding="utf-8")
-            args = ["--config", str(config), "--out", str(out_dir), "--selector-model", "custom",
+            args = ["--config", str(config), "--out", str(out_dir),
                     "--initial-assess-mode", "midrange", "--controller", "cbf_qp", "--dino-device", "cpu",
                     "--no-cbf-depth", "--no-cbf-memory"]
             with (
                 patch.object(line_inspection, "RemoteGDINOLoraWorker") as worker,
-                patch.object(line_inspection, "OllamaReferringGrounder") as grounder,
                 patch.object(line_inspection, "DamageTemplateSelector") as selector,
                 patch.object(line_inspection, "run_line_inspection", side_effect=RuntimeError("flight failed")) as run,
             ):
                 with self.assertRaisesRegex(RuntimeError, "flight failed"):
                     line_inspection.main(args)
-                selector.assert_called_once_with(worker.return_value, grounder.return_value)
-                self.assertEqual(grounder.call_args.args[-1], "custom")
+                selector.assert_called_once_with(worker.return_value)
                 selector.return_value.close.assert_called_once()
                 kwargs = run.await_args.kwargs
                 self.assertIs(kwargs["selector"], selector.return_value)

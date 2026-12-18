@@ -28,11 +28,9 @@ from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode as decode_depth_msg
 from coordination.visual_servo import run_dino_visual_servo
-from coordination.vlm import OllamaVLMClient, VLMImage, VLMResponse
+from coordination.vlm import BaseVLMClient, VLMImage, VLMResponse
 from harbor.damage_template_selector import (
-    DEFAULT_SELECTOR_MODEL,
     DamageTemplateSelector,
-    OllamaReferringGrounder,
     RemoteGDINOLoraWorker,
 )
 from harbor.part_recheck import (
@@ -1039,7 +1037,7 @@ def analyze_line_frame_hybrid_local(
 
 def analyze_line_frame(
     *,
-    vlm_client: OllamaVLMClient | None,
+    vlm_client: BaseVLMClient | None,
     neutral_id: str,
     frame_idx: int,
     image_path: Path,
@@ -1215,7 +1213,7 @@ def _facade_depth(depth: np.ndarray) -> float | None:
 
 
 def _analyze_autonomous_frame(
-    *, capture: dict[str, Any], detector: str, mode: str, vlm_client: OllamaVLMClient | None,
+    *, capture: dict[str, Any], detector: str, mode: str, vlm_client: BaseVLMClient | None,
     neutral_id: str, frame_index: int, rgb_wh: tuple[int, int], fov_deg: float, road_width_m: float,
 ) -> tuple[dict[str, Any], float]:
     if detector == "hybrid" and mode == "runway":
@@ -1337,7 +1335,7 @@ class _LiveLineCutoutTracker:
 
 async def _run_autonomous_line_scan(
     *, drone, drone_id: str, camera_id: str, neutral_id: str, mode: str, approach: dict[str, Any],
-    detector: str, vlm_client: OllamaVLMClient | None, frame_dir: Path, rgb_wh: tuple[int, int],
+    detector: str, vlm_client: BaseVLMClient | None, frame_dir: Path, rgb_wh: tuple[int, int],
     fov_deg: float, collision_flags: dict[str, int], recorder: HarborVideoRecorder | None, t_fly: float,
     client: Any = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -1573,7 +1571,7 @@ async def run_line_inspection(
     cfg: dict[str, Any],
     address: str,
     out_dir: Path,
-    vlm_client: OllamaVLMClient | None,
+    vlm_client: BaseVLMClient | None,
     detector: str = "rgbd",
     replay_from: Path | None = None,
     record_video: bool = False,
@@ -1895,18 +1893,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional existing Task-3 run directory to replay offline without connecting to UE.",
     )
-    p.add_argument("--vlm", choices=("none", "ollama", "mock"), default="none")
-    p.add_argument("--model", default="qwen3.5:9b")
-    p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    p.add_argument("--vlm", choices=("none", "mock"), default="none")
     p.add_argument("--ssh-host", default=DEFAULT_SSH_HOST)
     p.add_argument("--ssh-key", default=DEFAULT_SSH_KEY)
-    p.add_argument("--selector-model", default=DEFAULT_SELECTOR_MODEL)
     p.add_argument("--initial-assess-mode", choices=("far", "midrange"), default="far")
     p.add_argument("--controller", choices=("baseline_p", "cbf_qp"), default="baseline_p")
     p.add_argument("--dino-device", choices=("auto", "cuda", "cpu"), default="auto")
     p.add_argument("--cbf-depth", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--cbf-memory", action=argparse.BooleanOptionalAction, default=True)
-    p.add_argument("--think", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False)
     return p.parse_args(argv)
 
@@ -1915,21 +1909,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     vlm_client = None
-    if args.detector == "vlm" and args.vlm == "ollama":
-        vlm_client = OllamaVLMClient(
-            model_name=args.model,
-            base_url=args.ollama_url,
-            ssh_host=args.ssh_host.strip() if args.ssh_host else None,
-            ssh_key=args.ssh_key.strip() if args.ssh_host else None,
-            think=args.think,
-            temperature=0.1,
-            timeout_s=110.0,
-        )
     selector = None
     if cfg.get("approach") is not None and args.replay_from is None:
         selector = DamageTemplateSelector(
             RemoteGDINOLoraWorker(args.ssh_host, args.ssh_key),
-            OllamaReferringGrounder(args.ssh_host, args.ssh_key, args.selector_model),
         )
     try:
         asyncio.run(
