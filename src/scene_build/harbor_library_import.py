@@ -215,8 +215,12 @@ def model(gltf):
         mesh = inputs[f.stem]
         materials = list(mesh.static_materials)
         for slot in materials:
+            # Blender can split the same glTF material for different attribute sets.
+            key = str(slot.material_slot_name)
+            if key not in slots and key.rpartition("_")[2].isdigit():
+                key = key.rpartition("_")[0]
             slot.set_editor_property(
-                "material_interface", slots[str(slot.material_slot_name)]
+                "material_interface", slots[key]
             )
         mesh.set_editor_property("static_materials", materials)
         mesh.get_editor_property("body_setup").set_editor_property(
@@ -231,8 +235,9 @@ def model(gltf):
     u.log("HARBOR_PBR " + gltf.parent.name)
 
 
-for path in sorted(files.glob("*/model.gltf")):
-    model(path)
-sky = load_files([files / "HarborSky.hdr"], base + "/Sky")["HarborSky"]
-u.EditorLoadingAndSavingUtils.save_packages([sky.get_outermost()], True)
-u.log("HARBOR_PBR_COMPLETE")
+if __name__ == "__main__":
+    for path in sorted(files.glob("*/model.gltf")):
+        model(path)
+    sky = load_files([files / "HarborSky.hdr"], base + "/Sky")["HarborSky"]
+    u.EditorLoadingAndSavingUtils.save_packages([sky.get_outermost()], True)
+    u.log("HARBOR_PBR_COMPLETE")

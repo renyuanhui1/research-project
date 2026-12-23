@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 
-BASE = Path("/data/ryh2025/local/datasets/20261215_qwen_img21_multiscale")
+BASE = Path("/data/ryh2025/research-project/datasets/20261215_qwen_img21_multiscale")
 OUT_ROOT = BASE / "vlm_scaling_b123_clean"
 
 PROMPT_BASIS = (

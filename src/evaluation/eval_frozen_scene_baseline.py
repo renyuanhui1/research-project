@@ -15,12 +15,13 @@ from time import perf_counter
 ROOT = Path(__file__).resolve().parents[2]
 CAPTURE = ROOT / "runs/captures/20261204-frozen104-airsim"
 OUTPUT = ROOT / "runs/evaluation/20261204-frozen104-baseline"
-DATA = Path("/data/ryh2025/local")
+DATA = Path("/data/ryh2025/research-project")
+SHARED = Path("/data/ryh2025/local")
+SAM_ROOT = SHARED / "third_party/Grounding-Dino-Sam"
 GDINO_MODELS = {
-    "gdino_base": Path("/data/ryh2025/project/detection_seg_weights/grounding-dino-tiny"),
+    "gdino_base": SAM_ROOT / "checkpoints/grounding-dino-tiny",
     "gdino_6class_best": DATA / "detection/runs/scene_subset_6class_20261202/best",
 }
-SAM_ROOT = DATA / "third_party/Grounding-Dino-Sam"
 CLASSES = {
     "aircraft": "airplane",
     "vessel": "ship",
@@ -34,7 +35,7 @@ SCENES = ("harbor", "airport")
 ROUNDS = ("r1", "r2")
 IMAGE_FIELDS = ("target_id", "scene", "category", "severity", "round", "image_path")
 LEVELS = ("D0", "D1", "D2")
-VLM_BASE = DATA / "models/Qwen3.5-9B-hf"
+VLM_BASE = SHARED / "models/Qwen3.5-9B-hf"
 HF_MODELS = {
     "qwen35_9b_base": None,
     "qwen35_9b_lora_1201": DATA / "train/runs/20261201_scene_subset_basis_e1/adapter_best_a",

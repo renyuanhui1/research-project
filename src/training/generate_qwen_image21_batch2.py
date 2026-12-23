@@ -24,7 +24,7 @@ from typing import Any
 
 
 DEFAULT_MODEL_DIR = Path("/data/ryh2025/local/models/Qwen-Image-2.1")
-DEFAULT_OUT_DIR = Path("/data/ryh2025/local/datasets/20261215_qwen_img21_multiscale/full_v2")
+DEFAULT_OUT_DIR = Path("/data/ryh2025/research-project/datasets/20261215_qwen_img21_multiscale/full_v2")
 
 COMMON_STYLE = (
     "高空航拍实景照片，画面完全被目标顶面与周围连绵地面或水面填满，画面中不出现天空、地平线或拍摄机身。"

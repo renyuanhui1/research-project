@@ -11,8 +11,8 @@ from time import perf_counter
 
 
 DINO_PROMPT = "airplane . ship . building . hangar . control tower . vehicle ."
-DEFAULT_PROCESSOR = "/data/ryh2025/project/detection_seg_weights/grounding-dino-tiny"
-DEFAULT_CHECKPOINT = "/data/ryh2025/local/detection/runs/scene_subset_6class_20261202/best"
+DEFAULT_PROCESSOR = "/data/ryh2025/local/third_party/Grounding-Dino-Sam/checkpoints/grounding-dino-tiny"
+DEFAULT_CHECKPOINT = "/data/ryh2025/research-project/detection/runs/scene_subset_6class_20261202/best"
 LARGE_TARGET_MIN_AREA_FRAC = 0.05
 LARGE_TARGET_MIN_SCORE = 0.35
 LARGE_TARGET_MAX_DX = 0.24

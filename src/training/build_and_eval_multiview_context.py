@@ -457,9 +457,9 @@ def stage_eval(args: argparse.Namespace) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=["build", "eval"], required=True)
-    ap.add_argument("--src-vlm-dir", type=str, default="/data/ryh2025/local/datasets/20261215_qwen_img21_multiscale/vlm_pure_new_1260_balanced")
+    ap.add_argument("--src-vlm-dir", type=str, default="/data/ryh2025/research-project/datasets/20261215_qwen_img21_multiscale/vlm_pure_new_1260_balanced")
     ap.add_argument("--out-dir", type=str, required=True)
-    ap.add_argument("--cache-dir", type=str, default="/data/ryh2025/local/eval/20261211_unified_104_cache")
+    ap.add_argument("--cache-dir", type=str, default="/data/ryh2025/research-project/eval/20261211_unified_104_cache")
     ap.add_argument("--adapter", type=str, default="")
     ap.add_argument("--single-ratio", type=float, default=0.5)
     ap.add_argument("--seed", type=int, default=20261215)

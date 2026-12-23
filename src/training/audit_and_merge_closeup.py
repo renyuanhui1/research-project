@@ -35,7 +35,7 @@ from eval_latent_sliding_window import (  # noqa: E402
 
 DEFAULT_AUDIT_MODEL = Path("/data/ryh2025/local/models/Qwen3.8-27B-AWQ-INT4")
 DEFAULT_BASE_VLM_DIR = Path(
-    "/data/ryh2025/local/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal"
+    "/data/ryh2025/research-project/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal"
 )
 LEVEL_TO_ZH = {"D0": "无毁伤", "D1": "轻度毁伤", "D2": "重度毁伤"}
 JARGON_RE = re.compile(r"(?<![A-Za-z0-9])D[0-2](?![A-Za-z0-9])|刻度|参考图|合成图|样本")

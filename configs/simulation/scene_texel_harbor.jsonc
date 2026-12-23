@@ -1,0 +1,8 @@
+{
+  "id": "TexelHarbor", "scene-type": "UnrealNative",
+  "clock": {"type": "real-time"},
+  "home-geo-point": {"latitude": 53.044240104, "longitude": 4.853107424, "altitude": 0},
+  "actors": [{"type":"robot","name":"Drone1","origin":{"xyz":"72 76 -4","rpy-deg":"0 0 0"},
+              "robot-config":"robot_texel_survey.jsonc"}],
+  "segmentation":{"initialize-ids":true,"ignore-existing":false,"use-owner-name":true}
+}

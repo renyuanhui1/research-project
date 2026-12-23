@@ -19,8 +19,9 @@
 为每次试验选用空目录，下列命令需从项目根目录执行：
 
 ```bash
-conda activate airsim
 cd /home/hui/research-project
+uv sync --locked
+source .venv/bin/activate
 session_dir="$PWD/runs/approach/my-session"
 mkdir -p "$session_dir"
 python src/capture/prepare_scene.py --profile airport --out-dir "$session_dir" > "$session_dir/prepare.log" 2>&1
@@ -250,7 +251,7 @@ source /opt/ros/humble/setup.bash
 1. 回放单次洞口对准或穿洞入室记录（同步展示3D点云与轨迹、匹配/跟踪画面、米制深度图、高度/误差/速度曲线和状态日志）：
 
 ```bash
-conda activate airsim
+source .venv/bin/activate
 python src/visualization/rerun_replay.py opening \
   --flight-dir runs/opening-entry/20261112-hangar2019/control \
   --out runs/visualization/hangar2019-entry.rrd \
@@ -269,7 +270,7 @@ python src/visualization/rerun_replay.py harbor-entry --run-dir runs/demo/harbor
 3. 同屏对比两组渔港Task 2穿洞入室实验（如基线与抗风控制器，同步展示双视角MP4录像、3D破口点云与起终点、风向箭头及高度/误差/抗风补偿曲线）：
 
 ```bash
-conda activate airsim
+source .venv/bin/activate
 python src/visualization/rerun_replay.py compare-harbor \
   --baseline-dir runs/harbor/20261127-task2-nativewind18-baseline \
   --method-dir runs/harbor/20261127-task2-nativewind18-dob-cbf \
@@ -879,7 +880,7 @@ python3 src/coordination/run_replay.py --vlm mock --stress-test --mission-id rep
 UE Airport 进入 Play 后（WSL 使用网关 `172.21.192.1`），先用 `--probe-only` 探测 6 机 720p 场景加载与实时收帧率：
 
 ```bash
-/home/hui/miniconda3/envs/airsim/bin/python src/coordination/run_sim_e2e.py \
+uv run --locked python src/coordination/run_sim_e2e.py \
   --probe-only --probe-seconds 6 --address 172.21.192.1 \
   --mission-id 20261121-sim6-fps-probe
 ```
@@ -887,11 +888,11 @@ UE Airport 进入 Play 后（WSL 使用网关 `172.21.192.1`），先用 `--prob
 执行完整两批 6 机实飞端到端流程（默认开启 `--visual-servo` 1A 串行视觉伺服闭环与 `--record-video`；如需纯航点对照可传 `--no-visual-servo`）。结果归档到 `runs/coordination/<mission-id>/`，含原生 `1920×720` H.264 录像 `videos/mission_6uav_overview.mp4` 与 `videos/mission_6uav_highlight_4x.mp4`、`trajectories.json` 六机 ENU/NED 轨迹、`servo_logs/*_servo.json` 逐帧闭环日志、`sim_captures/` 原图及 `sim_metrics.json`：
 
 ```bash
-/home/hui/miniconda3/envs/airsim/bin/python src/coordination/run_sim_e2e.py --address 172.21.192.1 --probe-seconds 2 --vlm mock --dispatch-policy always_confirm --visual-servo --mission-id 20261121-sim6-e2e-visual-servo
+uv run --locked python src/coordination/run_sim_e2e.py --address 172.21.192.1 --probe-seconds 2 --vlm mock --dispatch-policy always_confirm --visual-servo --mission-id 20261121-sim6-e2e-visual-servo
 ```
 
-在 ROS2 / RViz2 中三维回放 6 架无人机的彩色轨迹与机场三维网格地图（退出 conda 后使用系统 ROS2 环境，单行执行）：
+在 ROS2 / RViz2 中三维回放 6 架无人机的彩色轨迹与机场三维网格地图（另开终端使用系统 ROS2 环境，单行执行）：
 
 ```bash
-conda deactivate && source /opt/ros/humble/setup.bash && ros2 launch src/visualization/multi_uav_replay.launch.py trajectories:=/home/hui/research-project/runs/coordination/<mission-id>/trajectories.json speed:=6.0
+source /opt/ros/humble/setup.bash && ros2 launch src/visualization/multi_uav_replay.launch.py trajectories:=/home/hui/research-project/runs/coordination/<mission-id>/trajectories.json speed:=6.0
 ```

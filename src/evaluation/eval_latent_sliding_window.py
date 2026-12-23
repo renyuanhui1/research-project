@@ -22,7 +22,7 @@ from typing import Any
 
 
 VLM_BASE = Path("/data/ryh2025/local/models/Qwen3.5-9B-hf")
-PROMPT_JSONL = Path("/data/ryh2025/local/datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl")
+PROMPT_JSONL = Path("/data/ryh2025/research-project/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal/lora_val_a_basis.jsonl")
 ORD = {"D0": 0, "D1": 1, "D2": 2}
 INV = {0: "D0", 1: "D1", 2: "D2"}
 VIEWS_4 = ("far_crop", "30m_crop", "10m_full", "5m_full")

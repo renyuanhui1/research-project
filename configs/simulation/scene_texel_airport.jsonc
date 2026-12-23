@@ -1,0 +1,8 @@
+{
+  "id": "TexelAirport", "scene-type": "UnrealNative",
+  "clock": {"type": "real-time"},
+  "home-geo-point": {"latitude": 53.115505929, "longitude": 4.83460658, "altitude": 0},
+  "actors": [{"type":"robot","name":"Drone1","origin":{"xyz":"-270 -95 -2","rpy-deg":"0 0 0"},
+              "robot-config":"robot_texel_survey.jsonc"}],
+  "segmentation":{"initialize-ids":true,"ignore-existing":false,"use-owner-name":true}
+}

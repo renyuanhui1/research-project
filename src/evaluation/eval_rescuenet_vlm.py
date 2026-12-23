@@ -19,7 +19,7 @@ from typing import Any
 
 
 VLM_BASE = Path("/data/ryh2025/local/models/Qwen3.5-9B-hf")
-PROMPT_JSONL = Path("/data/ryh2025/local/datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl")
+PROMPT_JSONL = Path("/data/ryh2025/research-project/datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl")
 DEFAULT_PROMPT = (
     "请依据无人机图像中直接可见的结构，评估最清晰、最主要目标的外观损伤。\n"
     "无毁伤：可见结构完整，无明确破损或变形。\n"

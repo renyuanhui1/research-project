@@ -32,7 +32,7 @@ from generate_qwen_image21_vfinal import (  # noqa: E402
     stamp,
 )
 
-DEFAULT_OUT_DIR = Path("/data/ryh2025/local/datasets/20261218_qwen_img21_closeup_boundary/raw_168")
+DEFAULT_OUT_DIR = Path("/data/ryh2025/research-project/datasets/20261218_qwen_img21_closeup_boundary/raw_168")
 
 CLOSEUP_SCALES: dict[str, dict[str, str]] = {
     "closeup_10m": {

@@ -29,7 +29,7 @@ from typing import Any
 
 
 DEFAULT_MODEL_DIR = Path("/data/ryh2025/local/models/Qwen-Image-2.1")
-DEFAULT_OUT_DIR = Path("/data/ryh2025/local/datasets/20261217_qwen_img21_v2_supp/full_504")
+DEFAULT_OUT_DIR = Path("/data/ryh2025/research-project/datasets/20261217_qwen_img21_v2_supp/full_504")
 
 COMMON_STYLE = (
     "真实无人机低空航拍实景照片，画质清晰自然，材质纹理、屋面瓦片、金属蒙皮与光影过渡真实可信，"

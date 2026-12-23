@@ -315,14 +315,11 @@ def _find_ffmpeg() -> str | None:
     exe = shutil.which("ffmpeg")
     if exe:
         return exe
-    for candidate in (
-        "/home/hui/miniconda3/envs/airsim/bin/ffmpeg",
-        "/home/hui/.local/bin/ffmpeg",
-        "/usr/bin/ffmpeg",
-    ):
-        if Path(candidate).is_file():
-            return candidate
-    return None
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError):
+        return None
 
 
 def _transcode_h264_inplace(mp4_path: Path) -> bool:

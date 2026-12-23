@@ -22,6 +22,8 @@ Python 入口自动定位项目根目录并仅将 `src/` 加入 `sys.path`，跨
 
 ## 仿真连接、传感器与数据流
 
+- 服务器课题入口为 `/home/ryh2025/2025ryh/research-project/runs/research`，链接到数据盘 `/data/ryh2025/research-project`。课题训练权重保存在 `train/runs/`，六类检测权重在 `detection/runs/scene_subset_6class_20261202/best/`，数据与评估分别在 `datasets/` 和 `eval/`。
+- 课题共用服务器 `/data/ryh2025/local/models/` 下的预训练模型、`/data/ryh2025/local/third_party/Grounding-Dino-Sam/` 下的处理器和 SAM3，以及已有运行环境。课题新增数据和训练输出写入课题目录。
 - **跨机仿真连接**：本地 WSL 默认通过宿主机虚拟网关 `172.21.192.1` 连接 Windows 主机 UE（`configs/scenes/airport.json`、本地采样与伺服入口均默认该地址以获得更高带宽与更低延迟）；仅当远端服务器 `237` 跨机直连时显式传入局域网地址 `192.168.31.178`。同一时刻仅保持一端完整客户端连接，切换前先断开旧连接。
 - **通信端口**：ProjectAirSim 通过 TCP `8989` 传输相机等话题、TCP `8990` 处理控制与场景服务（UE 需处于关卡 Play 状态，Windows 入站规则放行 `192.168.31.237`）；PX4 使用 TCP `4560` 与 UDP `14540` / `14588`。
 - **相机与传感器**：标准机载配置为前向 `FrontCamera` 与跟随 `Chase` RGB `1920×1080`、Depth `640×360`（30 Hz，`0.0333333 s`，关闭未用分割流），`Chase` 位于机后 `3 m`、上方 `1.5 m`；多机协同与实时演示另提供 720p 轻量配置（前视与跟随 RGB 均为 `1280×720`、Depth `640×360`）。深度按 `16FC1` 米制透视距离解码并以 float16 存储（无效值记 `0`），跨分辨率测距统一换算为归一化图像坐标；真实独立采集帧率以运行日志和帧索引为准，不以容器编码帧率代替。

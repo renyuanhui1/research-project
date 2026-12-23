@@ -47,17 +47,17 @@ from eval_latent_sliding_window import (  # noqa: E402
 )
 
 DEFAULT_V1_TRAIN = Path(
-    "/data/ryh2025/local/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal/lora_train_basis.jsonl"
+    "/data/ryh2025/research-project/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal/lora_train_basis.jsonl"
 )
 DEFAULT_V1_VAL = Path(
-    "/data/ryh2025/local/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal/lora_val_a_basis.jsonl"
+    "/data/ryh2025/research-project/datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal/lora_val_a_basis.jsonl"
 )
 DEFAULT_ADAPTER = Path(
-    "/data/ryh2025/local/train/runs/20261216_vfinal_1050_bal_mlp_r16_e2/adapter_best_a"
+    "/data/ryh2025/research-project/train/runs/20261216_vfinal_1050_bal_mlp_r16_e2/adapter_best_a"
 )
-DEFAULT_UE_CACHE = Path("/data/ryh2025/local/eval/20261211_unified_104_cache")
+DEFAULT_UE_CACHE = Path("/data/ryh2025/research-project/eval/20261211_unified_104_cache")
 DEFAULT_ORIG_CACHE = Path(
-    "/data/ryh2025/local/eval/20261216_vfinal_1050_bal_mlp_r16_planA/vfinal_1050_bal_mlp_r16_latent_104.jsonl"
+    "/data/ryh2025/research-project/eval/20261216_vfinal_1050_bal_mlp_r16_planA/vfinal_1050_bal_mlp_r16_latent_104.jsonl"
 )
 
 VIS_SIZE = (1024, 768)

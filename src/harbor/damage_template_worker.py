@@ -10,10 +10,11 @@ import sys
 from time import perf_counter
 
 
-DATA = Path("/data/ryh2025/local")
-VLM_BASE = DATA / "models/Qwen3.5-9B-hf"
+DATA = Path("/data/ryh2025/research-project")
+SHARED = Path("/data/ryh2025/local")
+VLM_BASE = SHARED / "models/Qwen3.5-9B-hf"
 ADAPTER = DATA / "train/runs/20261216_vfinal_1050_bal_mlp_r16_e2/adapter_best_a"
-PROMPT_JSONL = DATA / "datasets/20261201_scene_subset/vlm/lora_val_a_basis.jsonl"
+PROMPT_JSONL = DATA / "datasets/20261216_qwen_img21_vfinal/audit_1050_divbg/vlm_clean_bal/lora_val_a_basis.jsonl"
 # Keep the two-view wording used in eval_vlm_3models_4inputs.py.
 MULTI_PROMPT = (
     "以下两张图为同一目标的两次拍摄：图1为首次巡检采集图，图2为二次抵近采集图。"

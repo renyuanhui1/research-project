@@ -22,15 +22,26 @@
 
 先将ProjectAirSim与DINOv2源码分别准备在`third_party/ProjectAirSim/`、`third_party/dinov2/`，将编码器权重放入`weights/`。本地数据、权重和引用项目独立保存，不随代码仓库自动分发。
 
+本机使用 uv，Windows 与 WSL 共用 `pyproject.toml` 和 `uv.lock`。两端都需要 Python 3.10、NVIDIA 驱动以及本地 ProjectAirSim 源码。锁文件固定 PyTorch 2.6.0 和 CUDA 12.4 版本的轮子。DINOv3 实验还需要 `third_party/dinov3/` 及相应权重。
+
+WSL 在项目根目录下创建 `.venv`，日常执行可直接用 `uv run --locked`。
+
 ```bash
 cd /home/hui/research-project
-conda env create -f environment.yml
-conda activate airsim
-python -m pip install -e third_party/ProjectAirSim/client/python/projectairsim
-python src/capture/prepare_scene.py --profile airport --validate-only
+uv sync --locked
+uv run --locked python src/capture/prepare_scene.py --profile airport --validate-only
+uv run --locked python -m pytest -q tests
 ```
 
-ROS2/RViz使用系统Python及ROS环境；仿真、视觉计算使用`airsim`环境。
+Windows PowerShell 可从本机路径调用下列入口。它将工作目录切到课题根目录，并使用 `%LOCALAPPDATA%\research-project\venv`。在共享目录中请用此入口，直接运行 Windows 版 `uv sync` 可能覆盖 WSL 的 `.venv`。
+
+```powershell
+$projectUv = '\\wsl.localhost\Ubuntu-22.04\home\hui\research-project\uv-windows.cmd'
+& $projectUv sync --locked
+& $projectUv run --locked python src/capture/prepare_scene.py --profile airport --validate-only
+```
+
+添加依赖时在 WSL 运行 `uv add 包名`，一起保存清单和锁文件，再从 Windows 执行同步。ROS2/RViz 继续使用系统 Python，UE 与 PX4 按原方式启动。WSL 旧 `airsim` 环境已移除。保留 `environment.yml` 供旧环境和项目根目录定位使用。
 
 ## 运行
 

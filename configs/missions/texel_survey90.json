@@ -1,0 +1,2618 @@
+{
+  "maps": {
+    "TexelAirfield2kmCivil": "/Game/SurveyAirport/Maps/TexelAirfield2kmCivil",
+    "Oudeschild2kmCivil": "/Game/SurveyHarbor/Maps/Oudeschild2kmCivil"
+  },
+  "targets": [
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_001",
+      "category": "building",
+      "severity": "D0",
+      "variant": "Vault",
+      "model": "Hall_TXH_Building_001",
+      "ue_actor_name": "StaticMeshActor_968",
+      "origin_ue_m": [
+        -196.20874999999995,
+        -0.658500000006677,
+        0.33724258410841335
+      ],
+      "yaw_deg": 110.83887481689456,
+      "limits_m": [
+        [
+          -14.926400146484376,
+          16.312471923828124
+        ],
+        [
+          -9.78060546875,
+          9.78060546875
+        ],
+        [
+          -0.75,
+          8.519983520507813
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_002",
+      "category": "building",
+      "severity": "D1",
+      "variant": "Mono",
+      "model": "Hall_TXH_Building_002",
+      "ue_actor_name": "StaticMeshActor_969",
+      "origin_ue_m": [
+        -349.9884033231801,
+        479.67154717187316,
+        0.6416259045402913
+      ],
+      "yaw_deg": 171.3466339111328,
+      "limits_m": [
+        [
+          -15.062412109375,
+          16.448486328125
+        ],
+        [
+          -9.696495361328125,
+          9.696495361328125
+        ],
+        [
+          -0.75,
+          8.658314819335937
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_003",
+      "category": "building",
+      "severity": "D2",
+      "variant": "Gable",
+      "model": "Hall_TXH_Building_003",
+      "ue_actor_name": "StaticMeshActor_970",
+      "origin_ue_m": [
+        -173.20582093577303,
+        244.24666068014932,
+        0.4584534694596983
+      ],
+      "yaw_deg": -101.80779266357425,
+      "limits_m": [
+        [
+          -13.695665283203125,
+          15.081739501953125
+        ],
+        [
+          -9.855393676757812,
+          9.855393676757812
+        ],
+        [
+          -0.75,
+          8.89899658203125
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_004",
+      "category": "building",
+      "severity": "D1",
+      "variant": "Mono",
+      "model": "Hall_TXH_Building_004",
+      "ue_actor_name": "StaticMeshActor_971",
+      "origin_ue_m": [
+        -655.9159587129384,
+        38.34829853871795,
+        0.0015917172590788203
+      ],
+      "yaw_deg": 80.920654296875,
+      "limits_m": [
+        [
+          -14.89786376953125,
+          16.28393798828125
+        ],
+        [
+          -9.744830322265624,
+          9.744830322265624
+        ],
+        [
+          -0.75,
+          7.78831787109375
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_005",
+      "category": "building",
+      "severity": "D2",
+      "variant": "Gable",
+      "model": "Hall_TXH_Building_005",
+      "ue_actor_name": "StaticMeshActor_972",
+      "origin_ue_m": [
+        358.9357975880975,
+        -932.6775654618402,
+        0.6102327605346143
+      ],
+      "yaw_deg": 105.03966522216801,
+      "limits_m": [
+        [
+          -20.079822998046875,
+          21.46589599609375
+        ],
+        [
+          -9.803853759765625,
+          9.803853759765625
+        ],
+        [
+          -0.75,
+          8.138985595703126
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_006",
+      "category": "building",
+      "severity": "D0",
+      "variant": "Vault",
+      "model": "Hall_TXH_Building_006",
+      "ue_actor_name": "StaticMeshActor_973",
+      "origin_ue_m": [
+        -567.5856242907416,
+        489.5040786116742,
+        0.3300655630904844
+      ],
+      "yaw_deg": -63.496658325195305,
+      "limits_m": [
+        [
+          -12.6728076171875,
+          14.0588818359375
+        ],
+        [
+          -9.784719848632813,
+          9.784719848632813
+        ],
+        [
+          -0.75,
+          8.899983520507812
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_007",
+      "category": "building",
+      "severity": "D2",
+      "variant": "Mono",
+      "model": "Hall_TXH_Building_007",
+      "ue_actor_name": "StaticMeshActor_974",
+      "origin_ue_m": [
+        -345.2397972925244,
+        565.8627724401913,
+        0.8581280438785093
+      ],
+      "yaw_deg": -83.87052154541016,
+      "limits_m": [
+        [
+          -12.07387451171875,
+          13.45994873046875
+        ],
+        [
+          -10.65370849609375,
+          10.65370849609375
+        ],
+        [
+          -0.75,
+          8.539886474609375
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_008",
+      "category": "building",
+      "severity": "D0",
+      "variant": "Vault",
+      "model": "Hall_TXH_Building_008",
+      "ue_actor_name": "StaticMeshActor_975",
+      "origin_ue_m": [
+        -643.3597573642868,
+        343.20026865027495,
+        0.3062206019846755
+      ],
+      "yaw_deg": 102.51887512207037,
+      "limits_m": [
+        [
+          -11.590501708984375,
+          12.976575927734375
+        ],
+        [
+          -9.775404663085938,
+          9.775404663085938
+        ],
+        [
+          -0.75,
+          8.13998291015625
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_009",
+      "category": "building",
+      "severity": "D1",
+      "variant": "Mono",
+      "model": "Hall_TXH_Building_009",
+      "ue_actor_name": "StaticMeshActor_976",
+      "origin_ue_m": [
+        -444.5413900485385,
+        367.4505391921004,
+        0.38681412918130376
+      ],
+      "yaw_deg": 25.586471557617205,
+      "limits_m": [
+        [
+          -11.4617333984375,
+          12.847808837890625
+        ],
+        [
+          -9.736650390625,
+          9.736650390625
+        ],
+        [
+          -0.75,
+          7.779862670898438
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_010",
+      "category": "building",
+      "severity": "D0",
+      "variant": "Gable",
+      "model": "Hall_TXH_Building_010",
+      "ue_actor_name": "StaticMeshActor_977",
+      "origin_ue_m": [
+        -105.88561205686878,
+        362.7853781833404,
+        2.182543655578456
+      ],
+      "yaw_deg": -68.52775573730469,
+      "limits_m": [
+        [
+          -19.628692626953125,
+          21.014765625
+        ],
+        [
+          -8.308326416015625,
+          8.308326416015625
+        ],
+        [
+          -0.75,
+          8.518603515625
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_011",
+      "category": "building",
+      "severity": "D1",
+      "variant": "Vault",
+      "model": "Hall_TXH_Building_011",
+      "ue_actor_name": "StaticMeshActor_978",
+      "origin_ue_m": [
+        -478.4467500000013,
+        30.57049999997345,
+        0.3298608996035195
+      ],
+      "yaw_deg": 81.26000213623048,
+      "limits_m": [
+        [
+          -12.109310302734375,
+          13.495384521484375
+        ],
+        [
+          -7.847077026367187,
+          7.847077026367187
+        ],
+        [
+          -0.75,
+          9.636132202148438
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Building_012",
+      "category": "building",
+      "severity": "D2",
+      "variant": "Gable",
+      "model": "Hall_TXH_Building_012",
+      "ue_actor_name": "StaticMeshActor_979",
+      "origin_ue_m": [
+        -390.6017121055576,
+        -617.2798673636476,
+        0.27084918522653284
+      ],
+      "yaw_deg": 74.05526733398436,
+      "limits_m": [
+        [
+          -10.813460693359374,
+          12.19953369140625
+        ],
+        [
+          -8.220972900390626,
+          8.220972900390626
+        ],
+        [
+          -0.75,
+          7.758574829101563
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_001",
+      "category": "vessel",
+      "severity": "D0",
+      "variant": "personal-watercraft",
+      "model": "personal_watercraft",
+      "ue_actor_name": "StaticMeshActor_980",
+      "origin_ue_m": [
+        -5.038075169637358,
+        161.53984593381497,
+        -0.41
+      ],
+      "yaw_deg": 110.32324218750003,
+      "limits_m": [
+        [
+          -1.80625,
+          1.80625
+        ],
+        [
+          -0.6397811889648437,
+          0.6397809219360352
+        ],
+        [
+          0.0,
+          1.4198377990722657
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_002",
+      "category": "vessel",
+      "severity": "D1",
+      "variant": "sailing-yacht",
+      "model": "SM_TXH_Vessel_002_D1",
+      "ue_actor_name": "StaticMeshActor_981",
+      "origin_ue_m": [
+        32.5,
+        175.0,
+        0.0
+      ],
+      "yaw_deg": 107.14996337890629,
+      "limits_m": [
+        [
+          -7.333060302734375,
+          7.333060302734375
+        ],
+        [
+          -5.028539428710937,
+          2.1004151916503906
+        ],
+        [
+          -2.05,
+          17.769630126953125
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_003",
+      "category": "vessel",
+      "severity": "D2",
+      "variant": "canal-narrowboat",
+      "model": "SM_TXH_Vessel_003_D2",
+      "ue_actor_name": "StaticMeshActor_982",
+      "origin_ue_m": [
+        87.5,
+        120.0,
+        0.0
+      ],
+      "yaw_deg": 1.7940912246704108,
+      "limits_m": [
+        [
+          -10.707227783203125,
+          10.707227783203125
+        ],
+        [
+          -1.1708160400390626,
+          1.1708154296875
+        ],
+        [
+          -0.838497314453125,
+          1.2066180419921875
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_004",
+      "category": "vessel",
+      "severity": "D1",
+      "variant": "rowboat",
+      "model": "Survey_TXH_Vessel_004_D1",
+      "ue_actor_name": "StaticMeshActor_983",
+      "origin_ue_m": [
+        137.5,
+        122.5,
+        0.0
+      ],
+      "yaw_deg": 112.13248443603517,
+      "limits_m": [
+        [
+          -1.9134373474121094,
+          1.9134373474121094
+        ],
+        [
+          -0.8447285461425781,
+          0.6551895141601562
+        ],
+        [
+          -0.18,
+          0.6197809600830078
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_005",
+      "category": "vessel",
+      "severity": "D2",
+      "variant": "sailing-yacht",
+      "model": "SM_TXH_Vessel_005_D2_Waterline",
+      "ue_actor_name": "StaticMeshActor_984",
+      "origin_ue_m": [
+        72.5,
+        227.5,
+        0.0
+      ],
+      "yaw_deg": 113.47523498535158,
+      "limits_m": [
+        [
+          -7.328856201171875,
+          7.367544555664063
+        ],
+        [
+          -2.0450062561035156,
+          19.983160400390624
+        ],
+        [
+          -2.3757168579101564,
+          1.9304852294921875
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_006",
+      "category": "vessel",
+      "severity": "D0",
+      "variant": "canal-narrowboat",
+      "model": "SM_TXH_Vessel_006_D0",
+      "ue_actor_name": "StaticMeshActor_985",
+      "origin_ue_m": [
+        -17.5,
+        262.5,
+        0.0
+      ],
+      "yaw_deg": 111.261474609375,
+      "limits_m": [
+        [
+          -10.707227783203125,
+          10.707227783203125
+        ],
+        [
+          -1.0753556060791016,
+          1.0753554534912109
+        ],
+        [
+          -0.47,
+          2.368733367919922
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_007",
+      "category": "vessel",
+      "severity": "D2",
+      "variant": "rigid-inflatable-boat",
+      "model": "SM_TXH_Vessel_007_D2",
+      "ue_actor_name": "StaticMeshActor_986",
+      "origin_ue_m": [
+        -40.0,
+        322.5,
+        0.0
+      ],
+      "yaw_deg": 107.69104003906253,
+      "limits_m": [
+        [
+          -4.9804248046875,
+          4.9804248046875
+        ],
+        [
+          -1.6971627807617187,
+          1.6971623229980468
+        ],
+        [
+          -1.2588748931884766,
+          1.8115518188476563
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_008",
+      "category": "vessel",
+      "severity": "D0",
+      "variant": "sailing-yacht",
+      "model": "SM_TXH_Vessel_008_D0",
+      "ue_actor_name": "StaticMeshActor_987",
+      "origin_ue_m": [
+        -90.61002714158577,
+        415.9184384631823,
+        0.0
+      ],
+      "yaw_deg": 107.8668441772461,
+      "limits_m": [
+        [
+          -7.333060302734375,
+          7.333060302734375
+        ],
+        [
+          -2.1004153442382814,
+          2.1004151916503906
+        ],
+        [
+          -2.05,
+          20.08000244140625
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_009",
+      "category": "vessel",
+      "severity": "D1",
+      "variant": "rigid-inflatable-boat",
+      "model": "Survey_TXH_Vessel_009_D1",
+      "ue_actor_name": "StaticMeshActor_988",
+      "origin_ue_m": [
+        12.5,
+        345.0,
+        0.0
+      ],
+      "yaw_deg": 112.35497283935548,
+      "limits_m": [
+        [
+          -4.9804248046875,
+          4.9804248046875
+        ],
+        [
+          -1.6313706970214843,
+          1.5825828552246093
+        ],
+        [
+          -0.5400000381469726,
+          4.275346374511718
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_010",
+      "category": "vessel",
+      "severity": "D0",
+      "variant": "flat-bottom-boat",
+      "model": "flat_bottom_boat",
+      "ue_actor_name": "StaticMeshActor_989",
+      "origin_ue_m": [
+        -65.0,
+        457.5,
+        -0.012
+      ],
+      "yaw_deg": 108.6828536987305,
+      "limits_m": [
+        [
+          -1.7863026428222657,
+          1.7863026428222657
+        ],
+        [
+          -0.6250261306762696,
+          0.6250260543823242
+        ],
+        [
+          0.0,
+          0.4464300537109375
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_011",
+      "category": "vessel",
+      "severity": "D1",
+      "variant": "canal-narrowboat",
+      "model": "Survey_TXH_Vessel_011_D1",
+      "ue_actor_name": "StaticMeshActor_990",
+      "origin_ue_m": [
+        195.0,
+        212.5,
+        0.0
+      ],
+      "yaw_deg": 104.63967132568364,
+      "limits_m": [
+        [
+          -10.707227783203125,
+          10.707227783203125
+        ],
+        [
+          -1.0734749603271485,
+          1.0753554534912109
+        ],
+        [
+          -0.47,
+          2.365107116699219
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vessel_012",
+      "category": "vessel",
+      "severity": "D2",
+      "variant": "sailing-yacht",
+      "model": "SM_TXH_Vessel_012_D2_Waterline",
+      "ue_actor_name": "StaticMeshActor_991",
+      "origin_ue_m": [
+        252.5,
+        145.0,
+        0.0
+      ],
+      "yaw_deg": 106.37020111083989,
+      "limits_m": [
+        [
+          -7.404000854492187,
+          7.339349975585938
+        ],
+        [
+          -18.230584716796876,
+          1.6681709289550781
+        ],
+        [
+          -2.3713031005859375,
+          2.7403045654296876
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_001",
+      "category": "vehicle",
+      "severity": "D0",
+      "variant": "hatchback",
+      "model": "SM_TXH_Vehicle_001_D0",
+      "ue_actor_name": "StaticMeshActor_992",
+      "origin_ue_m": [
+        -15.0,
+        117.5,
+        2.45246875
+      ],
+      "yaw_deg": 111.67817687988284,
+      "limits_m": [
+        [
+          -2.0496817016601563,
+          2.0496817016601563
+        ],
+        [
+          -1.015,
+          1.0149999237060547
+        ],
+        [
+          0.0,
+          1.4651199340820313
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_002",
+      "category": "vehicle",
+      "severity": "D1",
+      "variant": "classic-coupe",
+      "model": "Survey_TXH_Vehicle_002_D1",
+      "ue_actor_name": "StaticMeshActor_993",
+      "origin_ue_m": [
+        -32.5,
+        177.5,
+        2.38625
+      ],
+      "yaw_deg": 109.99993896484375,
+      "limits_m": [
+        [
+          -2.3262057495117188,
+          2.218103485107422
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.3510902404785157
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_003",
+      "category": "vehicle",
+      "severity": "D2",
+      "variant": "family-minivan",
+      "model": "Survey_TXH_Vehicle_003_D2",
+      "ue_actor_name": "StaticMeshActor_994",
+      "origin_ue_m": [
+        -52.5,
+        230.0,
+        2.3755
+      ],
+      "yaw_deg": 115.87922668457034,
+      "limits_m": [
+        [
+          -2.5745059204101564,
+          2.5745059204101564
+        ],
+        [
+          -1.2804029846191407,
+          0.9880422210693359
+        ],
+        [
+          0.0,
+          1.3713818359375
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_004",
+      "category": "vehicle",
+      "severity": "D1",
+      "variant": "ambulance",
+      "model": "Survey_TXH_Vehicle_004_D1",
+      "ue_actor_name": "StaticMeshActor_995",
+      "origin_ue_m": [
+        -125.0,
+        395.0,
+        2.6145625
+      ],
+      "yaw_deg": 108.25644683837895,
+      "limits_m": [
+        [
+          -3.6425,
+          3.6425
+        ],
+        [
+          -1.2749362945556642,
+          1.2749359130859375
+        ],
+        [
+          0.0,
+          3.0121170043945313
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_005",
+      "category": "vehicle",
+      "severity": "D2",
+      "variant": "city-taxi",
+      "model": "Survey_TXH_Vehicle_005_D2",
+      "ue_actor_name": "StaticMeshActor_996",
+      "origin_ue_m": [
+        25.0,
+        80.0,
+        2.3514999999999997
+      ],
+      "yaw_deg": 177.18280029296875,
+      "limits_m": [
+        [
+          -2.3502110290527343,
+          2.350211181640625
+        ],
+        [
+          -0.013016631603240967,
+          1.1521854400634766
+        ],
+        [
+          0.0,
+          1.7748727416992187
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_006",
+      "category": "vehicle",
+      "severity": "D0",
+      "variant": "kei-van",
+      "model": "SM_TXH_Vehicle_006_D0",
+      "ue_actor_name": "StaticMeshActor_997",
+      "origin_ue_m": [
+        62.5,
+        67.5,
+        2.4659062500000006
+      ],
+      "yaw_deg": 178.1420135498047,
+      "limits_m": [
+        [
+          -1.6975,
+          1.6975
+        ],
+        [
+          -0.8900019073486328,
+          0.8900016784667969
+        ],
+        [
+          0.0,
+          2.0342033386230467
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_007",
+      "category": "vehicle",
+      "severity": "D2",
+      "variant": "fire-engine",
+      "model": "Survey_TXH_Vehicle_007_D2",
+      "ue_actor_name": "StaticMeshActor_998",
+      "origin_ue_m": [
+        102.5,
+        72.5,
+        2.3378281249999997
+      ],
+      "yaw_deg": -179.52317810058597,
+      "limits_m": [
+        [
+          -5.262500610351562,
+          5.262500610351562
+        ],
+        [
+          -2.8566525268554686,
+          0.041546988487243655
+        ],
+        [
+          0.0,
+          3.283818359375
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_008",
+      "category": "vehicle",
+      "severity": "D0",
+      "variant": "classic-coupe",
+      "model": "SM_TXH_Vehicle_008_D0",
+      "ue_actor_name": "StaticMeshActor_999",
+      "origin_ue_m": [
+        150.0,
+        77.5,
+        2.1861875
+      ],
+      "yaw_deg": 179.5516357421875,
+      "limits_m": [
+        [
+          -2.3262057495117188,
+          2.3262057495117188
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.3000515747070311
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_009",
+      "category": "vehicle",
+      "severity": "D1",
+      "variant": "hatchback",
+      "model": "Survey_TXH_Vehicle_009_D1",
+      "ue_actor_name": "StaticMeshActor_1000",
+      "origin_ue_m": [
+        187.5,
+        92.5,
+        2.171109375
+      ],
+      "yaw_deg": 27.015048980712912,
+      "limits_m": [
+        [
+          -1.9978216552734376,
+          2.0496817016601563
+        ],
+        [
+          -1.015,
+          1.0149999237060547
+        ],
+        [
+          0.0,
+          1.6081440734863282
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_010",
+      "category": "vehicle",
+      "severity": "D0",
+      "variant": "city-taxi",
+      "model": "SM_TXH_Vehicle_010_D0",
+      "ue_actor_name": "StaticMeshActor_1001",
+      "origin_ue_m": [
+        65.0,
+        -117.5,
+        0.06625
+      ],
+      "yaw_deg": 157.79501342773438,
+      "limits_m": [
+        [
+          -2.350211181640625,
+          2.350211181640625
+        ],
+        [
+          -0.8735348510742188,
+          0.8735350799560547
+        ],
+        [
+          0.0,
+          1.7254290771484375
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_011",
+      "category": "vehicle",
+      "severity": "D1",
+      "variant": "family-minivan",
+      "model": "Survey_TXH_Vehicle_011_D1",
+      "ue_actor_name": "StaticMeshActor_1002",
+      "origin_ue_m": [
+        105.0,
+        -122.5,
+        0.1358125
+      ],
+      "yaw_deg": 156.7989501953125,
+      "limits_m": [
+        [
+          -2.5745059204101564,
+          2.478740692138672
+        ],
+        [
+          -1.1250000762939454,
+          1.1249999237060546
+        ],
+        [
+          0.0,
+          1.7357687377929687
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Vehicle_012",
+      "category": "vehicle",
+      "severity": "D2",
+      "variant": "kei-van",
+      "model": "Survey_TXH_Vehicle_012_D2",
+      "ue_actor_name": "StaticMeshActor_1003",
+      "origin_ue_m": [
+        -20.0,
+        -120.0,
+        0.374
+      ],
+      "yaw_deg": 71.50711059570311,
+      "limits_m": [
+        [
+          -1.6975,
+          1.6975
+        ],
+        [
+          -0.8642308807373047,
+          0.9274852752685547
+        ],
+        [
+          0.0,
+          1.493850555419922
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_001",
+      "category": "crane",
+      "severity": "D0",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_001_D0",
+      "ue_actor_name": "StaticMeshActor_1004",
+      "origin_ue_m": [
+        -11.0,
+        106.5,
+        2.450375
+      ],
+      "yaw_deg": 111.00000000000003,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          6.197122802734375
+        ],
+        [
+          -1.5451760864257813,
+          1.5451760864257813
+        ],
+        [
+          0.0,
+          3.859885559082031
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_002",
+      "category": "crane",
+      "severity": "D1",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_002_D1",
+      "ue_actor_name": "StaticMeshActor_1005",
+      "origin_ue_m": [
+        -41.5,
+        184.0,
+        2.47925
+      ],
+      "yaw_deg": 111.00000000000003,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.8738775634765625
+        ],
+        [
+          -1.5451760864257813,
+          1.5451760864257813
+        ],
+        [
+          0.0,
+          3.9102130126953125
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_003",
+      "category": "crane",
+      "severity": "D2",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_003_D2",
+      "ue_actor_name": "StaticMeshActor_1006",
+      "origin_ue_m": [
+        -53.0,
+        276.5,
+        1.9001875
+      ],
+      "yaw_deg": 110.00000000000003,
+      "limits_m": [
+        [
+          -6.197122192382812,
+          5.8738775634765625
+        ],
+        [
+          -0.8286494445800782,
+          3.8621771240234377
+        ],
+        [
+          0.0,
+          5.389141235351563
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_004",
+      "category": "crane",
+      "severity": "D0",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_004_D0",
+      "ue_actor_name": "StaticMeshActor_1007",
+      "origin_ue_m": [
+        -84.5,
+        351.5,
+        1.976125
+      ],
+      "yaw_deg": 109.0,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.991514282226563
+        ],
+        [
+          -1.7367803955078125,
+          2.0934765625
+        ],
+        [
+          0.0,
+          3.859885559082031
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_005",
+      "category": "crane",
+      "severity": "D1",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_005_D1",
+      "ue_actor_name": "StaticMeshActor_1008",
+      "origin_ue_m": [
+        37.5,
+        79.0,
+        2.3016875
+      ],
+      "yaw_deg": 176.0,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.8738775634765625
+        ],
+        [
+          -1.7367803955078125,
+          3.4661932373046875
+        ],
+        [
+          0.0,
+          3.859885559082031
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_006",
+      "category": "crane",
+      "severity": "D2",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_006_D2",
+      "ue_actor_name": "StaticMeshActor_1009",
+      "origin_ue_m": [
+        114.5,
+        71.5,
+        2.3717968750000002
+      ],
+      "yaw_deg": 178.0,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.8738775634765625
+        ],
+        [
+          -2.0509446716308593,
+          1.5451760864257813
+        ],
+        [
+          0.0,
+          3.46073486328125
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_007",
+      "category": "crane",
+      "severity": "D0",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_007_D0",
+      "ue_actor_name": "StaticMeshActor_1010",
+      "origin_ue_m": [
+        161.5,
+        79.0,
+        2.18625
+      ],
+      "yaw_deg": 11.000000000000002,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.938771362304688
+        ],
+        [
+          -2.3714129638671877,
+          2.1731831359863283
+        ],
+        [
+          0.0,
+          3.859885559082031
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_008",
+      "category": "crane",
+      "severity": "D1",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_008_D1",
+      "ue_actor_name": "StaticMeshActor_1011",
+      "origin_ue_m": [
+        6.5,
+        -126.0,
+        0.26375000000000004
+      ],
+      "yaw_deg": 69.0,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.8738775634765625
+        ],
+        [
+          -1.5585977172851562,
+          2.1731831359863283
+        ],
+        [
+          0.0,
+          3.859885559082031
+        ]
+      ]
+    },
+    {
+      "scene": "Oudeschild2kmCivil",
+      "target_id": "TXH_Crane_009",
+      "category": "crane",
+      "severity": "D2",
+      "variant": "mobile-crane",
+      "model": "Survey_TXH_Crane_009_D2",
+      "ue_actor_name": "StaticMeshActor_1012",
+      "origin_ue_m": [
+        -138.0,
+        422.0,
+        2.39425
+      ],
+      "yaw_deg": 23.000000000000014,
+      "limits_m": [
+        [
+          -6.197122802734375,
+          5.8738775634765625
+        ],
+        [
+          -1.5451760864257813,
+          2.1731831359863283
+        ],
+        [
+          0.0,
+          3.8823532104492187
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Runway_001",
+      "category": "runway",
+      "severity": "D2",
+      "variant": "runway",
+      "model": "SM_TXA_Runway_001_D2",
+      "ue_actor_name": "StaticMeshActor_134",
+      "origin_ue_m": [
+        -273.0,
+        -96.0,
+        0.36875
+      ],
+      "yaw_deg": -53.99999999999999,
+      "limits_m": [
+        [
+          -420.0,
+          420.0
+        ],
+        [
+          -14.18003662109375,
+          14.18003662109375
+        ],
+        [
+          0.12400000572204589,
+          0.8378469848632812
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Tower_001",
+      "category": "tower",
+      "severity": "D1",
+      "variant": "control-tower",
+      "model": "SM_TXA_Tower_001_D1",
+      "ue_actor_name": "StaticMeshActor_135",
+      "origin_ue_m": [
+        -399.751031,
+        -249.89335499999999,
+        0.22286879204237625
+      ],
+      "yaw_deg": 36.000000000000014,
+      "limits_m": [
+        [
+          -7.0656005859375,
+          7.065599975585937
+        ],
+        [
+          -5.809761352539063,
+          5.809761352539063
+        ],
+        [
+          0.0,
+          30.4499560546875
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_001",
+      "category": "hangar",
+      "severity": "D1",
+      "variant": "Vault",
+      "model": "Hall_TXA_Hangar_001",
+      "ue_actor_name": "StaticMeshActor_136",
+      "origin_ue_m": [
+        -629.6947214586254,
+        56.389310172948925,
+        0.12723598058370594
+      ],
+      "yaw_deg": 37.00323867797853,
+      "limits_m": [
+        [
+          -10.920001220703124,
+          10.920001220703124
+        ],
+        [
+          -12.245001220703125,
+          12.245001220703125
+        ],
+        [
+          -0.75,
+          10.563046875
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_002",
+      "category": "hangar",
+      "severity": "D2",
+      "variant": "Mono",
+      "model": "Hall_TXA_Hangar_002",
+      "ue_actor_name": "StaticMeshActor_137",
+      "origin_ue_m": [
+        -592.9688841905901,
+        5.840509694756704,
+        0.20054124770020276
+      ],
+      "yaw_deg": 35.546760559082045,
+      "limits_m": [
+        [
+          -11.42,
+          11.420001220703124
+        ],
+        [
+          -12.745001220703125,
+          12.745001220703125
+        ],
+        [
+          -0.75,
+          9.88461181640625
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_003",
+      "category": "hangar",
+      "severity": "D0",
+      "variant": "Vault",
+      "model": "Hall_TXA_Hangar_003",
+      "ue_actor_name": "StaticMeshActor_138",
+      "origin_ue_m": [
+        -561.987192772677,
+        -36.80214883828812,
+        0.17734795960499944
+      ],
+      "yaw_deg": 40.441455841064474,
+      "limits_m": [
+        [
+          -11.920001220703124,
+          11.920001220703124
+        ],
+        [
+          -13.245001220703125,
+          13.245001220703125
+        ],
+        [
+          -0.75,
+          10.899991455078125
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_004",
+      "category": "hangar",
+      "severity": "D1",
+      "variant": "Mono",
+      "model": "Hall_TXA_Hangar_004",
+      "ue_actor_name": "StaticMeshActor_139",
+      "origin_ue_m": [
+        -527.8581864536221,
+        -83.77671658877996,
+        0.14505512712718757
+      ],
+      "yaw_deg": 30.587965011596697,
+      "limits_m": [
+        [
+          -12.42,
+          12.420001220703124
+        ],
+        [
+          -13.745001220703125,
+          13.745001220703125
+        ],
+        [
+          -0.75,
+          9.452974243164062
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_005",
+      "category": "hangar",
+      "severity": "D2",
+      "variant": "Gable",
+      "model": "Hall_TXA_Hangar_005",
+      "ue_actor_name": "StaticMeshActor_140",
+      "origin_ue_m": [
+        -498.7955307675185,
+        -123.77804788373392,
+        0.18814846735276908
+      ],
+      "yaw_deg": 40.33266067504884,
+      "limits_m": [
+        [
+          -10.92,
+          10.920001220703124
+        ],
+        [
+          -14.245001220703125,
+          14.245001220703125
+        ],
+        [
+          -0.75,
+          9.845072631835938
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_006",
+      "category": "hangar",
+      "severity": "D0",
+      "variant": "Mono",
+      "model": "Hall_TXA_Hangar_006",
+      "ue_actor_name": "StaticMeshActor_141",
+      "origin_ue_m": [
+        -466.4212501516329,
+        -168.3374418475504,
+        0.13386449543123233
+      ],
+      "yaw_deg": 29.293947219848654,
+      "limits_m": [
+        [
+          -11.42,
+          11.420001220703124
+        ],
+        [
+          -12.245001220703125,
+          12.245001220703125
+        ],
+        [
+          -0.75,
+          9.779913940429687
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_007",
+      "category": "hangar",
+      "severity": "D1",
+      "variant": "Gable",
+      "model": "Hall_TXA_Hangar_007",
+      "ue_actor_name": "StaticMeshActor_142",
+      "origin_ue_m": [
+        -437.1446187758667,
+        -208.63328554163633,
+        0.16197534644037714
+      ],
+      "yaw_deg": 30.06204223632814,
+      "limits_m": [
+        [
+          -11.92,
+          11.920001220703124
+        ],
+        [
+          -12.745001220703125,
+          12.745001220703125
+        ],
+        [
+          -0.75,
+          10.51939453125
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_008",
+      "category": "hangar",
+      "severity": "D2",
+      "variant": "Vault",
+      "model": "Hall_TXA_Hangar_008",
+      "ue_actor_name": "StaticMeshActor_143",
+      "origin_ue_m": [
+        -375.4840214077656,
+        -247.5667038205495,
+        0.274947430152372
+      ],
+      "yaw_deg": 36.685703277587905,
+      "limits_m": [
+        [
+          -12.420001220703124,
+          12.420001220703124
+        ],
+        [
+          -13.245001220703125,
+          13.245001220703125
+        ],
+        [
+          -0.75,
+          9.759990844726563
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_009",
+      "category": "hangar",
+      "severity": "D0",
+      "variant": "Gable",
+      "model": "Hall_TXA_Hangar_009",
+      "ue_actor_name": "StaticMeshActor_144",
+      "origin_ue_m": [
+        -372.8985075483835,
+        -297.0605100657816,
+        0.2291991094586509
+      ],
+      "yaw_deg": 35.641880035400405,
+      "limits_m": [
+        [
+          -10.92,
+          10.920001220703124
+        ],
+        [
+          -13.745001220703125,
+          13.745001220703125
+        ],
+        [
+          -0.75,
+          9.759478759765624
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_010",
+      "category": "hangar",
+      "severity": "D1",
+      "variant": "Vault",
+      "model": "Hall_TXA_Hangar_010",
+      "ue_actor_name": "StaticMeshActor_145",
+      "origin_ue_m": [
+        -347.2015057610943,
+        -332.4294141632788,
+        0.14359847125456107
+      ],
+      "yaw_deg": 33.34075164794924,
+      "limits_m": [
+        [
+          -11.420001220703124,
+          11.420001220703124
+        ],
+        [
+          -14.245001220703125,
+          14.245001220703125
+        ],
+        [
+          -0.75,
+          10.519991455078125
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_011",
+      "category": "hangar",
+      "severity": "D2",
+      "variant": "Mono",
+      "model": "Hall_TXA_Hangar_011",
+      "ue_actor_name": "StaticMeshActor_146",
+      "origin_ue_m": [
+        -317.00570204790824,
+        -373.99039059621015,
+        0.2623210372179082
+      ],
+      "yaw_deg": 32.728977203369155,
+      "limits_m": [
+        [
+          -11.92,
+          11.920001220703124
+        ],
+        [
+          -12.245001220703125,
+          12.245001220703125
+        ],
+        [
+          -0.75,
+          10.59720947265625
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_012",
+      "category": "hangar",
+      "severity": "D0",
+      "variant": "Vault",
+      "model": "Hall_TXA_Hangar_012",
+      "ue_actor_name": "StaticMeshActor_147",
+      "origin_ue_m": [
+        -284.6408835014564,
+        -418.5367611330473,
+        0.26536647639696365
+      ],
+      "yaw_deg": 39.14123916625978,
+      "limits_m": [
+        [
+          -12.420001220703124,
+          12.420001220703124
+        ],
+        [
+          -12.745001220703125,
+          12.745001220703125
+        ],
+        [
+          -0.75,
+          9.759989624023438
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Hangar_013",
+      "category": "hangar",
+      "severity": "D0",
+      "variant": "Mono",
+      "model": "Hall_TXA_Hangar_013",
+      "ue_actor_name": "StaticMeshActor_148",
+      "origin_ue_m": [
+        -246.44960385467465,
+        -471.1025708866145,
+        -0.05407672594960679
+      ],
+      "yaw_deg": 37.95330047607424,
+      "limits_m": [
+        [
+          -10.92,
+          10.920001220703124
+        ],
+        [
+          -13.245001220703125,
+          13.245001220703125
+        ],
+        [
+          -0.75,
+          9.399926147460938
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_001",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "narrowbody-airliner",
+      "model": "narrowbody_airliner",
+      "ue_actor_name": "StaticMeshActor_149",
+      "origin_ue_m": [
+        -561.5761171689519,
+        155.13815892945715,
+        0.33442740168315976
+      ],
+      "yaw_deg": 25.150573730468754,
+      "limits_m": [
+        [
+          -19.08495361328125,
+          19.08495361328125
+        ],
+        [
+          -17.634586181640625,
+          17.634586181640625
+        ],
+        [
+          0.0,
+          11.749791259765624
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_002",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "light-helicopter",
+      "model": "Survey_TXA_Aircraft_002_D2",
+      "ue_actor_name": "StaticMeshActor_150",
+      "origin_ue_m": [
+        -532.9018753873148,
+        98.63753143742346,
+        0.3507531060202947
+      ],
+      "yaw_deg": 10.478419303894047,
+      "limits_m": [
+        [
+          -4.7629092407226565,
+          4.765044555664063
+        ],
+        [
+          -2.811339111328125,
+          2.5513706970214844
+        ],
+        [
+          0.0,
+          2.8429525756835936
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_003",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "utility-helicopter",
+      "model": "Survey_TXA_Aircraft_003_D1",
+      "ue_actor_name": "StaticMeshActor_151",
+      "origin_ue_m": [
+        -509.72740605300345,
+        119.5985360859276,
+        0.34892742883314953
+      ],
+      "yaw_deg": -164.88995361328122,
+      "limits_m": [
+        [
+          -7.401890258789063,
+          8.338199462890625
+        ],
+        [
+          -3.82403076171875,
+          4.892567138671875
+        ],
+        [
+          0.0,
+          4.711910400390625
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_004",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "business-jet",
+      "model": "SM_TXA_Aircraft_004_D0",
+      "ue_actor_name": "StaticMeshActor_152",
+      "origin_ue_m": [
+        -514.4064019152389,
+        61.177052104487856,
+        0.36
+      ],
+      "yaw_deg": 30.027080535888697,
+      "limits_m": [
+        [
+          -10.31435791015625,
+          10.31435791015625
+        ],
+        [
+          -9.193991088867188,
+          9.19399169921875
+        ],
+        [
+          0.0,
+          5.580889282226562
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_005",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "light-aircraft",
+      "model": "Survey_TXA_Aircraft_005_D2",
+      "ue_actor_name": "StaticMeshActor_153",
+      "origin_ue_m": [
+        -505.4683860567228,
+        98.19406797435968,
+        0.3518143239652285
+      ],
+      "yaw_deg": 21.625926971435558,
+      "limits_m": [
+        [
+          -3.8523074340820314,
+          3.8523074340820314
+        ],
+        [
+          -5.246722412109375,
+          1.6823724365234376
+        ],
+        [
+          0.0,
+          3.1941647338867187
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_006",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "utility-helicopter",
+      "model": "Survey_TXA_Aircraft_006_D1",
+      "ue_actor_name": "StaticMeshActor_154",
+      "origin_ue_m": [
+        -447.28105248868184,
+        -2.496049209310442,
+        0.3624607893665113
+      ],
+      "yaw_deg": 32.74057388305666,
+      "limits_m": [
+        [
+          -7.145352172851562,
+          8.049210205078126
+        ],
+        [
+          -3.691495666503906,
+          4.722998046875
+        ],
+        [
+          0.0,
+          4.548602600097656
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_007",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "light-helicopter",
+      "model": "SM_TXA_Aircraft_007_D0",
+      "ue_actor_name": "StaticMeshActor_155",
+      "origin_ue_m": [
+        -395.55083332905554,
+        -48.62540698560402,
+        0.40679645696017913
+      ],
+      "yaw_deg": -114.72195434570312,
+      "limits_m": [
+        [
+          -4.765045166015625,
+          4.765044555664063
+        ],
+        [
+          -4.373346252441406,
+          4.37334716796875
+        ],
+        [
+          0.0,
+          3.051131591796875
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_008",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_008_D2",
+      "ue_actor_name": "StaticMeshActor_156",
+      "origin_ue_m": [
+        -408.6917368681397,
+        -20.675374885911072,
+        0.4419395452601877
+      ],
+      "yaw_deg": 66.73561096191403,
+      "limits_m": [
+        [
+          -10.138662719726563,
+          10.138662109375
+        ],
+        [
+          -9.037380981445313,
+          3.4721865844726563
+        ],
+        [
+          0.0,
+          5.331173706054687
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_009",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "light-aircraft",
+      "model": "Survey_TXA_Aircraft_009_D1",
+      "ue_actor_name": "StaticMeshActor_157",
+      "origin_ue_m": [
+        -391.3620184639818,
+        -102.87810212310461,
+        0.43756003014677153
+      ],
+      "yaw_deg": 44.21775436401371,
+      "limits_m": [
+        [
+          -4.133981628417969,
+          4.133981628417969
+        ],
+        [
+          -5.63035400390625,
+          4.503116455078125
+        ],
+        [
+          0.0,
+          3.9878915405273436
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_010",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "light-aircraft",
+      "model": "SM_TXA_Aircraft_010_D0",
+      "ue_actor_name": "StaticMeshActor_158",
+      "origin_ue_m": [
+        -382.4714057983701,
+        -76.4462464421369,
+        0.4412279538321265
+      ],
+      "yaw_deg": 63.20455169677735,
+      "limits_m": [
+        [
+          -3.8523074340820314,
+          3.8523074340820314
+        ],
+        [
+          -5.246722412109375,
+          5.246721801757812
+        ],
+        [
+          0.0,
+          2.803084411621094
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_011",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "utility-helicopter",
+      "model": "Survey_TXA_Aircraft_011_D2",
+      "ue_actor_name": "StaticMeshActor_159",
+      "origin_ue_m": [
+        -286.8238894653879,
+        -252.85576352044347,
+        0.33837535958248904
+      ],
+      "yaw_deg": -148.2374267578125,
+      "limits_m": [
+        [
+          -7.145352172851562,
+          8.964486083984376
+        ],
+        [
+          -3.225236511230469,
+          4.722998046875
+        ],
+        [
+          0.0,
+          3.1097445678710938
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_012",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "light-helicopter",
+      "model": "Survey_TXA_Aircraft_012_D1",
+      "ue_actor_name": "StaticMeshActor_160",
+      "origin_ue_m": [
+        -333.40674654600616,
+        -186.17719084895495,
+        0.34640793539007064
+      ],
+      "yaw_deg": 39.74699020385742,
+      "limits_m": [
+        [
+          -4.765045166015625,
+          4.765044555664063
+        ],
+        [
+          -4.373346252441406,
+          3.4182083129882814
+        ],
+        [
+          0.0,
+          3.051131591796875
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_013",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "utility-helicopter",
+      "model": "SM_TXA_Aircraft_013_D0",
+      "ue_actor_name": "StaticMeshActor_161",
+      "origin_ue_m": [
+        -296.80529762219885,
+        -223.58422767930693,
+        0.3517012942690738
+      ],
+      "yaw_deg": 33.08901977539064,
+      "limits_m": [
+        [
+          -7.401890258789063,
+          7.4018896484375
+        ],
+        [
+          -4.892567443847656,
+          4.892567138671875
+        ],
+        [
+          0.0,
+          4.711910400390625
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_014",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "utility-helicopter",
+      "model": "Survey_TXA_Aircraft_014_D2",
+      "ue_actor_name": "StaticMeshActor_162",
+      "origin_ue_m": [
+        -313.7945549932458,
+        -209.71701805793924,
+        0.3680828625659671
+      ],
+      "yaw_deg": 38.35326385498048,
+      "limits_m": [
+        [
+          -7.530159912109375,
+          9.447261962890625
+        ],
+        [
+          -3.3989291381835938,
+          4.977351379394531
+        ],
+        [
+          0.0,
+          3.2772177124023436
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_015",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "light-aircraft",
+      "model": "Survey_TXA_Aircraft_015_D1",
+      "ue_actor_name": "StaticMeshActor_163",
+      "origin_ue_m": [
+        -251.42657765689563,
+        -255.6973968021855,
+        0.35274351491981276
+      ],
+      "yaw_deg": -153.4438629150391,
+      "limits_m": [
+        [
+          -3.8523074340820314,
+          3.8523074340820314
+        ],
+        [
+          -4.196291198730469,
+          5.246721801757812
+        ],
+        [
+          0.0,
+          3.7161715698242186
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_016",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_016_D1",
+      "ue_actor_name": "StaticMeshActor_164",
+      "origin_ue_m": [
+        -154.10860513319074,
+        -426.7078467543877,
+        -0.06936701102048137
+      ],
+      "yaw_deg": 41.69495773315432,
+      "limits_m": [
+        [
+          -11.215057373046875,
+          9.787271728515625
+        ],
+        [
+          -8.724158935546875,
+          8.724159545898438
+        ],
+        [
+          0.0,
+          5.295693969726562
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_017",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "light-helicopter",
+      "model": "SM_TXA_Aircraft_017_D0",
+      "ue_actor_name": "StaticMeshActor_165",
+      "origin_ue_m": [
+        -191.18022166467395,
+        -371.4423742248144,
+        0.3239260649111444
+      ],
+      "yaw_deg": 37.56564712524415,
+      "limits_m": [
+        [
+          -4.765045166015625,
+          4.765044555664063
+        ],
+        [
+          -4.373346252441406,
+          4.37334716796875
+        ],
+        [
+          0.0,
+          3.051131591796875
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_018",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_018_D2",
+      "ue_actor_name": "StaticMeshActor_166",
+      "origin_ue_m": [
+        -168.06301392772855,
+        -395.026715364756,
+        0.3206712035641995
+      ],
+      "yaw_deg": 54.11622238159181,
+      "limits_m": [
+        [
+          -10.138662109375,
+          10.138662109375
+        ],
+        [
+          -3.4721865844726563,
+          9.037381591796875
+        ],
+        [
+          0.0,
+          5.331173706054687
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_019",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "light-aircraft",
+      "model": "Survey_TXA_Aircraft_019_D1",
+      "ue_actor_name": "StaticMeshActor_167",
+      "origin_ue_m": [
+        -210.0759570707969,
+        -349.19324697088433,
+        0.3225557384987367
+      ],
+      "yaw_deg": -147.5623931884766,
+      "limits_m": [
+        [
+          -4.5528936767578125,
+          4.133981628417969
+        ],
+        [
+          -5.63035400390625,
+          5.63035400390625
+        ],
+        [
+          0.0,
+          3.0080410766601564
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_020",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "light-aircraft",
+      "model": "SM_TXA_Aircraft_020_D0",
+      "ue_actor_name": "StaticMeshActor_168",
+      "origin_ue_m": [
+        -185.63918218011878,
+        -336.224574890422,
+        -0.10728660828597679
+      ],
+      "yaw_deg": 35.31822586059572,
+      "limits_m": [
+        [
+          -3.8523074340820314,
+          3.8523074340820314
+        ],
+        [
+          -5.246722412109375,
+          5.246721801757812
+        ],
+        [
+          0.0,
+          2.803084411621094
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_021",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "light-aircraft",
+      "model": "Survey_TXA_Aircraft_021_D2",
+      "ue_actor_name": "StaticMeshActor_169",
+      "origin_ue_m": [
+        -288.33198654522323,
+        74.16306540067626,
+        0.41940758492186253
+      ],
+      "yaw_deg": -122.5244216918946,
+      "limits_m": [
+        [
+          -3.912553405761719,
+          3.9227261352539062
+        ],
+        [
+          -5.342630615234375,
+          5.342630004882812
+        ],
+        [
+          0.0,
+          2.8419570922851562
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_022",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "light-helicopter",
+      "model": "Survey_TXA_Aircraft_022_D1",
+      "ue_actor_name": "StaticMeshActor_170",
+      "origin_ue_m": [
+        -324.50817569050594,
+        94.70598881878024,
+        0.42759447760396924
+      ],
+      "yaw_deg": -147.1500701904297,
+      "limits_m": [
+        [
+          -4.762908935546875,
+          4.765044555664063
+        ],
+        [
+          -3.418207702636719,
+          4.37334716796875
+        ],
+        [
+          0.0,
+          3.051131591796875
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_023",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_023_D0",
+      "ue_actor_name": "StaticMeshActor_171",
+      "origin_ue_m": [
+        -359.6672467879369,
+        165.49832774654607,
+        0.42332472321963666
+      ],
+      "yaw_deg": 42.92626571655274,
+      "limits_m": [
+        [
+          -10.138662719726563,
+          10.138662109375
+        ],
+        [
+          -9.037380981445313,
+          9.037381591796875
+        ],
+        [
+          0.0,
+          5.485823974609375
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_024",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_024_D2",
+      "ue_actor_name": "StaticMeshActor_172",
+      "origin_ue_m": [
+        -312.9935412126582,
+        56.529298031045734,
+        0.3883993629115154
+      ],
+      "yaw_deg": -153.684326171875,
+      "limits_m": [
+        [
+          -10.09667724609375,
+          10.31435791015625
+        ],
+        [
+          -9.193991088867188,
+          9.19399169921875
+        ],
+        [
+          0.0,
+          5.188298950195312
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_025",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_025_D1",
+      "ue_actor_name": "StaticMeshActor_173",
+      "origin_ue_m": [
+        -344.1213139201427,
+        108.4949511675973,
+        0.3946161691567865
+      ],
+      "yaw_deg": -121.053955078125,
+      "limits_m": [
+        [
+          -9.611576538085938,
+          9.611575927734375
+        ],
+        [
+          -8.567547607421876,
+          7.066788940429688
+        ],
+        [
+          0.0,
+          5.200628051757812
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_026",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "utility-helicopter",
+      "model": "SM_TXA_Aircraft_026_D0",
+      "ue_actor_name": "StaticMeshActor_174",
+      "origin_ue_m": [
+        -101.68385605341409,
+        -187.45389233276836,
+        0.3930904732835699
+      ],
+      "yaw_deg": -150.5543212890625,
+      "limits_m": [
+        [
+          -7.145352172851562,
+          7.1453515625
+        ],
+        [
+          -4.722998352050781,
+          4.722998046875
+        ],
+        [
+          0.0,
+          4.548602600097656
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_027",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "light-helicopter",
+      "model": "Survey_TXA_Aircraft_027_D2",
+      "ue_actor_name": "StaticMeshActor_175",
+      "origin_ue_m": [
+        -61.99003781375512,
+        -219.98411111890198,
+        0.4115541926812466
+      ],
+      "yaw_deg": 40.444549560546875,
+      "limits_m": [
+        [
+          -4.7629092407226565,
+          4.765044555664063
+        ],
+        [
+          -2.811339111328125,
+          2.5513706970214844
+        ],
+        [
+          0.0,
+          2.8429525756835936
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_028",
+      "category": "aircraft",
+      "severity": "D1",
+      "variant": "business-jet",
+      "model": "Survey_TXA_Aircraft_028_D1",
+      "ue_actor_name": "StaticMeshActor_176",
+      "origin_ue_m": [
+        -128.1317976127224,
+        -170.78960973107368,
+        0.4079540420121271
+      ],
+      "yaw_deg": -143.9842987060547,
+      "limits_m": [
+        [
+          -10.138662719726563,
+          10.138662109375
+        ],
+        [
+          -9.037380981445313,
+          7.454322509765625
+        ],
+        [
+          0.0,
+          5.485823974609375
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_029",
+      "category": "aircraft",
+      "severity": "D0",
+      "variant": "light-aircraft",
+      "model": "SM_TXA_Aircraft_029_D0",
+      "ue_actor_name": "StaticMeshActor_177",
+      "origin_ue_m": [
+        -82.85774868707142,
+        -178.5264118631443,
+        0.4385253234716872
+      ],
+      "yaw_deg": -148.60801696777344,
+      "limits_m": [
+        [
+          -4.133981628417969,
+          4.133981628417969
+        ],
+        [
+          -5.63035400390625,
+          5.63035400390625
+        ],
+        [
+          0.0,
+          3.0080410766601564
+        ]
+      ]
+    },
+    {
+      "scene": "TexelAirfield2kmCivil",
+      "target_id": "TXA_Aircraft_030",
+      "category": "aircraft",
+      "severity": "D2",
+      "variant": "light-aircraft",
+      "model": "Survey_TXA_Aircraft_030_D2",
+      "ue_actor_name": "StaticMeshActor_178",
+      "origin_ue_m": [
+        -90.84899932716785,
+        -238.50662151925596,
+        0.3928809742783864
+      ],
+      "yaw_deg": -156.77993774414062,
+      "limits_m": [
+        [
+          -3.8523074340820314,
+          3.8523074340820314
+        ],
+        [
+          -1.6823727416992187,
+          5.246721801757812
+        ],
+        [
+          0.0,
+          4.008668823242187
+        ]
+      ]
+    }
+  ]
+}
