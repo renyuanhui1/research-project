@@ -35,12 +35,15 @@ CANVAS_W = TILE_W * 2
 CANVAS_H = HEADER_H + TILE_H
 
 _FONT_CANDIDATES_BOLD = (
+    "C:/Windows/Fonts/msyhbd.ttc",
+    "C:/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/msyhbd.ttc",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
     "/mnt/c/Windows/Fonts/msyh.ttc",
 )
 _FONT_CANDIDATES_REGULAR = (
+    "C:/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/msyh.ttc",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
@@ -51,11 +54,11 @@ _FONT_CANDIDATES_REGULAR = (
 def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = _FONT_CANDIDATES_BOLD if bold else _FONT_CANDIDATES_REGULAR
     for path in candidates:
-        if Path(path).is_file():
-            try:
+        try:
+            if Path(path).is_file():
                 return ImageFont.truetype(path, size=size)
-            except OSError:
-                continue
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 

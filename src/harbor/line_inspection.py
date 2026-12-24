@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
+from common.godot_sim import add_sim_arguments, create_sim_session
 from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
 from common.sensors import decode as decode_depth_msg
@@ -1570,6 +1571,8 @@ async def run_line_inspection(
     *,
     cfg: dict[str, Any],
     address: str,
+    sim_backend: str | None = None,
+    godot_port: int | None = None,
     out_dir: Path,
     vlm_client: BaseVLMClient | None,
     detector: str = "rgbd",
@@ -1637,8 +1640,6 @@ async def run_line_inspection(
         flight_duration_s = float(prev.get("flight_duration_s", 0.0))
         col_delta = int(prev.get("collisions", 0))
     else:
-        from projectairsim import Drone, ProjectAirSimClient, World
-
         configure_client_log(out_dir)
         scene_path = project_path(cfg["scene_config"])
         matcher = None
@@ -1651,7 +1652,7 @@ async def run_line_inspection(
             runtime_scene = _load_harbor_runtime_scene(scene_path, enable_depth_stream=False)
         (out_dir / "runtime-scene.json").write_text(json.dumps(runtime_scene, indent=2), encoding="utf-8")
 
-        client = ProjectAirSimClient(address)
+        client, world, Drone = create_sim_session(sim_backend, address, godot_port)
         drone_id = cfg["drone_id"]
         collision_flags = {drone_id: 0}
         frames = []
@@ -1659,9 +1660,6 @@ async def run_line_inspection(
         try:
             client.connect()
             client.socket_services.recv_timeout = 60000
-            world = World.__new__(World)
-            world.client = client
-            world.sim_instance_idx = -1
             world.load_scene(runtime_scene, delay_after_load_sec=2)
             drone = Drone(client, world, drone_id)
             if "collision_info" in drone.robot_info:
@@ -1880,6 +1878,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Task 3: Continuous Linear Surface Inspection")
     p.add_argument("--config", type=Path, default=DEFAULT_LINE_CONFIG)
     p.add_argument("--address", default="172.21.192.1")
+    add_sim_arguments(p)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument(
         "--detector",
@@ -1919,6 +1918,8 @@ def main(argv: list[str] | None = None) -> None:
             run_line_inspection(
                 cfg=cfg,
                 address=args.address,
+                sim_backend=args.sim_backend,
+                godot_port=args.godot_port,
                 out_dir=args.out,
                 vlm_client=vlm_client,
                 detector=args.detector,

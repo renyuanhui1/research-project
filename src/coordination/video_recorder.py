@@ -30,6 +30,9 @@ CANVAS_H = HEADER_H + TILE_H * 2 + ALT_H  # 720
 DEFAULT_GLOBAL_GRID = DATA / "maps" / "airport_scene" / "grids" / "global.npz"
 
 _FONT_CANDIDATES = (
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/msyhbd.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
     "/mnt/c/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/msyhbd.ttc",
     "/mnt/c/Windows/Fonts/simhei.ttf",
@@ -58,13 +61,13 @@ def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     if size in _FONT_CACHE:
         return _FONT_CACHE[size]
     for path in _FONT_CANDIDATES:
-        if Path(path).is_file():
-            try:
+        try:
+            if Path(path).is_file():
                 font = ImageFont.truetype(path, size=size)
                 _FONT_CACHE[size] = font
                 return font
-            except Exception:
-                continue
+        except Exception:
+            continue
     font = ImageFont.load_default()
     _FONT_CACHE[size] = font
     return font

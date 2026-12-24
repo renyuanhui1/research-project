@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
+from common.godot_sim import add_sim_arguments, create_sim_session
 from common.paths import CONFIGS, project_path
 from common.runtime import configure_client_log
 from coordination.visual_servo import (
@@ -318,6 +319,8 @@ async def run_indoor_task(
     *,
     cfg: dict[str, Any],
     address: str,
+    sim_backend: str | None = None,
+    godot_port: int | None = None,
     out_dir: Path,
     mode: str,
     selected_targets: set[str] | None,
@@ -334,8 +337,6 @@ async def run_indoor_task(
     dino_device: str | None = None,
     initial_assess_mode: str = "far",
 ) -> dict[str, Any]:
-    from projectairsim import Drone, ProjectAirSimClient, World
-
     targets = [tgt for tgt in cfg["targets"] if not selected_targets or tgt["target_id"] in selected_targets]
     if not targets:
         raise ValueError("No requested target is present in the mission")
@@ -362,7 +363,7 @@ async def run_indoor_task(
     min_gap = float(policy["min_layer_gap_m"])
     edef = cfg["entry_defaults"]
 
-    client = ProjectAirSimClient(address)
+    client, world, Drone = create_sim_session(sim_backend, address, godot_port)
     collision_flags: dict[str, int] = {cfg["drone_id"]: 0}
     results: list[dict[str, Any]] = []
     wind_driver: NativeWindDriver | None = None
@@ -372,9 +373,6 @@ async def run_indoor_task(
         client.connect()
         client.socket_services.recv_timeout = 60000
         client.socket_topics.recv_buffer_size = 24
-        world = World.__new__(World)
-        world.client = client
-        world.sim_instance_idx = -1
         world.load_scene(runtime_scene, delay_after_load_sec=2)
         wind_driver = NativeWindDriver(
             world,
@@ -673,6 +671,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Coastal Harbor Task 2: Roof Breach Measurement & Indoor Entry")
     p.add_argument("--config", type=Path, help="Mission config (defaults to the Harbor mission for the selected mode)")
     p.add_argument("--address", default="172.21.192.1")
+    add_sim_arguments(p)
     p.add_argument("--mode", choices=("measure", "enter"), default="measure")
     p.add_argument("--initial-assess-mode", choices=("far", "midrange"), default="far",
                    help="First roof damage assessment range during oblique approach")
@@ -716,6 +715,8 @@ def main(argv: list[str] | None = None) -> None:
             run_indoor_task(
                 cfg=cfg,
                 address=args.address,
+                sim_backend=args.sim_backend,
+                godot_port=args.godot_port,
                 out_dir=args.out,
                 mode=args.mode,
                 selected_targets=set(args.targets) if args.targets else None,
