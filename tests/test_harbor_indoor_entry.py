@@ -144,7 +144,10 @@ class HarborIndoorEntryTests(unittest.TestCase):
                             "trace": [{"locked": True, "cx": 0.0, "cy": 0.0}]}
 
                 with (
-                    patch.dict(sys.modules, {"projectairsim": api}),
+                    patch.object(
+                        indoor_entry, "create_sim_session",
+                        side_effect=lambda _b, addr, _p=None: (api.ProjectAirSimClient(addr), api.World(), api.Drone),
+                    ),
                     patch.object(indoor_entry, "configure_client_log"),
                     patch.object(indoor_entry, "_load_harbor_runtime_scene", return_value={}),
                     patch.object(indoor_entry, "SharedDinoMatcher", return_value=Mock(device="cpu")),

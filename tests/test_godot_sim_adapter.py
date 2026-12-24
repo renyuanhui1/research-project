@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from common.godot_sim import (
-    GodotDrone, GodotSimClient, GodotWorld, create_sim_session, get_sim_classes, resolve_sim_backend,
+    GodotDrone, GodotSimClient, GodotWorld, Pose, create_sim_session, get_sim_classes, resolve_sim_backend,
 )
 from common.paths import SIMULATION_DIR
 from common.sensors import decode, decode_image
@@ -164,17 +164,18 @@ def test_cli_backend_and_port(module, extra, monkeypatch):
     monkeypatch.delenv("GODOT_SIM_PORT", raising=False)
     args = ["--out", "unused", *extra]
     defaults = module.parse_args(args)
-    assert (defaults.sim_backend, defaults.godot_port) == ("ue", 19890)
-    import projectairsim
-    assert get_sim_classes() == (projectairsim.ProjectAirSimClient, projectairsim.World, projectairsim.Drone)
+    assert (defaults.sim_backend, defaults.godot_port) == ("godot", 19890)
+    assert get_sim_classes() == (GodotSimClient, GodotWorld, GodotDrone)
     monkeypatch.setenv("UAV_SIM_BACKEND", "godot")
     monkeypatch.setenv("GODOT_SIM_PORT", "23456")
     env = module.parse_args(args)
     assert (env.sim_backend, env.godot_port) == ("godot", 23456)
     assert get_sim_classes() == (GodotSimClient, GodotWorld, GodotDrone)
     assert GodotSimClient().port == 23456
-    explicit = module.parse_args([*args, "--sim-backend", "ue", "--godot-port", "23457"])
-    assert (explicit.sim_backend, explicit.godot_port) == ("ue", 23457)
+    explicit = module.parse_args([*args, "--sim-backend", "godot", "--godot-port", "23457"])
+    assert (explicit.sim_backend, explicit.godot_port) == ("godot", 23457)
+    with pytest.raises(ValueError):
+        resolve_sim_backend("ue")
     with pytest.raises(ValueError):
         resolve_sim_backend("invalid")
 
@@ -212,7 +213,6 @@ def test_spawn_pose_and_kinematics(connected, server):
     assert cameras["FrontCamera"]["rpy_rad"] == pytest.approx([0., -math.pi/6, 0.])
     assert drone.interval("FrontCamera") == .025
     assert drone.interval("Chase") == pytest.approx(.0333333)
-    from projectairsim.types import Pose
     rpy = [.1, -.2, 2.9]
     quat = dict(zip("xyzw", Rotation.from_euler("xyz", rpy).as_quat()))
     pose = Pose(dict(translation=dict(x=1., y=2., z=-8.), rotation=quat))

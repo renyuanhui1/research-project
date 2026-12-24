@@ -16,11 +16,12 @@ from typing import Any
 import commentjson
 import cv2
 import numpy as np
-from projectairsim import Drone, ProjectAirSimClient, World
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
+
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World, add_sim_arguments
 
 from common.paths import CONFIGS, RUNS, SIMULATION_DIR, project_path
 from common.runtime import configure_client_log
@@ -84,8 +85,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--address",
         default="172.21.192.1",
-        help="ProjectAirSim transport address (default: 172.21.192.1 for WSL->Windows UE).",
+        help="Godot simulator transport address (default: 172.21.192.1 for WSL->Windows Godot).",
     )
+    add_sim_arguments(parser)
     parser.add_argument(
         "--mission-id",
         default=None,
@@ -696,7 +698,7 @@ async def run_simulation(args: argparse.Namespace) -> dict[str, Any]:
     (output_dir / "runtime-scene.json").write_text(json.dumps(scene_cfg, indent=2), encoding="utf-8")
     configure_client_log(output_dir)
 
-    client = ProjectAirSimClient(address=args.address)
+    client = ProjectAirSimClient(address=args.address, port=getattr(args, "godot_port", None))
     sim_metrics: dict[str, Any] = {
         "mission_id": mission_id,
         "address": args.address,

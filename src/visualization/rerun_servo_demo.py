@@ -1509,8 +1509,8 @@ async def record_live_servo_demo(
     rgb_resolution: tuple[int, int] = (1280, 720),
     template_corner: str = "top_right",
 ) -> dict[str, Any]:
-    """Fly one closed-loop target episode in UE 5.2 and write a self-contained .rrd + demo_summary.json."""
-    from projectairsim import Drone, ProjectAirSimClient, World
+    """Fly one closed-loop target episode in Godot and write a self-contained .rrd + demo_summary.json."""
+    from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 
     out_dir.mkdir(parents=True, exist_ok=True)
     configure_client_log(out_dir)

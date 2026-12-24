@@ -11,8 +11,6 @@ import cv2
 import h5py
 import numpy as np
 
-import projectairsim
-from projectairsim import Drone, World
 
 import sys
 from pathlib import Path      # 引导块自足：不依赖上面的 import 顺序
@@ -20,6 +18,7 @@ from pathlib import Path      # 引导块自足：不依赖上面的 import 顺�
 _PROJECT_ROOT = next(p for p in Path(__file__).resolve().parents
                      if (p / "environment.yml").is_file() and (p / "src").is_dir())
 sys.path.insert(0, str(_PROJECT_ROOT / "src"))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient, GodotWorld as World
 from common.paths import PROJECT_ROOT, SIMULATION_DIR, project_path
 from common.profiles import selected_profile
 PROFILE = selected_profile()
@@ -59,7 +58,7 @@ async def grab(drone, dt=0.3):
 async def main(args):
     from common.runtime import configure_client_log
     configure_client_log()
-    client = projectairsim.ProjectAirSimClient(address=args.address)
+    client = GodotSimClient(address=args.address)
     drone = None; api_on = False
     rgbs, poses = [], []
     try:

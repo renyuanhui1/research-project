@@ -613,7 +613,10 @@ class PartRecheckSelectorTests(unittest.TestCase):
             vlm.assess_damage.return_value = Mock(result={"verdict": "confirmed", "damage_severity": "severe",
                                                             "part_clearly_visible": True}, latency_ms=0)
             with ExitStack() as stack:
-                stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                stack.enter_context(patch.object(
+                    part_recheck, "create_sim_session",
+                    side_effect=lambda _b, addr, _p=None: (api.ProjectAirSimClient(addr), api.World(), api.Drone),
+                ))
                 stack.enter_context(patch.object(part_recheck, "configure_client_log"))
                 stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
                 stack.enter_context(patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")))

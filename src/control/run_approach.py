@@ -2,10 +2,10 @@
 import argparse,asyncio,collections,csv,hashlib,json,math,sys,threading,time,traceback
 from pathlib import Path
 import cv2,h5py,numpy as np,torch
-from projectairsim import ProjectAirSimClient,World,Drone
 _PROJECT_ROOT = next(p for p in Path(__file__).resolve().parents
                      if (p / "environment.yml").is_file() and (p / "src").is_dir())
 sys.path.insert(0, str(_PROJECT_ROOT / "src"))
+from common.godot_sim import GodotSimClient as ProjectAirSimClient, GodotWorld as World, GodotDrone as Drone
 from common.paths import PROJECT_ROOT, SIMULATION_DIR, project_path
 from common.profiles import load_profile, selected_profile, load_mission, scene_bundle
 from common.runtime import configure_client_log

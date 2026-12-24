@@ -502,7 +502,10 @@ class HarborPartRecheckTests(unittest.TestCase):
                                       Drone=Mock(return_value=Mock(robot_info={})), ProjectAirSimClient=Mock(return_value=client))
                 events.attach_mock(Mock(wraps=vlm.close), "vlm_close")
                 with ExitStack() as stack:
-                    stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                    stack.enter_context(patch.object(
+                        part_recheck, "create_sim_session",
+                        side_effect=lambda _b, addr, _p=None: (api.ProjectAirSimClient(addr), api.World(), api.Drone),
+                    ))
                     stack.enter_context(patch.object(vlm, "close", events.vlm_close))
                     stack.enter_context(patch.object(part_recheck, "configure_client_log"))
                     stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
@@ -627,7 +630,10 @@ class HarborPartRecheckTests(unittest.TestCase):
                     return result
 
                 with ExitStack() as stack:
-                    stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                    stack.enter_context(patch.object(
+                        part_recheck, "create_sim_session",
+                        side_effect=lambda _b, addr, _p=None: (api.ProjectAirSimClient(addr), api.World(), api.Drone),
+                    ))
                     plan_vlm = stack.enter_context(patch.object(vlm, "plan_viewpoint", return_value=Mock(
                         result={"recommended_maneuver": "direct_approach", "part_visibility": "visible_far"}, latency_ms=0)))
                     plan_template = stack.enter_context(patch.object(part_recheck.TemplateViewpointPlanner, "plan_viewpoint", return_value={
@@ -839,7 +845,10 @@ class HarborPartRecheckTests(unittest.TestCase):
                     return result
 
                 with ExitStack() as stack:
-                    stack.enter_context(patch.dict(sys.modules, {"projectairsim": api}))
+                    stack.enter_context(patch.object(
+                        part_recheck, "create_sim_session",
+                        side_effect=lambda _b, addr, _p=None: (api.ProjectAirSimClient(addr), api.World(), api.Drone),
+                    ))
                     stack.enter_context(patch.object(part_recheck, "configure_client_log"))
                     stack.enter_context(patch.object(part_recheck, "_load_runtime_scene", return_value={}))
                     stack.enter_context(patch.object(part_recheck, "SharedDinoMatcher", return_value=Mock(device="cpu")))

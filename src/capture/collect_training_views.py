@@ -15,11 +15,10 @@ import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 from scipy.spatial import cKDTree
-from projectairsim import ProjectAirSimClient, World, Drone
-from projectairsim.types import Pose, Vector3, Quaternion
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'src'))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World, Pose, Quaternion, Vector3
 from capture.collect_part_views import read, digest, decode_rpc_depth
 from capture.part_masks import PartMaskRenderer
 from common.runtime import configure_client_log

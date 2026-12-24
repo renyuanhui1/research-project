@@ -679,7 +679,10 @@ class LineApproachTests(unittest.IsolatedAsyncioTestCase):
 
         real_load_scene = line_inspection._load_harbor_runtime_scene
         with (
-            patch.dict(sys.modules, {"projectairsim": api}),
+            patch.object(
+                line_inspection, "create_sim_session",
+                side_effect=lambda _b, addr, _p=None: (api.ProjectAirSimClient(addr), api.World(), api.Drone),
+            ),
             patch.object(line_inspection, "configure_client_log"),
             patch.object(line_inspection, "_load_harbor_runtime_scene", wraps=real_load_scene) as load_scene,
             patch.object(line_inspection, "_load_line_matcher", return_value=matcher) as load_matcher,

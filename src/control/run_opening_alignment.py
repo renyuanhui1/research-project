@@ -18,11 +18,15 @@ import cv2
 import h5py
 import numpy as np
 import torch
-from projectairsim import Drone, ProjectAirSimClient, World
-from projectairsim.utils import rpy_to_quaternion
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
+from common.godot_sim import (
+    GodotDrone as Drone,
+    GodotSimClient as ProjectAirSimClient,
+    GodotWorld as World,
+    rpy_to_quaternion,
+)
 from common.paths import project_path
 from common.profiles import load_profile
 from common.runtime import configure_client_log

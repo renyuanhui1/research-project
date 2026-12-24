@@ -14,10 +14,10 @@ import h5py
 import numpy as np
 import open3d as o3d
 from scipy.spatial.transform import Rotation
-from projectairsim import ProjectAirSimClient, World, Drone
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 from common.paths import project_path
 from common.view_geometry import visible_groups, projected_box, redact_rgb
 from common.runtime import configure_client_log

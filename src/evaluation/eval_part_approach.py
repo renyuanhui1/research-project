@@ -11,10 +11,10 @@ import cv2
 import numpy as np
 import open3d as o3d
 import torch
-from projectairsim import ProjectAirSimClient, World, Drone
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'src'))
+from common.godot_sim import GodotSimClient as ProjectAirSimClient, GodotWorld as World, GodotDrone as Drone
 from common.runtime import configure_client_log
 from common.sensors import decode_image
 from perception.part_matching import CroppedPartMatcher

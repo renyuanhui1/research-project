@@ -9,11 +9,10 @@ import time
 
 import cv2
 import numpy as np
-from projectairsim import Drone, ProjectAirSimClient, World
-from projectairsim.types import Pose, Quaternion, Vector3
 
 root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/"src"))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World, Pose, Quaternion, Vector3
 from common.runtime import configure_client_log
 from common.sensors import decode_image
 from capture.collect_part_views import decode_rpc_depth

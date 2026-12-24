@@ -1,9 +1,10 @@
-"""ProjectAirSim task API over the standalone Godot simulator's framed TCP protocol."""
+"""Pure Godot simulator client, world, drone, and geometry types over framed TCP."""
 
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from enum import IntEnum
 import json
 import logging
 import math
@@ -22,7 +23,7 @@ import numpy as np
 from common.paths import SIMULATION_DIR
 
 
-_LOG = logging.getLogger("projectairsim.godot")
+_LOG = logging.getLogger("godot_sim")
 _DEFAULT_INTERVAL = 1 / 15
 _IMAGE_TYPES = {0: "scene_camera", 2: "depth_camera"}
 _SCENES = {
@@ -33,40 +34,75 @@ _SCENES = {
 }
 
 
+class BoxAlignment(IntEnum):
+    AXIS_ALIGNED = 0
+    ORIENTED = 1
+
+
+class ImageType(IntEnum):
+    SCENE = 0
+    DEPTH_PLANAR = 2
+
+
+class Vector3(dict):
+    def __init__(self, data=None, /, **kwargs):
+        base = {"x": 0.0, "y": 0.0, "z": 0.0}
+        if isinstance(data, dict):
+            base.update(data)
+        base.update(kwargs)
+        super().__init__({k: float(base[k]) for k in ("x", "y", "z")})
+
+
+class Quaternion(dict):
+    def __init__(self, data=None, /, **kwargs):
+        base = {"w": 1.0, "x": 0.0, "y": 0.0, "z": 0.0}
+        if isinstance(data, dict):
+            base.update(data)
+        base.update(kwargs)
+        super().__init__({k: float(base[k]) for k in ("w", "x", "y", "z")})
+
+
+class Pose(dict):
+    def __init__(self, data=None, /, **kwargs):
+        base = {"translation": Vector3(), "rotation": Quaternion(), "frame_id": "DEFAULT_ID"}
+        if isinstance(data, dict):
+            base.update(data)
+        base.update(kwargs)
+        base["translation"] = Vector3(base["translation"])
+        base["rotation"] = Quaternion(base["rotation"])
+        super().__init__(base)
+
+
+def rpy_to_quaternion(roll: float, pitch: float, yaw: float) -> tuple[float, float, float, float]:
+    """Return (w, x, y, z) for intrinsic ZYX NED roll/pitch/yaw in radians."""
+    q = _quat((roll, pitch, yaw))
+    return (q["w"], q["x"], q["y"], q["z"])
+
+
 def resolve_sim_backend(backend: str | None = None) -> str:
-    name = (backend if backend is not None else os.getenv("UAV_SIM_BACKEND", "ue")).strip().lower()
-    if name not in ("ue", "godot"):
-        raise ValueError(f"Unknown simulator backend: {name!r}")
+    name = (backend if backend is not None else os.getenv("UAV_SIM_BACKEND", "godot")).strip().lower()
+    if name != "godot":
+        raise ValueError(f"Unsupported simulator backend on godot branch: {name!r} (only 'godot' is enabled)")
     return name
 
 
 def get_sim_classes(backend: str | None = None) -> tuple[type, type, type]:
-    """Return the client, world and drone classes in construction order."""
-    if resolve_sim_backend(backend) == "godot":
-        return GodotSimClient, GodotWorld, GodotDrone
-    from projectairsim import ProjectAirSimClient, World, Drone
-    return ProjectAirSimClient, World, Drone
+    """Return the Godot client, world and drone classes in construction order."""
+    resolve_sim_backend(backend)
+    return GodotSimClient, GodotWorld, GodotDrone
 
 
 def add_sim_arguments(parser):
-    parser.add_argument("--sim-backend", choices=("ue", "godot"),
-                        default=os.getenv("UAV_SIM_BACKEND", "ue"), type=resolve_sim_backend)
+    parser.add_argument("--sim-backend", choices=("godot",),
+                        default=os.getenv("UAV_SIM_BACKEND", "godot"), type=resolve_sim_backend)
     parser.add_argument("--godot-port", type=int, default=os.getenv("GODOT_SIM_PORT", "19890"))
 
 
-def create_sim_session(backend, address, port):
-    """Construct an unconnected client and world for an already expanded scene."""
+def create_sim_session(backend="godot", address="172.21.192.1", port=None):
+    """Construct an unconnected Godot client and world for an already expanded scene."""
     client_cls, world_cls, drone_cls = get_sim_classes(backend)
-    if client_cls is GodotSimClient:
-        client = client_cls(address, port=port)
-        return client, world_cls(client), drone_cls
-    client = client_cls(address)
-    # UE's constructor tries to load a file and import a trajectory. Tasks load
-    # an in-memory scene after connecting and may reload it between episodes.
-    world = world_cls.__new__(world_cls)
-    world.client = client
-    world.sim_instance_idx = -1
-    return client, world, drone_cls
+    client = client_cls(address, port=port)
+    return client, world_cls(client), drone_cls
 
 
 def _xyz(values):
@@ -135,6 +171,13 @@ class GodotSimClient:
 
     def ping(self):
         return self._rpc("ping")[0]
+
+    def get_topic_info(self):
+        return list(self._sources.keys())
+
+    def on_topic_info(self, callback):
+        if callable(callback):
+            callback(self.get_topic_info())
 
     def disconnect(self):
         # Interrupt a blocked poll before joining the worker.
@@ -353,6 +396,12 @@ class GodotWorld:
     def get_wind_velocity(self):
         return tuple(self.client._rpc("get_wind")[0]["wind_ned"])
 
+    def get_sim_time(self):
+        return int(self.client.ping().get("sim_time_ns", 0))
+
+    def list_actors(self):
+        return [a.get("name", "") for a in getattr(self, "sim_config", {}).get("actors", [])]
+
 
 def _image_messages(header, payload, types, extrinsics):
     rgb_len, depth_len = int(header["rgb_len"]), int(header["depth_len"])
@@ -397,6 +446,7 @@ class GodotDrone:
         self.robot_info = {k: f"{self.parent_topic}/{k}" for k in ("actual_pose", "collision_info")}
         self.sensors = {}
         self._cameras = {}
+        self._initial_cameras = {}
         self._camera_lock = threading.Lock()
         self._last_collision = None
         self._motion_id = 0
@@ -413,6 +463,7 @@ class GodotDrone:
             if cid not in ("FrontCamera", "Chase"):
                 continue
             camera = self._cameras[cid] = _Camera.from_sensor(sensor)
+            self._initial_cameras[cid] = (list(camera.offset), list(camera.rpy))
             self._rpc("set_camera_pose", camera_id=cid, offset_frd=camera.offset, rpy_rad=camera.rpy)
             self.sensors[cid] = {}
             for setting in sensor.get("capture-settings", []):
@@ -434,7 +485,28 @@ class GodotDrone:
     def enable_api_control(self):
         return True
 
+    def disable_api_control(self):
+        return True
+
+    def is_api_control_enabled(self):
+        return True
+
     def arm(self):
+        return True
+
+    def disarm(self):
+        return True
+
+    def get_landed_state(self):
+        state = self._rpc("get_state")
+        return 0 if float(state["pos_ned"][2]) > -0.35 else 1
+
+    def reset_camera_pose(self, camera_id):
+        with self._camera_lock:
+            camera = self._cameras[camera_id]
+            offset, rpy = self._initial_cameras[camera_id]
+            self._rpc("set_camera_pose", camera_id=camera_id, offset_frd=list(offset), rpy_rad=list(rpy))
+            camera.offset, camera.rpy = list(offset), list(rpy)
         return True
 
     def set_pose(self, pose, reset_kinematics=True):
@@ -538,6 +610,18 @@ class GodotDrone:
         state = await asyncio.to_thread(self._rpc, "get_state")
         n, e, d = state["pos_ned"]
         return await self.move_to_position_async(n, e, d - 3., 2., timeout_sec=timeout_sec, callback=callback)
+
+    async def land_async(self, timeout_sec=20, callback=None):
+        state = await asyncio.to_thread(self._rpc, "get_state")
+        n, e, _ = state["pos_ned"]
+        return await self.move_to_position_async(n, e, -0.25, 1.5, timeout_sec=timeout_sec, callback=callback)
+
+    async def move_by_velocity_z_async(self, v_north, v_east, z, duration=0.001, yaw_control_mode=0,
+                                       yaw_is_rate=True, yaw=0., callback=None):
+        state = await asyncio.to_thread(self._rpc, "get_state")
+        cur_d = float(state["pos_ned"][2])
+        v_down = max(-3.0, min(3.0, (float(z) - cur_d) * 1.5))
+        return await self._velocity("ned", (v_north, v_east, v_down), duration, yaw_is_rate, yaw, callback)
 
     async def move_to_position_async(self, north, east, down, velocity, timeout_sec=3e38,
                                      yaw_control_mode=0, yaw_is_rate=True, yaw=0., lookahead=-1.,

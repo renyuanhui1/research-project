@@ -8,11 +8,11 @@ import threading
 import time
 
 import cv2
-from projectairsim import Drone, ProjectAirSimClient, World
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 from common.runtime import configure_client_log
 from common.sensors import decode_image
 from capture.collect_part_views import decode_rpc_depth

@@ -148,7 +148,7 @@ def prepare(scene, out, geometry_summary):
 
 
 async def capture(scene, out, address, selected=None, slant_override=None, yaw_offset_deg=0.0):
-    from projectairsim import Drone, ProjectAirSimClient, World
+    from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 
     cfg = mission(scene)
     client = ProjectAirSimClient(address)

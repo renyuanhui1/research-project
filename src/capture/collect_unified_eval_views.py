@@ -27,12 +27,12 @@ from typing import Any
 
 import cv2
 import numpy as np
-from projectairsim import Drone, ProjectAirSimClient, World
 from scipy.spatial.transform import Rotation
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 
 from capture.collect_scene_eval_views import (
     AXES,

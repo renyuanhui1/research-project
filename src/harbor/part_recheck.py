@@ -1023,7 +1023,7 @@ async def _stage_drone_at_start(
     precise: bool = False,
 ) -> dict[str, Any]:
     """Safely move drone to an episode start pose via elevated transit, then stabilize hover."""
-    from projectairsim.types import Pose, Quaternion, Vector3
+    from common.godot_sim import Pose, Quaternion, Vector3
 
     if hasattr(drone, "cancel_last_task"):
         try:

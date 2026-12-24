@@ -11,11 +11,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from projectairsim import Drone, ProjectAirSimClient, World
-from projectairsim.types import BoxAlignment
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
+from common.godot_sim import BoxAlignment, GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 from common.profiles import load_profile, scene_bundle
 from common.runtime import configure_client_log
 from common.sensors import decode, decode_image

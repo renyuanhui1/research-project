@@ -14,12 +14,11 @@ import time
 import commentjson
 import cv2
 import numpy as np
-from projectairsim import Drone, ProjectAirSimClient, World
-from projectairsim.types import Pose, Quaternion, Vector3
 from scipy.spatial.transform import Rotation
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World, Pose, Quaternion, Vector3
 from capture.collect_part_views import decode_rpc_depth
 from common.sensors import decode_image
 

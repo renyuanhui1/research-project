@@ -13,10 +13,10 @@ import traceback
 
 import cv2
 import numpy as np
-from projectairsim import ProjectAirSimClient, World, Drone
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'src'))
+from common.godot_sim import GodotDrone as Drone, GodotSimClient as ProjectAirSimClient, GodotWorld as World
 from common.runtime import configure_client_log
 from common.sensors import decode, decode_image
 
